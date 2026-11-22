@@ -112,6 +112,7 @@ public class Supplier
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 
     // Navigation properties
+    public virtual ICollection<SupplierMaterial> AssignedMaterials { get; set; } = new List<SupplierMaterial>();
     public virtual ICollection<SupplierFinancialTransaction> FinancialTransactions { get; set; } = new List<SupplierFinancialTransaction>();
     public virtual ICollection<PurchaseOrder> PurchaseOrders { get; set; } = new List<PurchaseOrder>();
 }

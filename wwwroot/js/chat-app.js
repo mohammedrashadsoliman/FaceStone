@@ -66,6 +66,7 @@ class ChatApp {
     this.ensureControlMonitoringElementsInDom();
     this.ensureLaboratoryElementsInDom();
     this.ensureProductionElementsInDom();
+    this.ensureCoordinationElementsInDom();
 
     // Transportation Page Elements
     this.transportationPageRoot = document.getElementById('transportation-page-root');
@@ -102,6 +103,12 @@ class ChatApp {
     this.productionBackBtn = document.getElementById('production-back-to-departments-btn');
     this.btnEnterProduction = document.getElementById('btn-enter-production');
     this.cardDeptProduction = document.getElementById('card-dept-production');
+
+    // Coordination Page Elements
+    this.coordinationPageRoot = document.getElementById('coordination-page-root');
+    this.coordinationBackBtn = document.getElementById('coordination-back-to-departments-btn');
+    this.btnEnterCoordination = document.getElementById('btn-enter-coordination');
+    this.cardDeptCoordination = document.getElementById('card-dept-coordination');
 
     // Access Denied Elements
     this.accessDeniedRoot = document.getElementById('access-denied-root');
@@ -262,6 +269,14 @@ class ChatApp {
       this.backToDepartments();
     });
 
+    this.btnEnterCoordination?.addEventListener('click', () => {
+      this.enterDepartment('coordination');
+    });
+
+    this.coordinationBackBtn?.addEventListener('click', () => {
+      this.backToDepartments();
+    });
+
     this.transBackBtn?.addEventListener('click', () => {
       this.backToDepartments();
     });
@@ -341,6 +356,8 @@ class ChatApp {
             await this.enterDepartment('laboratory', targetRoute);
           } else if (targetRoute.startsWith('/production')) {
             await this.enterDepartment('production', targetRoute);
+          } else if (targetRoute.startsWith('/coordination')) {
+            await this.enterDepartment('coordination');
           } else if (targetRoute.startsWith('/attendance')) {
             await this.enterDepartment('attendance');
           } else {
@@ -751,6 +768,18 @@ class ChatApp {
       }
     }
 
+    if (this.coordinationPageRoot) {
+      this.coordinationPageRoot.style.display = (viewName === 'coordination') ? 'block' : 'none';
+      if (viewName === 'coordination') {
+        const u = chatState.currentUser || ChatApi.getCurrentUser();
+        if (window.CoordinationApp) {
+          window.CoordinationApp.init();
+          window.CoordinationApp.updateUserBadge(u);
+        }
+        document.dispatchEvent(new CustomEvent('chat:view:changed', { detail: { view: 'coordination', user: u } }));
+      }
+    }
+
     if (this.accessDeniedRoot) {
       this.accessDeniedRoot.style.display = (viewName === 'access-denied') ? 'flex' : 'none';
     }
@@ -807,6 +836,13 @@ class ChatApp {
     this.productionBackBtn = document.getElementById('production-back-to-departments-btn');
   }
 
+  static ensureCoordinationElementsInDom() {
+    this.cardDeptCoordination = document.getElementById('card-dept-coordination');
+    this.btnEnterCoordination = document.getElementById('btn-enter-coordination');
+    this.coordinationPageRoot = document.getElementById('coordination-page-root');
+    this.coordinationBackBtn = document.getElementById('coordination-back-to-departments-btn');
+  }
+
   static updateDepartmentCardsVisibility(user, deptRes = null) {
     this.ensureStorageElementsInDom();
     this.ensureManagementElementsInDom();
@@ -815,6 +851,7 @@ class ChatApp {
     this.ensureAttendanceElementsInDom();
     this.ensureLaboratoryElementsInDom();
     this.ensureProductionElementsInDom();
+    this.ensureCoordinationElementsInDom();
     if (!user) return;
     const role = (user.role || '').trim().toUpperCase();
 
@@ -831,6 +868,7 @@ class ChatApp {
     const isChemicalLab = role === 'CHEMICAL_LAB_EMPLOYEE' || role === 'CHEMICAL LABORATORY EMPLOYEE' || role.includes('CHEMICAL_LAB');
     const isProdManager = role === 'PRODUCTION_MANAGER' || role === 'PRODUCTION MANAGER' || role.includes('PRODUCTION_MAN');
     const isProdEmployee = role === 'PRODUCTION_EMPLOYEE' || role === 'PRODUCTION EMPLOYEE' || role.includes('PRODUCTION');
+    const isCoordinator = role === 'COORDINATOR' || role.includes('COORD');
 
     let hasFinance = (isCeo || isIt || isAccountant);
     let hasTrans = (isCeo || isIt || isTransManager);
@@ -840,6 +878,7 @@ class ChatApp {
     let hasAttendance = (isCeo || isIt || isAttendanceEmployee);
     let hasLaboratory = (isCeo || isIt || isPhysicalLab || isChemicalLab);
     let hasProduction = (isCeo || isIt || isProdManager || isProdEmployee);
+    let hasCoordination = (isCeo || isIt || isCoordinator);
 
     // If server response is available, use it to confirm/override
     if (deptRes && deptRes.success && deptRes.data) {
@@ -867,6 +906,9 @@ class ChatApp {
       if (typeof deptRes.data.hasProductionAccess === 'boolean') {
         hasProduction = deptRes.data.hasProductionAccess;
       }
+      if (typeof deptRes.data.hasCoordinationAccess === 'boolean') {
+        hasCoordination = deptRes.data.hasCoordinationAccess;
+      }
       if (Array.isArray(deptRes.data.departments)) {
         const availableDepts = deptRes.data.departments.filter(d => d.isAvailable !== false).map(d => (d.id || '').toLowerCase());
         hasFinance = availableDepts.includes('finance');
@@ -877,6 +919,7 @@ class ChatApp {
         hasAttendance = availableDepts.includes('attendance');
         hasLaboratory = availableDepts.includes('laboratory');
         hasProduction = availableDepts.includes('production');
+        hasCoordination = availableDepts.includes('coordination');
       }
     }
 
@@ -888,6 +931,7 @@ class ChatApp {
     const cardAttendance = document.getElementById('card-dept-attendance') || this.cardDeptAttendance;
     const cardLaboratory = document.getElementById('card-dept-laboratory') || this.cardDeptLaboratory;
     const cardProduction = document.getElementById('card-dept-production') || this.cardDeptProduction;
+    const cardCoordination = document.getElementById('card-dept-coordination') || this.cardDeptCoordination;
 
     if (cardFinance) {
       cardFinance.style.display = hasFinance ? 'flex' : 'none';
@@ -912,6 +956,9 @@ class ChatApp {
     }
     if (cardProduction) {
       cardProduction.style.display = hasProduction ? 'flex' : 'none';
+    }
+    if (cardCoordination) {
+      cardCoordination.style.display = hasCoordination ? 'flex' : 'none';
     }
   }
 
@@ -950,6 +997,8 @@ class ChatApp {
     } else if (path.startsWith('/production') || hash.startsWith('#/production')) {
       const targetSubRoute = path.startsWith('/production') ? window.location.pathname : hash.replace('#', '');
       this.enterDepartment('production', targetSubRoute);
+    } else if (path.startsWith('/coordination') || hash.startsWith('#/coordination')) {
+      this.enterDepartment('coordination');
     } else {
       this.showView('departments');
       const u = chatState.currentUser || ChatApi.getCurrentUser();
@@ -965,6 +1014,8 @@ class ChatApp {
     switch (r) {
       case 'CEO': return 'الرئيس التنفيذي';
       case 'IT': return 'مسؤول تكنولوجيا المعلومات';
+      case 'COORDINATOR':
+      case 'COORDINATOR EMPLOYEE': return 'منسق عام';
       case 'CONTROL_MONITORING':
       case 'CONTROL MONITORING':
       case 'CONTROL_MONITORING EMPLOYEE': return 'مراقب ومراجع العمليات';
@@ -1004,6 +1055,15 @@ class ChatApp {
     // Show floating chat button for all authenticated users
     if (this.floatingChatBtn) {
       this.floatingChatBtn.style.display = 'flex';
+    }
+
+    // Restrict new-chat directory button for regular employees
+    const roleUpper = (user.role || '').trim().toUpperCase();
+    const isCoordOrAdmin = roleUpper === 'CEO' || roleUpper === 'IT' || roleUpper === 'COORDINATOR';
+    if (!isCoordOrAdmin && this.btnNewChatToggle) {
+      this.btnNewChatToggle.style.display = 'none';
+    } else if (this.btnNewChatToggle) {
+      this.btnNewChatToggle.style.display = 'inline-flex';
     }
 
     // Start real-time messaging for all users
@@ -1357,6 +1417,34 @@ class ChatApp {
         console.error('Error entering Production department:', err);
         this.showToast('حدث خطأ أثناء فتح إدارة الإنتاج.', 'error');
       }
+    } else if (dept === 'coordination') {
+      try {
+        const res = await ChatApi.verifyCoordinationAccess();
+        if (res && res.success && res.status !== 403) {
+          this.showView('coordination');
+          const user = chatState.currentUser || ChatApi.getCurrentUser();
+          if (window.CoordinationApp) {
+            window.CoordinationApp.init();
+            window.CoordinationApp.updateUserBadge(user);
+          }
+          if (window.location.pathname !== '/coordination') {
+            history.pushState({ view: 'coordination' }, '', '/coordination');
+          }
+        } else if (res && res.status === 403) {
+          this.setAccessDeniedDept('Coordination', 'Coordinator, IT, and CEO');
+          this.showView('access-denied');
+          if (window.location.pathname !== '/coordination') {
+            history.pushState({ view: 'access-denied' }, '', '/coordination');
+          }
+        } else if (res && res.status === 401) {
+          // Handled by handleSessionExpired
+        } else {
+          this.showToast(res?.message || 'تعذر التحقق من صلاحية الوصول لقسم التنسيق.', 'error');
+        }
+      } catch (err) {
+        console.error('Error entering Coordination department:', err);
+        this.showToast('حدث خطأ أثناء فتح قسم التنسيق.', 'error');
+      }
     }
   }
 
@@ -1571,6 +1659,12 @@ class ChatApp {
       if (res.success && res.data?.conversations) {
         chatState.setConversations(res.data.conversations);
         this.updateFloatingBadge();
+        const roleUpper = (chatState.currentUser?.role || '').trim().toUpperCase();
+        const isCoordOrAdmin = roleUpper === 'CEO' || roleUpper === 'IT' || roleUpper === 'COORDINATOR';
+        if (!isCoordOrAdmin && !chatState.activeConversation && res.data.conversations.length > 0) {
+          const firstConv = res.data.conversations[0];
+          this.onConversationItemClick(firstConv.employeeId || firstConv.id);
+        }
       } else {
         chatState.setConversations([]);
         this.renderConversationsList();
@@ -1594,10 +1688,12 @@ class ChatApp {
     const list = chatState.getFilteredConversations();
 
     if (list.length === 0) {
+      const roleUpper = (chatState.currentUser?.role || '').trim().toUpperCase();
+      const isCoordOrAdmin = roleUpper === 'CEO' || roleUpper === 'IT' || roleUpper === 'COORDINATOR';
       this.conversationsListEl.innerHTML = `
         <div style="padding: 2rem 1rem; text-align: center; color: var(--text-muted); font-size: 0.875rem;">
-          لا توجد محادثات سابقة.<br>
-          <button type="button" class="fs-chat-btn-action" style="margin-top: 0.75rem;" onclick="ChatApp.toggleUserDirectory()">بدء محادثة جديدة</button>
+          لا توجد رسائل سابقة.<br>
+          ${isCoordOrAdmin ? '<button type="button" class="fs-chat-btn-action" style="margin-top: 0.75rem;" onclick="ChatApp.toggleUserDirectory()">بدء محادثة جديدة</button>' : '<div style="font-size:0.75rem; margin-top:0.5rem; color:var(--text-secondary);">محادثة التنسيق المباشرة جاهزة. يمكنك إرسال المهام والاستفسارات للمنسق مباشرة.</div>'}
         </div>
       `;
       return;
@@ -2158,7 +2254,28 @@ class ChatApp {
         contentHtml += this.buildAttachmentHtml(msg.attachment);
       }
       if (msg.messageText) {
-        contentHtml += `<div class="msg-body-text">${this.escape(msg.messageText)}</div>`;
+        let taskBadgeHtml = '';
+        if (msg.taskNumber || msg.coordinationTaskId) {
+          const status = (msg.taskStatus || 'PENDING').toUpperCase();
+          let statusText = 'قيد الانتظار';
+          let statusBg = '#fef3c7';
+          let statusColor = '#92400e';
+          if (status === 'IN_PROGRESS') {
+            statusText = 'جاري العمل';
+            statusBg = '#e0f2fe';
+            statusColor = '#0369a1';
+          } else if (status === 'COMPLETED') {
+            statusText = 'تم الانتهاء';
+            statusBg = '#dcfce7';
+            statusColor = '#15803d';
+          }
+          taskBadgeHtml = `<div class="coordination-task-chip" style="margin-bottom:6px; font-size:0.75rem; font-weight:700; display:inline-flex; align-items:center; gap:5px; background:${statusBg}; color:${statusColor}; padding:2px 8px; border-radius:12px; border:1px solid currentColor;">
+            <span>📋 مهمة ${this.escape(msg.taskNumber || '')}</span>
+            <span>•</span>
+            <span>${statusText}</span>
+          </div>`;
+        }
+        contentHtml += `${taskBadgeHtml}<div class="msg-body-text">${this.escape(msg.messageText)}</div>`;
       }
     }
 

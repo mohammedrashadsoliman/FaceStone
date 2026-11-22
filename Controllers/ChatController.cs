@@ -160,21 +160,43 @@ public class ChatController : ControllerBase
         }
 
         // Determine target recipient user
-        var effectiveTargetId = request.GetEffectiveTargetEmployeeId();
-        if (!effectiveTargetId.HasValue || effectiveTargetId.Value == Guid.Empty)
-        {
-            return BadRequest(ApiResponse.Fail("Please select a recipient before sending a message."));
-        }
+        UserAccount? targetUser = null;
+        bool isSenderEmployee = !AppRoles.HasCoordinationAccess(role);
 
-        if (effectiveTargetId.Value == userId)
+        if (isSenderEmployee)
         {
-            return BadRequest(ApiResponse.Fail("You cannot send a message to yourself."));
-        }
+            // Regular employees communicate directly and exclusively with the Coordinator
+            targetUser = await _context.Users
+                .FirstOrDefaultAsync(u => u.Role == AppRoles.Coordinator || u.Role == AppRoles.CoordinatorDisplay || u.Username == "coordinator");
 
-        var targetUser = await _context.Users.FindAsync(effectiveTargetId.Value);
-        if (targetUser == null)
+            if (targetUser == null)
+            {
+                targetUser = await _context.Users.FirstOrDefaultAsync(u => u.Username == "test_coordinator");
+            }
+
+            if (targetUser == null)
+            {
+                return BadRequest(ApiResponse.Fail("منسق المنظومة غير متوفر حالياً. يرجى مراجعة إدارة تكنولوجيا المعلومات."));
+            }
+        }
+        else
         {
-            return NotFound(ApiResponse.Fail("Recipient user was not found."));
+            var effectiveTargetId = request.GetEffectiveTargetEmployeeId();
+            if (!effectiveTargetId.HasValue || effectiveTargetId.Value == Guid.Empty)
+            {
+                return BadRequest(ApiResponse.Fail("Please select a recipient before sending a message."));
+            }
+
+            if (effectiveTargetId.Value == userId)
+            {
+                return BadRequest(ApiResponse.Fail("You cannot send a message to yourself."));
+            }
+
+            targetUser = await _context.Users.FindAsync(effectiveTargetId.Value);
+            if (targetUser == null)
+            {
+                return NotFound(ApiResponse.Fail("Recipient user was not found."));
+            }
         }
 
         Guid recipientId = targetUser.Id;
@@ -374,6 +396,69 @@ public class ChatController : ControllerBase
             await _context.ChatMessages.AddAsync(chatMsg);
             await _context.SaveChangesAsync();
 
+            // Automatically convert employee message into a trackable Coordination Task
+            CoordinationTask? createdTask = null;
+            if (isSenderEmployee)
+            {
+                var todayStr = DateTime.UtcNow.ToString("yyyyMMdd");
+                var todayCount = await _context.CoordinationTasks.CountAsync(t => t.SubmissionDate.Date == DateTime.UtcNow.Date);
+                var taskNumber = $"TSK-{todayStr}-{(todayCount + 1):D4}";
+
+                var msgBody = effectiveText?.Trim() ?? (request.Attachment != null ? $"[مرفق: {request.Attachment.FileName}]" : "طلب جديد");
+                var title = msgBody.Length > 80 ? msgBody.Substring(0, 77) + "..." : msgBody;
+                var deptName = AppRoles.GetDepartmentNameForRole(role);
+
+                createdTask = new CoordinationTask
+                {
+                    TaskNumber = taskNumber,
+                    ChatMessageId = chatMsg.Id,
+                    EmployeeUserId = userId,
+                    EmployeeName = fullName,
+                    EmployeeDepartment = deptName,
+                    CoordinatorUserId = targetUser.Id,
+                    CoordinatorName = targetUser.FullName,
+                    Title = title,
+                    OriginalMessage = msgBody,
+                    Status = "PENDING",
+                    SubmissionDate = DateTime.UtcNow,
+                    LastUpdatedAt = DateTime.UtcNow,
+                    IsCompletionMessageSent = false
+                };
+
+                await _context.CoordinationTasks.AddAsync(createdTask);
+                await _context.SaveChangesAsync();
+
+                chatMsg.CoordinationTaskId = createdTask.Id;
+                await _context.SaveChangesAsync();
+
+                var history = new CoordinationTaskHistory
+                {
+                    TaskId = createdTask.Id,
+                    PreviousStatus = null,
+                    NewStatus = "PENDING",
+                    ChangedByUserId = userId,
+                    ChangedByName = fullName,
+                    Note = "تم تسجيل المهمة تلقائياً من محادثة الموظف",
+                    Timestamp = DateTime.UtcNow
+                };
+                await _context.CoordinationTaskHistories.AddAsync(history);
+
+                var notif = new CoordinationNotification
+                {
+                    RecipientUserId = targetUser.Id,
+                    SenderUserId = userId,
+                    SenderName = fullName,
+                    SenderDepartment = deptName,
+                    TaskId = createdTask.Id,
+                    Title = $"مهمة جديدة: {taskNumber}",
+                    MessagePreview = title,
+                    IsRead = false,
+                    CreatedAt = DateTime.UtcNow
+                };
+                await _context.CoordinationNotifications.AddAsync(notif);
+                await _context.SaveChangesAsync();
+            }
+
             // Handle Attachment if present
             ChatAttachment? chatAttachment = null;
             if (request.Attachment != null && request.Attachment.Length > 0)
@@ -420,7 +505,7 @@ public class ChatController : ControllerBase
                 await _context.SaveChangesAsync();
             }
 
-            var messageDto = MapToDto(chatMsg, chatAttachment);
+            var messageDto = MapToDto(chatMsg, chatAttachment, null, createdTask);
 
             try
             {
@@ -429,6 +514,29 @@ public class ChatController : ControllerBase
                 if (recipientRole == "Accountant" || recipientRole == "CEO")
                 {
                     await _hubContext.Clients.Group("Accountants").SendAsync("OnNewMessage", messageDto);
+                }
+
+                if (createdTask != null)
+                {
+                    var taskSummary = new CoordinationTaskSummaryDto
+                    {
+                        Id = createdTask.Id,
+                        TaskNumber = createdTask.TaskNumber,
+                        ChatMessageId = createdTask.ChatMessageId,
+                        EmployeeUserId = createdTask.EmployeeUserId,
+                        EmployeeName = createdTask.EmployeeName,
+                        EmployeeDepartment = createdTask.EmployeeDepartment,
+                        CoordinatorUserId = createdTask.CoordinatorUserId,
+                        CoordinatorName = createdTask.CoordinatorName,
+                        Title = createdTask.Title,
+                        OriginalMessage = createdTask.OriginalMessage,
+                        Status = createdTask.Status,
+                        SubmissionDate = createdTask.SubmissionDate,
+                        LastUpdatedAt = createdTask.LastUpdatedAt,
+                        IsCompletionMessageSent = createdTask.IsCompletionMessageSent
+                    };
+                    await _hubContext.Clients.Group($"Employee_{targetUser.Id}").SendAsync("OnNewCoordinationTask", taskSummary);
+                    await _hubContext.Clients.All.SendAsync("OnNewCoordinationTask", taskSummary);
                 }
             }
             catch (Exception ex)
@@ -851,10 +959,32 @@ public class ChatController : ControllerBase
     [ProducesResponseType(typeof(ApiResponse<List<UserDto>>), StatusCodes.Status200OK)]
     public async Task<IActionResult> SearchUsers([FromQuery] string? search)
     {
-        var (userId, _, _, _, _) = GetCurrentUser();
+        var (userId, _, _, role, _) = GetCurrentUser();
         if (userId == Guid.Empty)
         {
             return Unauthorized(ApiResponse.Fail("Invalid user token."));
+        }
+
+        // Regular employees can ONLY communicate with the Coordinator
+        if (!AppRoles.HasCoordinationAccess(role))
+        {
+            var coordUsers = await _context.Users
+                .AsNoTracking()
+                .Where(u => u.Role == AppRoles.Coordinator || u.Role == AppRoles.CoordinatorDisplay || u.Username == "coordinator" || u.Username == "test_coordinator")
+                .Take(1)
+                .Select(u => new UserDto
+                {
+                    Id = u.Id,
+                    FullName = "منسق العمليات والمهام (Coordinator)",
+                    Username = u.Username,
+                    Role = "Coordinator",
+                    Email = u.Email,
+                    PhoneNumber = u.PhoneNumber,
+                    CreatedAt = u.CreatedAt
+                })
+                .ToListAsync();
+
+            return Ok(ApiResponse<List<UserDto>>.Ok(coordUsers));
         }
 
         var query = _context.Users.AsNoTracking().Where(u => u.Id != userId);
@@ -890,6 +1020,7 @@ public class ChatController : ControllerBase
     /// <summary>
     /// Retrieve conversation threads for the authenticated user.
     /// Supports user-to-user private conversations with unread counters and latest message snippets.
+    /// Regular employees communicate exclusively with the Coordinator.
     /// </summary>
     [HttpGet("conversations")]
     [ProducesResponseType(typeof(ApiResponse<ConversationsListResponseDto>), StatusCodes.Status200OK)]
@@ -899,6 +1030,62 @@ public class ChatController : ControllerBase
         if (userId == Guid.Empty)
         {
             return Unauthorized(ApiResponse.Fail("Invalid user token."));
+        }
+
+        // Regular employees communicate directly and exclusively with the Coordinator
+        if (!AppRoles.HasCoordinationAccess(role))
+        {
+            var coordinatorUser = await _context.Users
+                .AsNoTracking()
+                .FirstOrDefaultAsync(u => u.Role == AppRoles.Coordinator || u.Role == AppRoles.CoordinatorDisplay || u.Username == "coordinator");
+
+            if (coordinatorUser == null)
+            {
+                coordinatorUser = await _context.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Username == "test_coordinator");
+            }
+
+            if (coordinatorUser != null)
+            {
+                var unreadCount = await _context.ChatMessages
+                    .AsNoTracking()
+                    .CountAsync(m => m.SenderId == coordinatorUser.Id && m.RecipientId == userId && !m.IsReadByUser);
+
+                var lastMsg = await _context.ChatMessages
+                    .AsNoTracking()
+                    .Include(m => m.Attachments)
+                    .Where(m => (m.SenderId == userId && m.RecipientId == coordinatorUser.Id) ||
+                                (m.SenderId == coordinatorUser.Id && m.RecipientId == userId))
+                    .OrderByDescending(m => m.SentAt)
+                    .FirstOrDefaultAsync();
+
+                string previewText = "تواصل مع منسق العمليات والمهام";
+                if (lastMsg != null)
+                {
+                    if (!string.IsNullOrEmpty(lastMsg.MessageText)) previewText = lastMsg.MessageText;
+                    else if (lastMsg.HasAttachment) previewText = "[مرفق]";
+                }
+
+                var convSummary = new ConversationSummaryDto
+                {
+                    EmployeeId = coordinatorUser.Id,
+                    FullName = "منسق العمليات والمهام (Coordinator)",
+                    Username = coordinatorUser.Username,
+                    Role = "Coordinator",
+                    Email = coordinatorUser.Email,
+                    PhoneNumber = coordinatorUser.PhoneNumber,
+                    LastMessageText = previewText,
+                    LastMessageTime = lastMsg?.SentAt ?? DateTime.UtcNow,
+                    UnreadCount = unreadCount,
+                    HasAttachment = lastMsg?.HasAttachment ?? false,
+                    AttachmentType = lastMsg?.Attachments?.FirstOrDefault()?.FileType
+                };
+
+                return Ok(ApiResponse<ConversationsListResponseDto>.Ok(new ConversationsListResponseDto
+                {
+                    TotalUnread = unreadCount,
+                    Conversations = new List<ConversationSummaryDto> { convSummary }
+                }));
+            }
         }
 
         // 1. Identify distinct partner user IDs who have exchanged messages with this user
@@ -1144,9 +1331,28 @@ public class ChatController : ControllerBase
             }
         }
 
+        var coordTaskIds = rawMessages
+            .Where(m => m.CoordinationTaskId.HasValue)
+            .Select(m => m.CoordinationTaskId!.Value)
+            .Distinct()
+            .ToList();
+
+        var coordTasks = coordTaskIds.Any()
+            ? await _context.CoordinationTasks
+                .AsNoTracking()
+                .Where(t => coordTaskIds.Contains(t.Id))
+                .ToDictionaryAsync(t => t.Id)
+            : new Dictionary<int, CoordinationTask>();
+
         var dtos = rawMessages.Select(m => 
-            MapToDto(m, m.Attachments.FirstOrDefault(), m.LiveSessionId.HasValue && liveSessions.TryGetValue(m.LiveSessionId.Value, out var ls) ? ls : null)
-        ).ToList();
+        {
+            CoordinationTask? ct = null;
+            if (m.CoordinationTaskId.HasValue)
+            {
+                coordTasks.TryGetValue(m.CoordinationTaskId.Value, out ct);
+            }
+            return MapToDto(m, m.Attachments.FirstOrDefault(), m.LiveSessionId.HasValue && liveSessions.TryGetValue(m.LiveSessionId.Value, out var ls) ? ls : null, ct);
+        }).ToList();
 
         var result = new ConversationDetailResponseDto
         {
@@ -1223,9 +1429,28 @@ public class ChatController : ControllerBase
             }
         }
 
+        var coordTaskIds = rawMessages
+            .Where(m => m.CoordinationTaskId.HasValue)
+            .Select(m => m.CoordinationTaskId!.Value)
+            .Distinct()
+            .ToList();
+
+        var coordTasks = coordTaskIds.Any()
+            ? await _context.CoordinationTasks
+                .AsNoTracking()
+                .Where(t => coordTaskIds.Contains(t.Id))
+                .ToDictionaryAsync(t => t.Id)
+            : new Dictionary<int, CoordinationTask>();
+
         var dtos = rawMessages.Select(m => 
-            MapToDto(m, m.Attachments.FirstOrDefault(), m.LiveSessionId.HasValue && liveSessions.TryGetValue(m.LiveSessionId.Value, out var ls) ? ls : null)
-        ).ToList();
+        {
+            CoordinationTask? ct = null;
+            if (m.CoordinationTaskId.HasValue)
+            {
+                coordTasks.TryGetValue(m.CoordinationTaskId.Value, out ct);
+            }
+            return MapToDto(m, m.Attachments.FirstOrDefault(), m.LiveSessionId.HasValue && liveSessions.TryGetValue(m.LiveSessionId.Value, out var ls) ? ls : null, ct);
+        }).ToList();
         return Ok(ApiResponse<List<ChatMessageDto>>.Ok(dtos));
     }
 
@@ -1441,7 +1666,7 @@ public class ChatController : ControllerBase
                lng >= -180.0 && lng <= 180.0;
     }
 
-    private static ChatMessageDto MapToDto(ChatMessage m, ChatAttachment? att, LiveLocationSession? liveSession = null)
+    private static ChatMessageDto MapToDto(ChatMessage m, ChatAttachment? att, LiveLocationSession? liveSession = null, CoordinationTask? coordTask = null)
     {
         bool? isLiveActive = null;
         DateTime? liveExpiresAt = null;
@@ -1485,6 +1710,10 @@ public class ChatController : ControllerBase
         // Derive conversation identifier: For employee<->accountant chats, it is the employee's ID
         Guid? conversationId = m.IsFromAccountant ? m.RecipientId : m.SenderId;
 
+        int? coordTaskId = m.CoordinationTaskId ?? coordTask?.Id;
+        string? taskNumber = coordTask?.TaskNumber ?? m.CoordinationTask?.TaskNumber;
+        string? taskStatus = coordTask?.Status ?? m.CoordinationTask?.Status;
+
         return new ChatMessageDto
         {
             Id = m.Id,
@@ -1516,6 +1745,9 @@ public class ChatController : ControllerBase
             StartedAt = liveStartedAt ?? m.SentAt,
             EndedAt = liveEndedAt,
             LiveDurationMinutes = liveDurationMinutes,
+            CoordinationTaskId = coordTaskId,
+            TaskNumber = taskNumber,
+            TaskStatus = taskStatus,
             Attachment = att == null ? null : new ChatAttachmentDto
             {
                 Id = att.Id,

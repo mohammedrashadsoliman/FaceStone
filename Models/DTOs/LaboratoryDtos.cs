@@ -34,6 +34,7 @@ public class LaboratoryReferenceLookupDto
     public string RawMaterialDescription { get; set; } = string.Empty;
     public int? RawMaterialId { get; set; }
     public string? RawMaterialName { get; set; }
+    public int? SupplierId { get; set; }
     public string? SupplierName { get; set; }
     public int? SourceTransportationId { get; set; }
     public int? TransportationTransactionNumber { get; set; }
@@ -97,6 +98,7 @@ public class CreateRawMaterialReportDto
     public DateTime? AnalysisDateTime { get; set; }
     public string? RawMaterialDescription { get; set; }
     public int? RawMaterialId { get; set; }
+    public int? SupplierId { get; set; }
     public string? SupplierName { get; set; }
     public int? SourceTransportationId { get; set; }
     public int? PurchaseOrderId { get; set; }
@@ -139,6 +141,7 @@ public class RawMaterialReportDto
     public string RawMaterialDescription { get; set; } = string.Empty;
     public int? RawMaterialId { get; set; }
     public string? RawMaterialName { get; set; }
+    public int? SupplierId { get; set; }
     public string? SupplierName { get; set; }
     public int? SourceTransportationId { get; set; }
     public int? TransportationTransactionNumber { get; set; }
@@ -547,4 +550,39 @@ public class StringOrArrayConverter : JsonConverter<string>
     {
         writer.WriteStringValue(value);
     }
+}
+
+public class PredefinedMaterialDto
+{
+    public string Code { get; set; } = string.Empty;
+    public string NameAr { get; set; } = string.Empty;
+    public string NameEn { get; set; } = string.Empty;
+    public string DisplayName { get; set; } = string.Empty;
+    public string Classification { get; set; } = "MECHANICAL";
+    public string DefaultDescription { get; set; } = string.Empty;
+    public int? RawMaterialId { get; set; }
+}
+
+public class SupplierMaterialDto
+{
+    public int Id { get; set; }
+    public int SupplierId { get; set; }
+    public int RawMaterialId { get; set; }
+    public string MaterialCode { get; set; } = string.Empty;
+    public string MaterialNameAr { get; set; } = string.Empty;
+    public string MaterialNameEn { get; set; } = string.Empty;
+    public string DisplayName { get; set; } = string.Empty;
+    public string MaterialClassification { get; set; } = "MECHANICAL";
+    public string SuppliedCategoryAlias { get; set; } = string.Empty;
+}
+
+public class LaboratorySupplierDto
+{
+    public int Id { get; set; }
+    public string SupplierCode { get; set; } = string.Empty;
+    public string Name { get; set; } = string.Empty;
+    public string? PhoneNumber { get; set; }
+    public string? PrimaryMaterialName { get; set; }
+    public string? PrimaryMaterialType { get; set; }
+    public List<SupplierMaterialDto> AssignedMaterials { get; set; } = new();
 }

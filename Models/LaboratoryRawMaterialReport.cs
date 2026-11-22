@@ -98,6 +98,12 @@ public class LaboratoryRawMaterialReport
     public RawMaterial? RawMaterial { get; set; }
 
     /// <summary>
+    /// ربط بسجل المورد المعتمد
+    /// </summary>
+    public int? SupplierId { get; set; }
+    public Supplier? Supplier { get; set; }
+
+    /// <summary>
     /// اسم المورد / المصدر
     /// </summary>
     public string? SupplierName { get; set; }

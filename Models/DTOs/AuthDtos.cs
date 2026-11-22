@@ -47,3 +47,25 @@ public class DetectIdentifierResponseDto
 {
     public string Type { get; set; } = string.Empty;
 }
+
+public class AssignRoleDto
+{
+    [Required]
+    public string Role { get; set; } = string.Empty;
+}
+
+public class CreateUserAccountDto
+{
+    [Required]
+    public string FullName { get; set; } = string.Empty;
+    [Required]
+    public string Username { get; set; } = string.Empty;
+    [Required]
+    public string Email { get; set; } = string.Empty;
+    public string CountryCode { get; set; } = "+20";
+    [Required]
+    public string PhoneNumber { get; set; } = string.Empty;
+    public string Role { get; set; } = AppRoles.Employee;
+    [Required]
+    public string Password { get; set; } = string.Empty;
+}

@@ -126,6 +126,69 @@ BEGIN
         ALTER TABLE ChatMessages ADD LiveSessionId UNIQUEIDENTIFIER NULL;
     IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('ChatMessages') AND name = 'Status')
         ALTER TABLE ChatMessages ADD Status NVARCHAR(50) NULL;
+    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('ChatMessages') AND name = 'CoordinationTaskId')
+        ALTER TABLE ChatMessages ADD CoordinationTaskId INT NULL;
+END
+
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'CoordinationTasks')
+BEGIN
+    CREATE TABLE CoordinationTasks (
+        Id INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+        TaskNumber NVARCHAR(50) NOT NULL,
+        ChatMessageId UNIQUEIDENTIFIER NOT NULL,
+        EmployeeUserId UNIQUEIDENTIFIER NOT NULL,
+        EmployeeName NVARCHAR(150) NOT NULL,
+        EmployeeDepartment NVARCHAR(100) NOT NULL,
+        CoordinatorUserId UNIQUEIDENTIFIER NULL,
+        CoordinatorName NVARCHAR(150) NULL,
+        Title NVARCHAR(250) NOT NULL,
+        OriginalMessage NVARCHAR(MAX) NOT NULL,
+        Status NVARCHAR(50) NOT NULL CONSTRAINT DF_CoordTasks_Status DEFAULT 'PENDING',
+        SubmissionDate DATETIME2 NOT NULL CONSTRAINT DF_CoordTasks_SubDate DEFAULT GETUTCDATE(),
+        LastUpdatedAt DATETIME2 NOT NULL CONSTRAINT DF_CoordTasks_UpdDate DEFAULT GETUTCDATE(),
+        CompletedAt DATETIME2 NULL,
+        IsCompletionMessageSent BIT NOT NULL CONSTRAINT DF_CoordTasks_ComplMsgSent DEFAULT 0,
+        LastNote NVARCHAR(MAX) NULL
+    );
+    CREATE UNIQUE INDEX IX_CoordinationTasks_TaskNumber ON CoordinationTasks(TaskNumber);
+    CREATE INDEX IX_CoordinationTasks_ChatMessageId ON CoordinationTasks(ChatMessageId);
+    CREATE INDEX IX_CoordinationTasks_EmployeeUserId ON CoordinationTasks(EmployeeUserId);
+    CREATE INDEX IX_CoordinationTasks_Status ON CoordinationTasks(Status);
+    CREATE INDEX IX_CoordinationTasks_SubmissionDate ON CoordinationTasks(SubmissionDate DESC);
+END
+
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'CoordinationTaskHistories')
+BEGIN
+    CREATE TABLE CoordinationTaskHistories (
+        Id INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+        TaskId INT NOT NULL CONSTRAINT FK_CoordTaskHist_Task REFERENCES CoordinationTasks(Id) ON DELETE CASCADE,
+        PreviousStatus NVARCHAR(50) NULL,
+        NewStatus NVARCHAR(50) NOT NULL,
+        ChangedByUserId UNIQUEIDENTIFIER NULL,
+        ChangedByName NVARCHAR(150) NULL,
+        Note NVARCHAR(MAX) NULL,
+        Timestamp DATETIME2 NOT NULL CONSTRAINT DF_CoordTaskHist_Time DEFAULT GETUTCDATE()
+    );
+    CREATE INDEX IX_CoordinationTaskHistories_TaskId ON CoordinationTaskHistories(TaskId);
+    CREATE INDEX IX_CoordinationTaskHistories_Timestamp ON CoordinationTaskHistories(Timestamp DESC);
+END
+
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'CoordinationNotifications')
+BEGIN
+    CREATE TABLE CoordinationNotifications (
+        Id INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+        RecipientUserId UNIQUEIDENTIFIER NOT NULL,
+        SenderUserId UNIQUEIDENTIFIER NULL,
+        SenderName NVARCHAR(150) NULL,
+        SenderDepartment NVARCHAR(100) NULL,
+        TaskId INT NULL,
+        Title NVARCHAR(200) NOT NULL,
+        MessagePreview NVARCHAR(500) NOT NULL,
+        IsRead BIT NOT NULL CONSTRAINT DF_CoordNotif_IsRead DEFAULT 0,
+        CreatedAt DATETIME2 NOT NULL CONSTRAINT DF_CoordNotif_CreatedAt DEFAULT GETUTCDATE()
+    );
+    CREATE INDEX IX_CoordinationNotifications_Recipient_IsRead ON CoordinationNotifications(RecipientUserId, IsRead);
+    CREATE INDEX IX_CoordinationNotifications_CreatedAt ON CoordinationNotifications(CreatedAt DESC);
 END
 
 IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'ChatAttachments')
@@ -1114,6 +1177,30 @@ IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('SupplierFi
     ALTER TABLE SupplierFinancialTransactions ADD PaymentMethod NVARCHAR(50) NULL;
 IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('SupplierFinancialTransactions') AND name = 'Notes')
     ALTER TABLE SupplierFinancialTransactions ADD Notes NVARCHAR(MAX) NULL;
+
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'SupplierMaterials')
+BEGIN
+    CREATE TABLE SupplierMaterials (
+        Id INT IDENTITY(1,1) PRIMARY KEY,
+        SupplierId INT NOT NULL CONSTRAINT FK_SupplierMaterials_Suppliers REFERENCES Suppliers(Id) ON DELETE CASCADE,
+        RawMaterialId INT NOT NULL CONSTRAINT FK_SupplierMaterials_RawMaterials REFERENCES RawMaterials(Id) ON DELETE CASCADE,
+        MaterialCode NVARCHAR(100) NOT NULL,
+        MaterialNameAr NVARCHAR(250) NOT NULL,
+        MaterialNameEn NVARCHAR(250) NOT NULL,
+        DisplayName NVARCHAR(500) NOT NULL,
+        MaterialClassification NVARCHAR(50) NOT NULL,
+        SuppliedCategoryAlias NVARCHAR(100) NOT NULL,
+        CreatedAt DATETIME2 NOT NULL CONSTRAINT DF_SupplierMaterials_CreatedAt DEFAULT GETUTCDATE()
+    );
+    CREATE INDEX IX_SupplierMaterials_SupplierId ON SupplierMaterials(SupplierId);
+    CREATE INDEX IX_SupplierMaterials_RawMaterialId ON SupplierMaterials(RawMaterialId);
+END;
+
+IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('LaboratoryRawMaterialReports') AND name = 'SupplierId')
+BEGIN
+    ALTER TABLE LaboratoryRawMaterialReports ADD SupplierId INT NULL CONSTRAINT FK_LaboratoryRawMaterialReports_Suppliers REFERENCES Suppliers(Id) ON DELETE SET NULL;
+    CREATE INDEX IX_LaboratoryRawMaterialReports_SupplierId ON LaboratoryRawMaterialReports(SupplierId);
+END;
 
 IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Invoices') AND name = 'ShippingPrice')
     ALTER TABLE Invoices ADD ShippingPrice DECIMAL(18, 3) NOT NULL CONSTRAINT DF_Invoices_ShippingPrice DEFAULT 0;
@@ -3887,12 +3974,129 @@ IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = '2026
             // Automatically reconcile and approve any existing pending requests across all departments
             await AutoAcceptExistingPendingRequestsAsync(db, logger, cts.Token);
 
+            // Ensure Official 4 Suppliers, 4 Master Materials, and their assignments
+            await EnsureOfficialSuppliersAndMaterialsAsync(db, logger, cts.Token);
+
             // Synchronize Suppliers from previous departments (Laboratory, Storage, Batches, POs)
             await SynchronizeSuppliersAndPOsAsync(db, logger, cts.Token);
         }
         catch (Exception ex)
         {
             logger.LogWarning(ex, "DbInitializer completed with notice.");
+        }
+    }
+
+    public static async Task EnsureOfficialSuppliersAndMaterialsAsync(FaceStoneDbContext db, ILogger logger, CancellationToken ct = default)
+    {
+        try
+        {
+            // 1. Ensure the 4 Official Raw Materials
+            var expectedMaterials = LaboratoryPredefinedMaterials.All;
+            foreach (var mat in expectedMaterials)
+            {
+                var existing = await db.RawMaterials.FirstOrDefaultAsync(r => 
+                    r.Name.ToLower() == mat.DisplayName.ToLower() ||
+                    r.Name.ToLower() == mat.NameAr.ToLower(), ct);
+                if (existing == null)
+                {
+                    db.RawMaterials.Add(new RawMaterial
+                    {
+                        Name = mat.DisplayName,
+                        MaterialType = mat.Classification,
+                        InitialQuantity = 0,
+                        CreatedAt = DateTime.UtcNow,
+                        CreatedBy = "System"
+                    });
+                }
+            }
+            await db.SaveChangesAsync(ct);
+
+            // 2. Ensure the 4 Official Suppliers
+            var officialSuppliers = new[]
+            {
+                new { Code = "SUP-0001", Name = "م/ علاء", PrimaryMat = "شيبست / جير", Type = "MECHANICAL" },
+                new { Code = "SUP-0002", Name = "م/ محمود جمال", PrimaryMat = "سيليكا", Type = "COMBINED" },
+                new { Code = "SUP-0003", Name = "م/ أحمد مصطفى", PrimaryMat = "شيبست", Type = "MECHANICAL" },
+                new { Code = "SUP-0004", Name = "أ/ إسلام مكاوي", PrimaryMat = "سيليكا", Type = "COMBINED" }
+            };
+
+            foreach (var sup in officialSuppliers)
+            {
+                var existing = await db.Suppliers.FirstOrDefaultAsync(s => s.Name.ToLower() == sup.Name.ToLower(), ct);
+                if (existing == null)
+                {
+                    db.Suppliers.Add(new Supplier
+                    {
+                        SupplierCode = sup.Code,
+                        Name = sup.Name,
+                        PrimaryMaterialName = sup.PrimaryMat,
+                        PrimaryMaterialType = sup.Type,
+                        SourceDepartment = "LABORATORY & FINANCE",
+                        RegistrationDate = DateTime.UtcNow,
+                        TotalAmountOwed = 0,
+                        TotalAmountPaid = 0,
+                        RemainingBalance = 0,
+                        IsActive = true,
+                        CreatedBy = "System"
+                    });
+                }
+            }
+            await db.SaveChangesAsync(ct);
+
+            // 3. Ensure Supplier-Material Assignments
+            var supAlaa = await db.Suppliers.FirstOrDefaultAsync(s => s.Name == "م/ علاء", ct);
+            var supMahmoud = await db.Suppliers.FirstOrDefaultAsync(s => s.Name == "م/ محمود جمال", ct);
+            var supAhmed = await db.Suppliers.FirstOrDefaultAsync(s => s.Name == "م/ أحمد مصطفى", ct);
+            var supIslam = await db.Suppliers.FirstOrDefaultAsync(s => s.Name == "أ/ إسلام مكاوي", ct);
+
+            var rawPowder = await db.RawMaterials.FirstOrDefaultAsync(r => r.Name.Contains("ميكرو سيليكا باودر"), ct);
+            var rawLiquid = await db.RawMaterials.FirstOrDefaultAsync(r => r.Name.Contains("ميكرو سيليكا سائل"), ct);
+            var rawLimestone = await db.RawMaterials.FirstOrDefaultAsync(r => r.Name.Contains("بيكربونات الصوديوم"), ct);
+
+            async Task EnsureAssignment(Supplier? supplier, RawMaterial? rawMat, LaboratoryPredefinedMaterials.PredefinedMaterialItem matItem, string alias)
+            {
+                if (supplier == null || rawMat == null) return;
+                var exists = await db.SupplierMaterials.AnyAsync(sm => sm.SupplierId == supplier.Id && sm.MaterialCode == matItem.Code, ct);
+                if (!exists)
+                {
+                    db.SupplierMaterials.Add(new SupplierMaterial
+                    {
+                        SupplierId = supplier.Id,
+                        RawMaterialId = rawMat.Id,
+                        MaterialCode = matItem.Code,
+                        MaterialNameAr = matItem.NameAr,
+                        MaterialNameEn = matItem.NameEn,
+                        DisplayName = matItem.DisplayName,
+                        MaterialClassification = matItem.Classification,
+                        SuppliedCategoryAlias = alias,
+                        CreatedAt = DateTime.UtcNow
+                    });
+                }
+            }
+
+            if (supAlaa != null && rawLimestone != null)
+                await EnsureAssignment(supAlaa, rawLimestone, LaboratoryPredefinedMaterials.Limestone, "شيبست / جير");
+
+            if (supMahmoud != null)
+            {
+                if (rawPowder != null) await EnsureAssignment(supMahmoud, rawPowder, LaboratoryPredefinedMaterials.MicroSilicaPowder, "سيليكا");
+                if (rawLiquid != null) await EnsureAssignment(supMahmoud, rawLiquid, LaboratoryPredefinedMaterials.MicroSilicaLiquid, "سيليكا");
+            }
+
+            if (supAhmed != null && rawLimestone != null)
+                await EnsureAssignment(supAhmed, rawLimestone, LaboratoryPredefinedMaterials.Limestone, "شيبست");
+
+            if (supIslam != null)
+            {
+                if (rawPowder != null) await EnsureAssignment(supIslam, rawPowder, LaboratoryPredefinedMaterials.MicroSilicaPowder, "سيليكا");
+                if (rawLiquid != null) await EnsureAssignment(supIslam, rawLiquid, LaboratoryPredefinedMaterials.MicroSilicaLiquid, "سيليكا");
+            }
+
+            await db.SaveChangesAsync(ct);
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Notice during EnsureOfficialSuppliersAndMaterialsAsync.");
         }
     }
 
@@ -4182,6 +4386,24 @@ IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = '2026
                 Role = AppRoles.FinanceManager,
                 Password = "Password123!",
                 Phone = "+20 10 9900 0008"
+            },
+            new
+            {
+                Username = "test_coordinator",
+                Email = "test.coordinator@facestone.com",
+                FullName = "مسؤول التنسيق والمتابعة (Coordinator)",
+                Role = AppRoles.Coordinator,
+                Password = "Password123!",
+                Phone = "+20 10 9900 0009"
+            },
+            new
+            {
+                Username = "coordinator",
+                Email = "coordinator@facestone.com",
+                FullName = "مسؤول التنسيق والمتابعة",
+                Role = AppRoles.Coordinator,
+                Password = "Password123!",
+                Phone = "+20 10 9988 7766"
             }
         };
 

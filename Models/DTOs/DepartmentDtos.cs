@@ -23,6 +23,8 @@ public class DepartmentListResponseDto
     public bool HasLaboratoryAccess { get; set; }
     public bool HasPhysicalLabAccess { get; set; }
     public bool HasChemicalLabAccess { get; set; }
+    public bool HasProductionAccess { get; set; }
+    public bool HasCoordinationAccess { get; set; }
     public string LaboratorySectionRedirect { get; set; } = string.Empty;
     public List<DepartmentSummaryDto> Departments { get; set; } = new();
 }

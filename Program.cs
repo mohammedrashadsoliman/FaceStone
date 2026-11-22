@@ -318,6 +318,13 @@ builder.Services.AddAuthorization(options =>
             var role = ctx.User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value;
             return FaceStone.Web.Models.AppRoles.IsProductionManager(role);
         }));
+
+    options.AddPolicy("CoordinationAccess", policy =>
+        policy.RequireAssertion(ctx =>
+        {
+            var role = ctx.User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value;
+            return FaceStone.Web.Models.AppRoles.HasCoordinationAccess(role);
+        }));
 });
 
 // 5. Add SignalR for Real-Time WebSockets

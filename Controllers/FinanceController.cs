@@ -2071,7 +2071,19 @@ public class FinanceController : ControllerBase
                     LastPaymentDate = s.LastPaymentDate,
                     TransactionsCount = s.FinancialTransactions.Count,
                     PurchaseOrdersCount = s.PurchaseOrders.Count,
-                    IsActive = s.IsActive
+                    IsActive = s.IsActive,
+                    AssignedMaterials = s.AssignedMaterials.Select(sm => new SupplierMaterialDto
+                    {
+                        Id = sm.Id,
+                        SupplierId = sm.SupplierId,
+                        RawMaterialId = sm.RawMaterialId,
+                        MaterialCode = sm.MaterialCode,
+                        MaterialNameAr = sm.MaterialNameAr,
+                        MaterialNameEn = sm.MaterialNameEn,
+                        DisplayName = sm.DisplayName,
+                        MaterialClassification = sm.MaterialClassification,
+                        SuppliedCategoryAlias = sm.SuppliedCategoryAlias
+                    }).ToList()
                 })
                 .ToListAsync();
 
@@ -2100,6 +2112,7 @@ public class FinanceController : ControllerBase
                     .AsNoTracking()
                     .Include(x => x.FinancialTransactions)
                     .Include(x => x.PurchaseOrders)
+                    .Include(x => x.AssignedMaterials)
                     .FirstOrDefaultAsync(x => x.Id == parsedId);
             }
 
@@ -2109,6 +2122,7 @@ public class FinanceController : ControllerBase
                     .AsNoTracking()
                     .Include(x => x.FinancialTransactions)
                     .Include(x => x.PurchaseOrders)
+                    .Include(x => x.AssignedMaterials)
                     .FirstOrDefaultAsync(x => x.Name.ToLower() == raw.ToLower() || x.SupplierCode == raw);
             }
 
@@ -2185,7 +2199,19 @@ public class FinanceController : ControllerBase
                 LastPaymentDate = s.LastPaymentDate,
                 IsActive = s.IsActive,
                 Transactions = txDtos,
-                PurchaseOrders = poDtos
+                PurchaseOrders = poDtos,
+                AssignedMaterials = s.AssignedMaterials.Select(sm => new SupplierMaterialDto
+                {
+                    Id = sm.Id,
+                    SupplierId = sm.SupplierId,
+                    RawMaterialId = sm.RawMaterialId,
+                    MaterialCode = sm.MaterialCode,
+                    MaterialNameAr = sm.MaterialNameAr,
+                    MaterialNameEn = sm.MaterialNameEn,
+                    DisplayName = sm.DisplayName,
+                    MaterialClassification = sm.MaterialClassification,
+                    SuppliedCategoryAlias = sm.SuppliedCategoryAlias
+                }).ToList()
             };
 
             return Ok(ApiResponse<SupplierDetailDto>.Ok(detail));

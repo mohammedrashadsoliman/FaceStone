@@ -98,6 +98,11 @@ public class ChatMessageDto
     public DateTime? StartedAt { get; set; }
     public DateTime? EndedAt { get; set; }
     public int? LiveDurationMinutes { get; set; }
+
+    // Coordination Task Integration
+    public int? CoordinationTaskId { get; set; }
+    public string? TaskNumber { get; set; }
+    public string? TaskStatus { get; set; }
 }
 
 public static class MessageTypes

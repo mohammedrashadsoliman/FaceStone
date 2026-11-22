@@ -11,4 +11,5 @@ public interface IAuthService
     Task<bool> RequestPasswordResetAsync(string recoveryIdentifier);
     string GenerateJwtToken(UserAccount user, out DateTime expiresAt);
     UserDto MapToUserDto(UserAccount user);
+    string HashPassword(string password);
 }

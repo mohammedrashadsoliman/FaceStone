@@ -752,18 +752,28 @@
       const reportTitle = 'تقرير الفحص والتحاليل الفيزيائية';
       const defaultClassification = 'MECHANICAL';
 
-      // 1. Fetch Central Unique Sample Number & Code from Server
+      // 1. Fetch Central Unique Sample Number, Predefined Materials & Suppliers
+      let predefinedMaterials = [];
+      let suppliersList = [];
       try {
-        const nextRes = await window.ChatApi.getLaboratoryNextSampleNumber();
+        const [nextRes, matRes, supRes] = await Promise.all([
+          window.ChatApi.getLaboratoryNextSampleNumber(),
+          window.ChatApi.getLaboratoryPredefinedMaterials(),
+          window.ChatApi.getLaboratorySuppliers()
+        ]);
         if (nextRes && nextRes.success && nextRes.data) {
           this.nextSampleNumber = nextRes.data.sampleNumber || 1;
           this.nextSampleCode = nextRes.data.sampleCode || `SMP-${String(this.nextSampleNumber).padStart(4, '0')}`;
         }
+        if (matRes && matRes.success) predefinedMaterials = matRes.data || [];
+        if (supRes && supRes.success) suppliersList = supRes.data || [];
       } catch (err) {
-        console.warn('[LaboratoryApp] next sample number lookup failed:', err);
-        this.nextSampleNumber = 1;
-        this.nextSampleCode = 'SMP-0001';
+        console.warn('[LaboratoryApp] lookup failed:', err);
+        if (!this.nextSampleCode) this.nextSampleCode = 'SMP-0001';
       }
+
+      this.cachedPredefinedMaterials = predefinedMaterials;
+      this.cachedSuppliers = suppliersList;
 
       const today = new Date().toISOString().slice(0, 10);
       this.selectedQtyFile = null;
@@ -844,33 +854,52 @@
             <table class="lab-doc-table">
               <tbody>
                 <tr>
+                  <td style="width: 20%; font-weight: 800; background: #F8FAFC;">المورد المعتمد <span class="req">*</span></td>
+                  <td style="width: 30%;">
+                    <select class="lab-sheet-input" id="lab-in-supplier" required style="font-weight: 700; color: #0F2A5C; background: #F0FDF4; border: 1.5px solid #86EFAC;">
+                      <option value="">-- اختر المورد المعتمد --</option>
+                      ${suppliersList.map(s => `
+                        <option value="${s.id}" data-name="${this.esc(s.name)}" data-code="${this.esc(s.supplierCode)}" data-primary="${this.esc(s.primaryMaterialName || '')}">
+                          ${this.esc(s.name)} (${this.esc(s.supplierCode)}) — [${this.esc(s.primaryMaterialName || 'توريد معتمد')}]
+                        </option>
+                      `).join('')}
+                    </select>
+                  </td>
                   <td style="width: 20%; font-weight: 800; background: #F8FAFC;">مسمى العينة / المادة <span class="req">*</span></td>
                   <td style="width: 30%;">
-                    <input type="text" class="lab-sheet-input" id="lab-in-sample-name" value="أسمنت بورتلاندي" placeholder="مثال: أسمنت بورتلاندي أو سيليكا باودر" required>
-                  </td>
-                  <td style="width: 20%; font-weight: 800; background: #F8FAFC;">رقم العينة (Sample No) <span class="req">*</span></td>
-                  <td style="width: 30%;">
-                    <input type="text" class="lab-sheet-input" id="lab-in-sample-no" value="${this.esc(this.nextSampleCode)}" readonly style="font-weight: 800; color: #1E3A8A; background: #EFF6FF;" title="رقم تسلسلي موحد وفريد مثبت في قاعدة البيانات">
+                    <select class="lab-sheet-input" id="lab-in-sample-name" required style="font-weight: 700; color: #0F2A5C; background: #EFF6FF; border: 1.5px solid #93C5FD;">
+                      <option value="">-- اختر المورد أولاً لعرض المواد المخصصة له --</option>
+                    </select>
                   </td>
                 </tr>
                 <tr>
+                  <td style="font-weight: 800; background: #F8FAFC;">رقم العينة (Sample No) <span class="req">*</span></td>
+                  <td>
+                    <input type="text" class="lab-sheet-input" id="lab-in-sample-no" value="${this.esc(this.nextSampleCode)}" readonly style="font-weight: 800; color: #1E3A8A; background: #EFF6FF;" title="رقم تسلسلي موحد وفريد مثبت في قاعدة البيانات">
+                  </td>
                   <td style="font-weight: 800; background: #F8FAFC;">وصف العينة <span class="req">*</span></td>
                   <td>
-                    <input type="text" class="lab-sheet-input" id="lab-in-sample-desc" value="بودرة رمادية اللون" placeholder="وصف حالة العينة أو اللون" required>
+                    <input type="text" class="lab-sheet-input" id="lab-in-sample-desc" placeholder="وصف حالة العينة أو اللون" required>
                   </td>
+                </tr>
+                <tr>
                   <td style="font-weight: 800; background: #F8FAFC;">تاريخ استلام العينة <span class="req">*</span></td>
                   <td>
                     <input type="date" class="lab-sheet-input" id="lab-in-received-date" value="${today}" required>
                   </td>
-                </tr>
-                <tr>
                   <td style="font-weight: 800; background: #F8FAFC;">تاريخ إصدار التقرير <span class="req">*</span></td>
                   <td>
                     <input type="date" class="lab-sheet-input" id="lab-in-issue-date" value="${today}" required>
                   </td>
+                </tr>
+                <tr>
                   <td style="font-weight: 800; background: #F8FAFC;">القسم المسؤول</td>
                   <td style="font-weight: 700; color: #0F2A5C;">
                     ${this.esc(LAB_SECTION_AR[this.activeSection] || this.activeSection)}
+                  </td>
+                  <td style="font-weight: 800; background: #F8FAFC;">بيان التوريد والمطابقة</td>
+                  <td id="lab-supplier-material-alias-cell" style="font-weight: 700; color: #15803D;">
+                    اختر المورد والمادة لتأكيد المطابقة
                   </td>
                 </tr>
               </tbody>
@@ -1015,8 +1044,10 @@
             </div>
 
             <div class="lab-field" style="margin-bottom: 18px;">
-              <label class="lab-label">المورد / المصدر (اختياري)</label>
-              <input type="text" class="lab-input" id="lab-in-supplier" placeholder="اسم المورد أو جهة التوريد">
+              <label class="lab-label">المورد المعتمد للتقرير</label>
+              <div id="lab-supplier-summary-badge" style="padding: 10px 14px; background: #F8FAFC; border: 1.5px solid #E2E8F0; border-radius: 6px; font-weight: 700; color: #334155;">
+                لم يتم اختيار مورد بعد
+              </div>
             </div>
 
             <!-- Manager Table -->
@@ -1079,6 +1110,89 @@
       });
       radioMech?.addEventListener('change', () => updateClassCards(false));
       radioChem?.addEventListener('change', () => updateClassCards(true));
+
+      // Supplier & Predefined Material Dynamic Binding
+      const supplierSelect = document.getElementById('lab-in-supplier');
+      const sampleSelect = document.getElementById('lab-in-sample-name');
+      const sampleDescInput = document.getElementById('lab-in-sample-desc');
+      const aliasCell = document.getElementById('lab-supplier-material-alias-cell');
+      const summaryBadge = document.getElementById('lab-supplier-summary-badge');
+
+      const onSupplierChange = () => {
+        const supId = parseInt(supplierSelect.value, 10);
+        const selectedSup = (this.cachedSuppliers || []).find(s => s.id === supId);
+        
+        sampleSelect.innerHTML = '';
+        if (!selectedSup) {
+          sampleSelect.innerHTML = '<option value="">-- اختر المورد أولاً لعرض المواد المخصصة له --</option>';
+          if (aliasCell) aliasCell.textContent = 'اختر المورد والمادة لتأكيد المطابقة';
+          if (summaryBadge) summaryBadge.textContent = 'لم يتم اختيار مورد بعد';
+          return;
+        }
+
+        if (summaryBadge) {
+          summaryBadge.innerHTML = `<b>${this.esc(selectedSup.name)}</b> (${this.esc(selectedSup.supplierCode)}) — صنف التوريد المعتمد: <span style="background:#DBEAFE; color:#1E40AF; padding:2px 8px; border-radius:4px; font-weight:800;">${this.esc(selectedSup.primaryMaterialName || '')}</span>`;
+        }
+
+        const assignedMaterials = selectedSup.assignedMaterials || [];
+        if (assignedMaterials.length === 0) {
+          sampleSelect.innerHTML = '<option value="">لا توجد مواد مخصصة لهذا المورد</option>';
+          return;
+        }
+
+        sampleSelect.innerHTML = '<option value="">-- اختر من المواد المخصصة للمورد --</option>';
+        assignedMaterials.forEach(sm => {
+          const opt = document.createElement('option');
+          opt.value = sm.displayName;
+          opt.setAttribute('data-code', sm.materialCode);
+          opt.setAttribute('data-classification', sm.materialClassification);
+          opt.setAttribute('data-raw-id', sm.rawMaterialId);
+          opt.setAttribute('data-alias', sm.suppliedCategoryAlias);
+          opt.textContent = `${sm.materialNameAr} / ${sm.materialNameEn} (${sm.materialClassification === 'CHEMICAL' ? 'كيميائية' : 'ميكانيكية'})`;
+          sampleSelect.appendChild(opt);
+        });
+
+        // If only 1 assigned material, auto-select it!
+        if (assignedMaterials.length === 1) {
+          sampleSelect.selectedIndex = 1;
+        }
+        onMaterialChange();
+      };
+
+      const onMaterialChange = () => {
+        const opt = sampleSelect.options[sampleSelect.selectedIndex];
+        if (!opt || !opt.value) {
+          if (aliasCell) aliasCell.textContent = 'اختر المادة لتأكيد المطابقة';
+          return;
+        }
+
+        const classification = opt.getAttribute('data-classification') || 'MECHANICAL';
+        const alias = opt.getAttribute('data-alias') || '';
+        const code = opt.getAttribute('data-code');
+
+        // Automatically set Classification
+        const isChem = classification === 'CHEMICAL';
+        if (isChem) {
+          if (radioChem) radioChem.checked = true;
+          updateClassCards(true);
+        } else {
+          if (radioMech) radioMech.checked = true;
+          updateClassCards(false);
+        }
+
+        // Set default description
+        const matchedMat = (this.cachedPredefinedMaterials || []).find(m => m.code === code);
+        if (sampleDescInput && (!sampleDescInput.value || sampleDescInput.value === 'بودرة رمادية اللون')) {
+          sampleDescInput.value = matchedMat ? matchedMat.defaultDescription : (isChem ? 'معلق سيليكا سائل فائق الأداء' : 'بودرة رمادية اللون');
+        }
+
+        if (aliasCell) {
+          aliasCell.innerHTML = `✓ مادة معتمدة للمورد — بند التوريد: <b>${this.esc(alias)}</b> (${isChem ? 'فحص كيميائي' : 'فحص ميكانيكي / فيزيائي'})`;
+        }
+      };
+
+      supplierSelect?.addEventListener('change', onSupplierChange);
+      sampleSelect?.addEventListener('change', onMaterialChange);
 
       // Quantity confirmation document upload (Requirement 7)
       const dropzone = document.getElementById('lab-qty-dropzone');
@@ -1200,7 +1314,16 @@
       const submitBtnTop = document.getElementById('lab-btn-submit-form-top');
       const val = (id) => (document.getElementById(id)?.value || '').trim();
 
-      const sampleName = val('lab-in-sample-name');
+      const supplierSelect = document.getElementById('lab-in-supplier');
+      const supplierId = supplierSelect ? supplierSelect.value : '';
+      const selectedSupplierOpt = supplierSelect && supplierSelect.selectedIndex >= 0 ? supplierSelect.options[supplierSelect.selectedIndex] : null;
+      const supplierName = selectedSupplierOpt ? (selectedSupplierOpt.getAttribute('data-name') || selectedSupplierOpt.text.split('(')[0].trim()) : '';
+
+      const sampleSelect = document.getElementById('lab-in-sample-name');
+      const sampleName = sampleSelect ? sampleSelect.value : val('lab-in-sample-name');
+      const selectedSampleOpt = sampleSelect && sampleSelect.selectedIndex >= 0 ? sampleSelect.options[sampleSelect.selectedIndex] : null;
+      const rawMaterialId = selectedSampleOpt ? selectedSampleOpt.getAttribute('data-raw-id') : '';
+
       const sampleDesc = val('lab-in-sample-desc');
       const classification = document.querySelector('input[name="lab-mat-classification"]:checked')?.value || 'MECHANICAL';
       const receivedDate = val('lab-in-received-date');
@@ -1213,13 +1336,15 @@
       const managerDate = val('lab-in-manager-date');
       const notes = val('lab-in-notes');
       const complyVal = document.querySelector('input[name="lab-doc-comply"]:checked')?.value || 'COMPLY';
-      const supplier = val('lab-in-supplier');
 
       let error = null;
       let invalidEl = null;
 
-      if (!sampleName) {
-        error = 'مسمى العينة / المادة مطلوب.';
+      if (!supplierId) {
+        error = 'يجب اختيار المورد المعتمد من القائمة.';
+        invalidEl = document.getElementById('lab-in-supplier');
+      } else if (!sampleName) {
+        error = 'مسمى العينة / المادة مطلوب. يجب اختيار مادة معتمدة من قائمة مواد المورد.';
         invalidEl = document.getElementById('lab-in-sample-name');
       } else if (!sampleDesc) {
         error = 'وصف العينة مطلوب.';
@@ -1285,7 +1410,9 @@
       fd.append('analysisResultsJson', JSON.stringify(testResults));
       fd.append('notes', notes);
       fd.append('inspectionDecision', complyVal === 'COMPLY' ? 'ACCEPTED' : 'REJECTED');
-      fd.append('supplierName', supplier);
+      fd.append('supplierId', supplierId);
+      fd.append('supplierName', supplierName);
+      if (rawMaterialId) fd.append('rawMaterialId', rawMaterialId);
       fd.append('rawMaterialDescription', sampleName);
       fd.append('analysisDateTime', new Date().toISOString());
 
@@ -1388,12 +1515,19 @@
 
       const classification = document.querySelector('input[name="lab-mat-classification"]:checked')?.value || 'MECHANICAL';
 
+      const supplierSelect = document.getElementById('lab-in-supplier');
+      const selectedSupplierOpt = supplierSelect && supplierSelect.selectedIndex >= 0 ? supplierSelect.options[supplierSelect.selectedIndex] : null;
+      const supplierName = selectedSupplierOpt ? (selectedSupplierOpt.getAttribute('data-name') || selectedSupplierOpt.text.split('(')[0].trim()) : '';
+
+      const sampleSelect = document.getElementById('lab-in-sample-name');
+      const sampleName = sampleSelect ? sampleSelect.value : val('lab-in-sample-name');
+
       const dummyReport = {
         sampleNumber: this.nextSampleNumber,
         sampleCode: this.nextSampleCode,
         materialClassification: classification,
-        sampleName: val('lab-in-sample-name') || 'أسمنت بورتلاندي',
-        sampleDescription: val('lab-in-sample-desc') || 'بودرة رمادية اللون',
+        sampleName: sampleName || 'ميكرو سيليكا باودر / F.C.S 1500-1.2/P – Engineered High Amorphous Micro Silica',
+        sampleDescription: val('lab-in-sample-desc') || 'بودرة رمادية دقيقة',
         receivedQuantity: parseFloat(val('lab-in-received-qty')) || 1.0,
         testedMaterialWeight: parseFloat(val('lab-in-tested-weight')) || 1.0,
         quantityConfirmationFileName: this.selectedQtyFile ? this.selectedQtyFile.name : null,
@@ -1405,7 +1539,7 @@
         labManagerName: val('lab-in-manager-name') || 'مدير المعمل',
         labManagerSignature: val('lab-in-manager-sig') || 'معتمد',
         labManagerDate: val('lab-in-manager-date') || new Date().toISOString(),
-        supplierName: val('lab-in-supplier'),
+        supplierName: supplierName || 'م/ علاء',
         analysisResultsJson: JSON.stringify(testResults)
       };
 

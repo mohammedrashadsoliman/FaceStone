@@ -28,6 +28,7 @@ public class SupplierSummaryDto
     public int TransactionsCount { get; set; }
     public int PurchaseOrdersCount { get; set; }
     public bool IsActive { get; set; }
+    public List<SupplierMaterialDto> AssignedMaterials { get; set; } = new();
 }
 
 public class SupplierDetailDto
@@ -53,6 +54,7 @@ public class SupplierDetailDto
     public decimal RemainingBalance { get; set; }
     public DateTime? LastPaymentDate { get; set; }
     public bool IsActive { get; set; }
+    public List<SupplierMaterialDto> AssignedMaterials { get; set; } = new();
     public List<SupplierFinancialTransactionDto> Transactions { get; set; } = new();
     public List<SupplierPoItemDto> PurchaseOrders { get; set; } = new();
 }

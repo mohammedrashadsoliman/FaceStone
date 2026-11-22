@@ -42,6 +42,7 @@ public class DepartmentController : ControllerBase
         var hasAttendance = !isAuth || AppRoles.HasAttendanceAccess(role);
         var hasLaboratory = !isAuth || AppRoles.HasLaboratoryAccess(role);
         var hasProduction = !isAuth || AppRoles.HasProductionAccess(role);
+        var hasCoordination = !isAuth || AppRoles.HasCoordinationAccess(role);
         var hasPhysicalLab = !isAuth || AppRoles.HasPhysicalLabAccess(role);
         var hasChemicalLab = !isAuth || AppRoles.HasChemicalLabAccess(role);
         var labRedirectSection = AppRoles.GetDefaultLaboratorySection(role);
@@ -147,6 +148,20 @@ public class DepartmentController : ControllerBase
             });
         }
 
+        if (hasCoordination)
+        {
+            departments.Add(new DepartmentSummaryDto
+            {
+                Id = "coordination",
+                Name = "COORDINATION",
+                DisplayName = "Coordination Department (إدارة التنسيق والمتابعة)",
+                Description = "استلام ومتابعة وإدارة وحل مهام وطلبات واستفسارات الموظفين المرفوعة عبر نظام المحادثات.",
+                Icon = "coordination",
+                IsAvailable = true,
+                Route = "/coordination"
+            });
+        }
+
  // Control & Monitoring department is hidden from interface as per system requirements
 
         _logger.LogInformation("Departments requested by user with role '{Role}'. Finance: {HasFinance}, Trans: {HasTrans}, Storage: {HasStorage}, Mgmt: {HasMgmt}, Control: {HasControl}, Lab: {HasLab}", role, hasFinance, hasTransportation, hasStorage, hasManagement, hasControlMonitoring, hasLaboratory);
@@ -163,6 +178,8 @@ public class DepartmentController : ControllerBase
             HasLaboratoryAccess = hasLaboratory,
             HasPhysicalLabAccess = hasPhysicalLab,
             HasChemicalLabAccess = hasChemicalLab,
+            HasProductionAccess = hasProduction,
+            HasCoordinationAccess = hasCoordination,
             LaboratorySectionRedirect = labRedirectSection,
             Departments = departments
         }));
@@ -217,6 +234,23 @@ public class DepartmentController : ControllerBase
         var role = User.FindFirst(ClaimTypes.Role)?.Value ?? "Unknown";
         _logger.LogInformation("Management department access verified for role: {Role}", role);
         return Ok(ApiResponse.Ok("Access Granted: Authorized for Management Department."));
+    }
+
+    /// <summary>
+    /// Backend authorization guard for Coordination department.
+    /// Returns 200 OK for CEO, IT, and Coordinator.
+    /// Returns 403 Forbidden for any other authenticated role.
+    /// </summary>
+    [HttpGet("coordination")]
+    [Authorize(Policy = "CoordinationAccess")]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public IActionResult VerifyCoordinationAccess()
+    {
+        var role = User.FindFirst(ClaimTypes.Role)?.Value ?? "Unknown";
+        _logger.LogInformation("Coordination department access verified for role: {Role}", role);
+        return Ok(ApiResponse.Ok("Access Granted: Authorized for Coordination Department."));
     }
 
     /// <summary>

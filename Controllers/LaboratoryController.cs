@@ -537,6 +537,72 @@ public class LaboratoryController : ControllerBase
     // =========================================================================
     // 4. CARD ONE: RAW MATERIAL ANALYSIS REPORT (تقرير نتائج تحليل المواد الخام)
     // =========================================================================
+    /// <summary>
+    /// المواد المعيارية الأربعة المعتمدة رسمياً لقسم المعمل
+    /// </summary>
+    [HttpGet("predefined-materials")]
+    [ProducesResponseType(typeof(ApiResponse<List<PredefinedMaterialDto>>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetPredefinedMaterials()
+    {
+        var rawMaterials = await _db.RawMaterials.AsNoTracking().ToListAsync();
+        var dtos = LaboratoryPredefinedMaterials.All.Select(m =>
+        {
+            var rawMat = rawMaterials.FirstOrDefault(r => 
+                r.Name.Equals(m.DisplayName, StringComparison.OrdinalIgnoreCase) ||
+                r.Name.Contains(m.NameAr));
+            return new PredefinedMaterialDto
+            {
+                Code = m.Code,
+                NameAr = m.NameAr,
+                NameEn = m.NameEn,
+                DisplayName = m.DisplayName,
+                Classification = m.Classification,
+                DefaultDescription = m.DefaultDescription,
+                RawMaterialId = rawMat?.Id
+            };
+        }).ToList();
+
+        return Ok(ApiResponse<List<PredefinedMaterialDto>>.Ok(dtos));
+    }
+
+    /// <summary>
+    /// الموردين الرسميين المعتمدين للمعمل مع المواد المخصصة لكل مورد
+    /// </summary>
+    [HttpGet("suppliers")]
+    [ProducesResponseType(typeof(ApiResponse<List<LaboratorySupplierDto>>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetLaboratorySuppliers()
+    {
+        var suppliers = await _db.Suppliers
+            .AsNoTracking()
+            .Include(s => s.AssignedMaterials)
+            .OrderBy(s => s.SupplierCode)
+            .ToListAsync();
+
+        var dtos = suppliers.Select(s => new LaboratorySupplierDto
+        {
+            Id = s.Id,
+            SupplierCode = s.SupplierCode,
+            Name = s.Name,
+            PhoneNumber = s.PhoneNumber,
+            PrimaryMaterialName = s.PrimaryMaterialName,
+            PrimaryMaterialType = s.PrimaryMaterialType,
+            AssignedMaterials = s.AssignedMaterials.Select(sm => new SupplierMaterialDto
+            {
+                Id = sm.Id,
+                SupplierId = sm.SupplierId,
+                RawMaterialId = sm.RawMaterialId,
+                MaterialCode = sm.MaterialCode,
+                MaterialNameAr = sm.MaterialNameAr,
+                MaterialNameEn = sm.MaterialNameEn,
+                DisplayName = sm.DisplayName,
+                MaterialClassification = sm.MaterialClassification,
+                SuppliedCategoryAlias = sm.SuppliedCategoryAlias
+            }).ToList()
+        }).ToList();
+
+        return Ok(ApiResponse<List<LaboratorySupplierDto>>.Ok(dtos));
+    }
+
     [HttpGet("raw-material-reports")]
     [ProducesResponseType(typeof(ApiResponse<List<RawMaterialReportDto>>), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetRawMaterialReports(
@@ -680,23 +746,57 @@ public class LaboratoryController : ControllerBase
             return StatusCode(StatusCodes.Status403Forbidden, ApiResponse.Fail("غير مصرح: موظف المعمل الكيميائي لا يمكنه تسجيل نتائج للمعمل الفيزيائي."));
         }
 
-        // 2. Validate / normalize Sample Name & Description
-        var sampleName = (dto.SampleName ?? string.Empty).Trim();
-        if (string.IsNullOrWhiteSpace(sampleName))
+        // 2. Validate Predefined Material Selection (Enforce 4 Official Materials)
+        var matchedPredefined = LaboratoryPredefinedMaterials.FindByNameOrCode(dto.SampleName);
+        if (matchedPredefined == null)
         {
-            sampleName = "سيليكا باودر (Micro Silica Powder)";
+            return BadRequest(ApiResponse.Fail("مسمى العينة غير صالح. يجب اختيار إحدى المواد المعيارية الأربعة المعتمدة للمعمل:\n" +
+                string.Join("\n", LaboratoryPredefinedMaterials.All.Select(m => $"• {m.DisplayName}"))));
         }
+
+        var sampleName = matchedPredefined.DisplayName;
+        var classification = matchedPredefined.Classification;
 
         var sampleDesc = (dto.SampleDescription ?? string.Empty).Trim();
         if (string.IsNullOrWhiteSpace(sampleDesc))
         {
-            sampleDesc = "بودرة رمادية اللون";
+            sampleDesc = matchedPredefined.DefaultDescription;
         }
 
         var desc = (dto.RawMaterialDescription ?? string.Empty).Trim();
         if (string.IsNullOrWhiteSpace(desc))
         {
             desc = $"{sampleName} - {sampleDesc}";
+        }
+
+        // Validate Supplier & Supplier-to-Material Assignment
+        Supplier? supplier = null;
+        if (dto.SupplierId.HasValue && dto.SupplierId.Value > 0)
+        {
+            supplier = await _db.Suppliers.Include(s => s.AssignedMaterials).FirstOrDefaultAsync(s => s.Id == dto.SupplierId.Value);
+        }
+        else if (!string.IsNullOrWhiteSpace(dto.SupplierName))
+        {
+            var sName = dto.SupplierName.Trim().ToLowerInvariant();
+            supplier = await _db.Suppliers.Include(s => s.AssignedMaterials)
+                .FirstOrDefaultAsync(s => s.Name.ToLower() == sName || s.SupplierCode.ToLower() == sName);
+        }
+
+        if (supplier == null)
+        {
+            return BadRequest(ApiResponse.Fail("المورد / جهة التوريد مطلوب. يجب اختيار مورد معتمد من قائمة الموردين الرسمية للمعمل."));
+        }
+
+        // Validate that this material is assigned to this supplier
+        var isMaterialAssigned = supplier.AssignedMaterials.Any(m =>
+            m.MaterialCode.Equals(matchedPredefined.Code, StringComparison.OrdinalIgnoreCase) ||
+            m.DisplayName.Equals(sampleName, StringComparison.OrdinalIgnoreCase) ||
+            (dto.RawMaterialId.HasValue && m.RawMaterialId == dto.RawMaterialId.Value));
+
+        if (!isMaterialAssigned)
+        {
+            var allowedList = string.Join("، ", supplier.AssignedMaterials.Select(m => m.DisplayName));
+            return BadRequest(ApiResponse.Fail($"المادة المختارة '{matchedPredefined.DisplayName}' غير مخصصة للمورد '{supplier.Name}'. المواد المعتمدة لهذا المورد هي: {allowedList}"));
         }
 
         // 3. Validate Comply Status & Inspection Decision
@@ -756,12 +856,8 @@ public class LaboratoryController : ControllerBase
             return BadRequest(ApiResponse.Fail("إجمالي وزن المواد التي تم اختبارها لا يمكن أن يكون سالباً."));
         }
 
-        // Material Classification (MECHANICAL | CHEMICAL)
-        var classification = (dto.MaterialClassification ?? "MECHANICAL").Trim().ToUpperInvariant();
-        if (classification != "CHEMICAL" && classification != "MECHANICAL")
-        {
-            classification = "MECHANICAL";
-        }
+        // Material Classification is derived from predefined material (MECHANICAL | CHEMICAL)
+        classification = matchedPredefined.Classification;
 
         // 5. Handle Technical Report Attachment & Quantity Confirmation Document
         var attachRes = await ValidateAndSaveAttachmentAsync(dto.Attachment, dto.AttachmentPath, "تقرير الفحص الفني");
@@ -847,7 +943,8 @@ public class LaboratoryController : ControllerBase
                 AnalysisDateTime = analysisDate,
                 RawMaterialDescription = desc,
                 RawMaterialId = registeredRawMatId,
-                SupplierName = dto.SupplierName?.Trim(),
+                SupplierId = supplier.Id,
+                SupplierName = supplier.Name,
                 SourceTransportationId = transId,
                 TransportationTransactionNumber = transNum,
                 PurchaseOrderId = poId,
@@ -910,7 +1007,7 @@ public class LaboratoryController : ControllerBase
                 ActorName = userName,
                 ActorUserId = userId,
                 ActorRole = role,
-                Comment = $"تم تسجيل فحص المعمل الفيزيائي للعينة {sampleCode} للمادة '{sampleName}' ({classification}) بكمية {receivedQuantity:F3} {unit}. المادة بانتظار استكمال الفحص الكيميائي لاعتماد المطابقة.",
+                Comment = $"تم تسجيل فحص المعمل الفيزيائي للعينة {sampleCode} للمادة '{sampleName}' ({classification}) للمورد '{supplier.Name}' بكمية {receivedQuantity:F3} {unit}. المادة بانتظار استكمال الفحص الكيميائي لاعتماد المطابقة.",
                 Timestamp = DateTime.UtcNow
             };
             await _db.FormApprovalHistories.AddAsync(history);
@@ -2864,6 +2961,9 @@ public class LaboratoryController : ControllerBase
             if (int.TryParse(form["rawMaterialId"].FirstOrDefault(), out var mId))
                 dto.RawMaterialId = mId;
 
+            if (int.TryParse(form["supplierId"].FirstOrDefault(), out var sId))
+                dto.SupplierId = sId;
+
             if (int.TryParse(form["sourceTransportationId"].FirstOrDefault(), out var tId))
                 dto.SourceTransportationId = tId;
 
@@ -3138,6 +3238,7 @@ public class LaboratoryController : ControllerBase
         RawMaterialDescription = r.RawMaterialDescription,
         RawMaterialId = r.RawMaterialId,
         RawMaterialName = r.RawMaterial?.Name,
+        SupplierId = r.SupplierId,
         SupplierName = r.SupplierName,
         SourceTransportationId = r.SourceTransportationId,
         TransportationTransactionNumber = r.TransportationTransactionNumber,

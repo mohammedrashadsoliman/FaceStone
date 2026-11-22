@@ -1705,6 +1705,14 @@ class ChatApi {
     return await this.request(`/api/laboratory/raw-material-reports${queryStr}`, { method: 'GET' });
   }
 
+  static async getLaboratoryPredefinedMaterials() {
+    return await this.request('/api/laboratory/predefined-materials', { method: 'GET' });
+  }
+
+  static async getLaboratorySuppliers() {
+    return await this.request('/api/laboratory/suppliers', { method: 'GET' });
+  }
+
   static async submitLaboratoryRawMaterialReport(formData) {
     return await this.request('/api/laboratory/raw-material-reports', {
       method: 'POST',
@@ -2177,6 +2185,59 @@ class ChatApi {
     return await this.request(`/api/transportation/project-codes/${encodeURIComponent(id)}`, {
       method: 'DELETE'
     });
+  }
+
+  /* ------------------------------------------------------------------------
+     Coordination Department Endpoints (/api/coordination)
+     ------------------------------------------------------------------------ */
+  static async getCoordinationDashboard() {
+    return await this.request('/api/coordination/dashboard', { method: 'GET' });
+  }
+
+  static async getCoordinationTasks(params = {}) {
+    const qs = new URLSearchParams();
+    if (params.status && params.status !== 'ALL') qs.append('status', params.status);
+    if (params.department && params.department !== 'ALL') qs.append('department', params.department);
+    if (params.search) qs.append('search', params.search);
+    if (params.fromDate) qs.append('fromDate', params.fromDate);
+    if (params.toDate) qs.append('toDate', params.toDate);
+    if (params.page) qs.append('page', params.page);
+    if (params.pageSize) qs.append('pageSize', params.pageSize);
+    const queryStr = qs.toString() ? `?${qs.toString()}` : '';
+    return await this.request(`/api/coordination/tasks${queryStr}`, { method: 'GET' });
+  }
+
+  static async getCoordinationTaskById(id) {
+    return await this.request(`/api/coordination/tasks/${encodeURIComponent(id)}`, { method: 'GET' });
+  }
+
+  static async updateCoordinationTaskStatus(id, status, note = null) {
+    return await this.request(`/api/coordination/tasks/${encodeURIComponent(id)}/status`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status, note })
+    });
+  }
+
+  static async addCoordinationTaskNote(id, note) {
+    return await this.request(`/api/coordination/tasks/${encodeURIComponent(id)}/note`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ note })
+    });
+  }
+
+  static async getCoordinationNotifications() {
+    return await this.request('/api/coordination/notifications', { method: 'GET' });
+  }
+
+  static async markCoordinationNotificationsRead(id = null) {
+    const qs = id ? `?id=${encodeURIComponent(id)}` : '';
+    return await this.request(`/api/coordination/notifications/mark-read${qs}`, { method: 'POST' });
+  }
+
+  static async verifyCoordinationAccess() {
+    return await this.request('/api/departments/coordination', { method: 'GET' });
   }
 }
 

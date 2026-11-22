@@ -42,6 +42,10 @@ public class ChatMessage
     // Associated live location session if MessageType == "LIVE_LOCATION"
     public Guid? LiveSessionId { get; set; }
 
+    // Associated Coordination Task (if message submitted a task to Coordinator)
+    public int? CoordinationTaskId { get; set; }
+    public virtual CoordinationTask? CoordinationTask { get; set; }
+
     // Navigation property
     public virtual ICollection<ChatAttachment> Attachments { get; set; } = new List<ChatAttachment>();
 }

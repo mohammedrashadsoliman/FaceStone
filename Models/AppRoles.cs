@@ -23,6 +23,21 @@ public static class AppRoles
     public const string ControlMonitoring = "CONTROL_MONITORING";
     public const string ControlMonitoringDisplay = "Control & Monitoring Employee";
 
+    // =========================================================================
+    // COORDINATION DEPARTMENT & ROLE (إدارة التنسيق والمتابعة - منسق)
+    // =========================================================================
+    public const string Coordinator = "COORDINATOR";
+    public const string CoordinatorDisplay = "Coordinator";
+    public const string CoordinatorArabic = "منسق";
+
+    public static readonly string[] CoordinationAllowedRoles =
+    {
+        CEO,
+        IT,
+        Coordinator,
+        CoordinatorDisplay
+    };
+
     public static readonly string[] ControlMonitoringAllowedRoles =
     {
         CEO,
@@ -313,5 +328,46 @@ public static class AppRoles
                 return true;
         }
         return false;
+    }
+
+    public static bool HasCoordinationAccess(string? role)
+    {
+        if (string.IsNullOrWhiteSpace(role)) return false;
+        var r = role.Trim();
+        foreach (var allowed in CoordinationAllowedRoles)
+        {
+            if (r.Equals(allowed, StringComparison.OrdinalIgnoreCase))
+                return true;
+        }
+        return false;
+    }
+
+    public static bool IsCoordinator(string? role)
+    {
+        if (string.IsNullOrWhiteSpace(role)) return false;
+        var r = role.Trim();
+        return r.Equals(Coordinator, StringComparison.OrdinalIgnoreCase) ||
+               r.Equals(CoordinatorDisplay, StringComparison.OrdinalIgnoreCase) ||
+               r.Equals(CoordinatorArabic, StringComparison.OrdinalIgnoreCase);
+    }
+
+    public static string GetDepartmentNameForRole(string? role)
+    {
+        if (string.IsNullOrWhiteSpace(role)) return "الموظفين";
+        var r = role.Trim().ToUpperInvariant();
+
+        if (r.Contains("PROD") || r.Contains("PRODUCTION")) return "الإنتاج";
+        if (r.Contains("LAB") || r.Contains("PHYSICAL") || r.Contains("CHEMICAL")) return "المعمل";
+        if (r.Contains("STORAGE")) return "المستودعات";
+        if (r.Contains("TRANSPORT")) return "النقل واللوجستيات";
+        if (r.Contains("FINANCE") || r.Contains("ACCOUNT")) return "المالية";
+        if (r.Contains("ATTENDANCE")) return "الحضور والانصراف";
+        if (r.Contains("CONTROL")) return "التحكم والمراقبة";
+        if (r.Contains("FACTORY") || r.Contains("MANAGEMENT")) return "إدارة المصنع";
+        if (r.Contains("CEO")) return "الإدارة العليا";
+        if (r.Contains("IT")) return "تكنولوجيا المعلومات";
+        if (r.Contains("COORD")) return "التنسيق والمتابعة";
+
+        return "الموظفين";
     }
 }

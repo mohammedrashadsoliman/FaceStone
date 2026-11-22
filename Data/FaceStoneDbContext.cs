@@ -71,6 +71,12 @@ public class FaceStoneDbContext : DbContext
     public DbSet<InvoiceItem> InvoiceItems => Set<InvoiceItem>();
     public DbSet<Supplier> Suppliers => Set<Supplier>();
     public DbSet<SupplierFinancialTransaction> SupplierFinancialTransactions => Set<SupplierFinancialTransaction>();
+    public DbSet<SupplierMaterial> SupplierMaterials => Set<SupplierMaterial>();
+
+    // Coordination Department Entities
+    public DbSet<CoordinationTask> CoordinationTasks => Set<CoordinationTask>();
+    public DbSet<CoordinationTaskHistory> CoordinationTaskHistories => Set<CoordinationTaskHistory>();
+    public DbSet<CoordinationNotification> CoordinationNotifications => Set<CoordinationNotification>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -154,6 +160,7 @@ public class FaceStoneDbContext : DbContext
             entity.HasIndex(e => new { e.SenderId, e.IsFromAccountant, e.IsReadByAccountant });
             entity.HasIndex(e => new { e.RecipientId, e.IsFromAccountant, e.IsReadByUser });
             entity.HasIndex(e => e.LiveSessionId);
+            entity.HasIndex(e => e.CoordinationTaskId);
 
             entity.Property(e => e.SentAt)
                   .HasDefaultValueSql("GETUTCDATE()");
@@ -1824,6 +1831,11 @@ public class FaceStoneDbContext : DbContext
                   .WithMany()
                   .HasForeignKey(e => e.PurchaseOrderId)
                   .OnDelete(DeleteBehavior.SetNull);
+
+            entity.HasOne(e => e.Supplier)
+                  .WithMany()
+                  .HasForeignKey(e => e.SupplierId)
+                  .OnDelete(DeleteBehavior.SetNull);
         });
 
         modelBuilder.Entity<LaboratoryInProcessReport>(entity =>
@@ -2587,6 +2599,89 @@ public class FaceStoneDbContext : DbContext
                   .WithMany()
                   .HasForeignKey(e => e.InvoiceId)
                   .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelBuilder.Entity<SupplierMaterial>(entity =>
+        {
+            entity.ToTable("SupplierMaterials");
+            entity.HasKey(e => e.Id);
+            entity.HasIndex(e => e.SupplierId);
+            entity.HasIndex(e => e.RawMaterialId);
+            entity.Property(e => e.MaterialCode).HasMaxLength(100).IsRequired();
+            entity.Property(e => e.MaterialNameAr).HasMaxLength(250).IsRequired();
+            entity.Property(e => e.MaterialNameEn).HasMaxLength(250).IsRequired();
+            entity.Property(e => e.DisplayName).HasMaxLength(500).IsRequired();
+            entity.Property(e => e.MaterialClassification).HasMaxLength(50).IsRequired();
+            entity.Property(e => e.SuppliedCategoryAlias).HasMaxLength(100).IsRequired();
+
+            entity.HasOne(e => e.Supplier)
+                  .WithMany(s => s.AssignedMaterials)
+                  .HasForeignKey(e => e.SupplierId)
+                  .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(e => e.RawMaterial)
+                  .WithMany()
+                  .HasForeignKey(e => e.RawMaterialId)
+                  .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<CoordinationTask>(entity =>
+        {
+            entity.ToTable("CoordinationTasks");
+            entity.HasKey(e => e.Id);
+            entity.HasIndex(e => e.TaskNumber).IsUnique();
+            entity.HasIndex(e => e.ChatMessageId);
+            entity.HasIndex(e => e.EmployeeUserId);
+            entity.HasIndex(e => e.Status);
+            entity.HasIndex(e => e.SubmissionDate);
+
+            entity.Property(e => e.TaskNumber).HasMaxLength(50).IsRequired();
+            entity.Property(e => e.EmployeeName).HasMaxLength(150).IsRequired();
+            entity.Property(e => e.EmployeeDepartment).HasMaxLength(100).IsRequired();
+            entity.Property(e => e.CoordinatorName).HasMaxLength(150);
+            entity.Property(e => e.Title).HasMaxLength(250).IsRequired();
+            entity.Property(e => e.OriginalMessage).IsUnicode(true).IsRequired();
+            entity.Property(e => e.Status).HasMaxLength(50).HasDefaultValue("PENDING");
+            entity.Property(e => e.SubmissionDate).HasDefaultValueSql("GETUTCDATE()");
+            entity.Property(e => e.LastUpdatedAt).HasDefaultValueSql("GETUTCDATE()");
+
+            entity.HasOne(e => e.ChatMessage)
+                  .WithOne(m => m.CoordinationTask)
+                  .HasForeignKey<CoordinationTask>(e => e.ChatMessageId)
+                  .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasMany(e => e.Histories)
+                  .WithOne(h => h.Task)
+                  .HasForeignKey(h => h.TaskId)
+                  .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<CoordinationTaskHistory>(entity =>
+        {
+            entity.ToTable("CoordinationTaskHistories");
+            entity.HasKey(e => e.Id);
+            entity.HasIndex(e => e.TaskId);
+            entity.HasIndex(e => e.Timestamp);
+
+            entity.Property(e => e.PreviousStatus).HasMaxLength(50);
+            entity.Property(e => e.NewStatus).HasMaxLength(50).IsRequired();
+            entity.Property(e => e.ChangedByName).HasMaxLength(150);
+            entity.Property(e => e.Note).IsUnicode(true);
+            entity.Property(e => e.Timestamp).HasDefaultValueSql("GETUTCDATE()");
+        });
+
+        modelBuilder.Entity<CoordinationNotification>(entity =>
+        {
+            entity.ToTable("CoordinationNotifications");
+            entity.HasKey(e => e.Id);
+            entity.HasIndex(e => new { e.RecipientUserId, e.IsRead });
+            entity.HasIndex(e => e.CreatedAt);
+
+            entity.Property(e => e.SenderName).HasMaxLength(150);
+            entity.Property(e => e.SenderDepartment).HasMaxLength(100);
+            entity.Property(e => e.Title).HasMaxLength(200).IsRequired();
+            entity.Property(e => e.MessagePreview).HasMaxLength(500).IsRequired();
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("GETUTCDATE()");
         });
     }
 }
