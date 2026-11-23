@@ -23,9 +23,9 @@ public static class LaboratoryPredefinedMaterials
     public static readonly PredefinedMaterialItem MicroSilicaPowder = new()
     {
         Code = "MICRO_SILICA_POWDER",
-        NameAr = "ميكرو سيليكا باودر",
+        NameAr = "باودر سيليكا ميكر",
         NameEn = "F.C.S 1500-1.2/P – Engineered High Amorphous Micro Silica",
-        DisplayName = "ميكرو سيليكا باودر / F.C.S 1500-1.2/P – Engineered High Amorphous Micro Silica",
+        DisplayName = "F.C.S 1500-1.2/P – Engineered High Amorphous Micro Silica (باودر سيليكا ميكر)",
         Classification = "MECHANICAL",
         DefaultDescription = "بودرة رمادية دقيقة عالية النشاط البوزولاني"
     };
@@ -33,9 +33,9 @@ public static class LaboratoryPredefinedMaterials
     public static readonly PredefinedMaterialItem MicroSilicaLiquid = new()
     {
         Code = "MICRO_SILICA_LIQUID",
-        NameAr = "ميكرو سيليكا سائل",
+        NameAr = "سائل سيليكا ميكرو",
         NameEn = "Silica Fluid F.C.S 1500-2.5/S Engineered",
-        DisplayName = "ميكرو سيليكا سائل / Silica Fluid F.C.S 1500-2.5/S Engineered",
+        DisplayName = "Silica Fluid F.C.S 1500-2.5/S Engineered (سائل سيليكا ميكرو)",
         Classification = "CHEMICAL",
         DefaultDescription = "معلق سيليكا سائل فائق الأداء"
     };
@@ -45,7 +45,7 @@ public static class LaboratoryPredefinedMaterials
         Code = "META_KAOLIN",
         NameAr = "ميتاكاولين",
         NameEn = "Meta Kaolinite",
-        DisplayName = "ميتاكاولين / Meta Kaolinite",
+        DisplayName = "Meta Kaolinite (ميتاكاولين)",
         Classification = "MECHANICAL",
         DefaultDescription = "مسحوق كاولين معالج حرارياً عالي النقاوة"
     };
@@ -55,7 +55,7 @@ public static class LaboratoryPredefinedMaterials
         Code = "LIMESTONE",
         NameAr = "بيكربونات الصوديوم",
         NameEn = "Limestone",
-        DisplayName = "بيكربونات الصوديوم / Limestone",
+        DisplayName = "بيكربونات الصوديوم Limestone",
         Classification = "MECHANICAL",
         DefaultDescription = "بودرة كربونات حجر جيري نقية"
     };

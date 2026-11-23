@@ -1461,6 +1461,10 @@
                   <span class="cm-field-value">${this.escapeHtml(item.driverName || '-')}</span>
                 </div>
                 <div class="cm-field-item">
+                  <span class="cm-field-label">مسؤول شركة الشحن</span>
+                  <span class="cm-field-value" style="font-weight: 700; color: #1E3A8A;">${this.escapeHtml(item.shippingResponsible || '-')}</span>
+                </div>
+                <div class="cm-field-item">
                   <span class="cm-field-label">رقم هاتف السائق</span>
                   <span class="cm-field-value" dir="ltr">${this.escapeHtml(item.driverPhone || '-')}</span>
                 </div>

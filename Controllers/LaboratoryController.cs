@@ -566,39 +566,29 @@ public class LaboratoryController : ControllerBase
     }
 
     /// <summary>
-    /// الموردين الرسميين المعتمدين للمعمل مع المواد المخصصة لكل مورد
+    /// الموردين الرسميين المعتمدين للمعمل (قائمة مستقلة تماماً)
     /// </summary>
     [HttpGet("suppliers")]
     [ProducesResponseType(typeof(ApiResponse<List<LaboratorySupplierDto>>), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetLaboratorySuppliers()
     {
-        var suppliers = await _db.Suppliers
-            .AsNoTracking()
-            .Include(s => s.AssignedMaterials)
-            .OrderBy(s => s.SupplierCode)
-            .ToListAsync();
+        var dbSuppliers = await _db.Suppliers.AsNoTracking().ToListAsync();
+        var dtos = new List<LaboratorySupplierDto>();
 
-        var dtos = suppliers.Select(s => new LaboratorySupplierDto
+        foreach (var pSup in LaboratoryPredefinedSuppliers.All)
         {
-            Id = s.Id,
-            SupplierCode = s.SupplierCode,
-            Name = s.Name,
-            PhoneNumber = s.PhoneNumber,
-            PrimaryMaterialName = s.PrimaryMaterialName,
-            PrimaryMaterialType = s.PrimaryMaterialType,
-            AssignedMaterials = s.AssignedMaterials.Select(sm => new SupplierMaterialDto
+            var match = dbSuppliers.FirstOrDefault(s => LaboratoryPredefinedSuppliers.Normalize(s.Name).Equals(pSup.Name, StringComparison.OrdinalIgnoreCase));
+            dtos.Add(new LaboratorySupplierDto
             {
-                Id = sm.Id,
-                SupplierId = sm.SupplierId,
-                RawMaterialId = sm.RawMaterialId,
-                MaterialCode = sm.MaterialCode,
-                MaterialNameAr = sm.MaterialNameAr,
-                MaterialNameEn = sm.MaterialNameEn,
-                DisplayName = sm.DisplayName,
-                MaterialClassification = sm.MaterialClassification,
-                SuppliedCategoryAlias = sm.SuppliedCategoryAlias
-            }).ToList()
-        }).ToList();
+                Id = match?.Id ?? pSup.Id,
+                SupplierCode = match?.SupplierCode ?? pSup.SupplierCode,
+                Name = pSup.Name,
+                PhoneNumber = match?.PhoneNumber ?? string.Empty,
+                PrimaryMaterialName = match?.PrimaryMaterialName ?? string.Empty,
+                PrimaryMaterialType = match?.PrimaryMaterialType ?? "MECHANICAL",
+                AssignedMaterials = new()
+            });
+        }
 
         return Ok(ApiResponse<List<LaboratorySupplierDto>>.Ok(dtos));
     }
@@ -769,34 +759,42 @@ public class LaboratoryController : ControllerBase
             desc = $"{sampleName} - {sampleDesc}";
         }
 
-        // Validate Supplier & Supplier-to-Material Assignment
+        // Validate Supplier (Independent ENUM selection - does not filter or drive materials)
         Supplier? supplier = null;
         if (dto.SupplierId.HasValue && dto.SupplierId.Value > 0)
         {
-            supplier = await _db.Suppliers.Include(s => s.AssignedMaterials).FirstOrDefaultAsync(s => s.Id == dto.SupplierId.Value);
+            supplier = await _db.Suppliers.FirstOrDefaultAsync(s => s.Id == dto.SupplierId.Value);
         }
         else if (!string.IsNullOrWhiteSpace(dto.SupplierName))
         {
-            var sName = dto.SupplierName.Trim().ToLowerInvariant();
-            supplier = await _db.Suppliers.Include(s => s.AssignedMaterials)
-                .FirstOrDefaultAsync(s => s.Name.ToLower() == sName || s.SupplierCode.ToLower() == sName);
+            var sNorm = LaboratoryPredefinedSuppliers.Normalize(dto.SupplierName);
+            supplier = await _db.Suppliers.FirstOrDefaultAsync(s => s.Name == sNorm || s.SupplierCode == dto.SupplierName.Trim());
         }
 
-        if (supplier == null)
+        var supplierName = LaboratoryPredefinedSuppliers.Normalize(dto.SupplierName ?? supplier?.Name ?? string.Empty);
+        if (string.IsNullOrWhiteSpace(supplierName))
         {
             return BadRequest(ApiResponse.Fail("المورد / جهة التوريد مطلوب. يجب اختيار مورد معتمد من قائمة الموردين الرسمية للمعمل."));
         }
 
-        // Validate that this material is assigned to this supplier
-        var isMaterialAssigned = supplier.AssignedMaterials.Any(m =>
-            m.MaterialCode.Equals(matchedPredefined.Code, StringComparison.OrdinalIgnoreCase) ||
-            m.DisplayName.Equals(sampleName, StringComparison.OrdinalIgnoreCase) ||
-            (dto.RawMaterialId.HasValue && m.RawMaterialId == dto.RawMaterialId.Value));
-
-        if (!isMaterialAssigned)
+        // If supplier entity is missing in DB, register or resolve it gracefully
+        if (supplier == null)
         {
-            var allowedList = string.Join("، ", supplier.AssignedMaterials.Select(m => m.DisplayName));
-            return BadRequest(ApiResponse.Fail($"المادة المختارة '{matchedPredefined.DisplayName}' غير مخصصة للمورد '{supplier.Name}'. المواد المعتمدة لهذا المورد هي: {allowedList}"));
+            supplier = await _db.Suppliers.FirstOrDefaultAsync(s => s.Name == supplierName);
+            if (supplier == null)
+            {
+                var nextCode = $"SUP-{(_db.Suppliers.Count() + 1):D4}";
+                supplier = new Supplier
+                {
+                    Name = supplierName,
+                    SupplierCode = nextCode,
+                    CreatedAt = DateTime.UtcNow,
+                    CreatedBy = userName,
+                    IsActive = true
+                };
+                await _db.Suppliers.AddAsync(supplier);
+                await _db.SaveChangesAsync();
+            }
         }
 
         // 3. Validate Comply Status & Inspection Decision

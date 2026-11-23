@@ -551,6 +551,9 @@ BEGIN
     IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Transportation') AND name = 'ReviewedAt')
         ALTER TABLE Transportation ADD ReviewedAt DATETIME2 NULL;
 
+    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Transportation') AND name = 'ShippingResponsible')
+        ALTER TABLE Transportation ADD ShippingResponsible NVARCHAR(150) NULL;
+
     IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Transportation') AND name = 'RejectionReason')
         ALTER TABLE Transportation ADD RejectionReason NVARCHAR(1000) NULL;
 

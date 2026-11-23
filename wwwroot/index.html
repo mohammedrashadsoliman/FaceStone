@@ -1252,8 +1252,19 @@
                       <option value="" disabled selected>-- اختر السائق من السجلات المعتمدة --</option>
                     </select>
                   </div>
-                  <span class="trans-field-hint">اختيار من قائمة السائقين التجريبيين المعتمدين (10 سائقين) أو السجلات السابقة.</span>
+                  <span class="trans-field-hint">اختيار من قائمة السائقين المعتمدين (7 سائقين) ومسؤول الشحن المرتبط بهم.</span>
                   <span class="trans-field-error" id="trans-driver-error"></span>
+                </div>
+
+                <!-- مسؤول شركة الشحن (Auto-populated from Driver) -->
+                <div class="trans-form-group" id="group-trans-shipping-resp">
+                  <label class="trans-label" for="trans-shipping-responsible-input">
+                    مسؤول شركة الشحن <span class="trans-req">*</span>
+                  </label>
+                  <div class="trans-input-wrap">
+                    <input type="text" id="trans-shipping-responsible-input" class="trans-input" readonly placeholder="يتم تحديده تلقائياً بناءً على اسم السائق" style="background: #F1F5F9; font-weight: 700; color: #1E3A8A;" />
+                  </div>
+                  <span class="trans-field-hint">مالك/مسؤول شركة الشحن المشغلة للسائق المختار (تلقائي).</span>
                 </div>
 
                 <!-- اسم مستلم الشحنة (Free text) -->
@@ -1557,6 +1568,7 @@
                 <th>كود المشروع</th>
                 <th>رقم السيارة</th>
                 <th>اسم السائق</th>
+                <th>مسؤول شركة الشحن</th>
                 <th>الوجهة</th>
                 <th>تاريخ الشحنة</th>
                 <th>حالة الاعتماد</th>
@@ -1565,7 +1577,7 @@
             </thead>
             <tbody id="trans-recent-tbody">
               <tr>
-                <td colspan="14" class="trans-empty-row">جاري تحميل سجل الحركات...</td>
+                <td colspan="15" class="trans-empty-row">جاري تحميل سجل الحركات...</td>
               </tr>
             </tbody>
           </table>

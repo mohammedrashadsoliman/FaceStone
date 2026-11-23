@@ -62,6 +62,7 @@ public class ControlMonitoringReviewItemDto
     // =========================================================================
     public string? CarNumber { get; set; }
     public string? DriverName { get; set; }
+    public string? ShippingResponsible { get; set; }
     public string? DriverPhone { get; set; }
     public string? Source { get; set; }
     public string? Destination { get; set; }

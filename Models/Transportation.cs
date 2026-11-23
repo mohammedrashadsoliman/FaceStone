@@ -74,6 +74,12 @@ public class Transportation
     public DateTime? ArrivalTime { get; set; }
 
     /// <summary>
+    /// مسؤول شركة الشحن (مالك/مسؤول شركة الشحن المشغلة للسائق المختار)
+    /// Shipping Responsible - Courier company owner / responsible person
+    /// </summary>
+    public string? ShippingResponsible { get; set; }
+
+    /// <summary>
     /// المسؤول عن الشحن - Fixed enum option: محمد ناجح
     /// </summary>
     public string ShippingSupervisor { get; set; } = "محمد ناجح";

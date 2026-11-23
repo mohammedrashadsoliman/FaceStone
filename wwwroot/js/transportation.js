@@ -11,6 +11,17 @@
 (function () {
   'use strict';
 
+  // FaceStone Logistics: Approved Drivers to Shipping Responsible Mapping
+  const DRIVER_SHIPPING_RESPONSIBLE_MAP = {
+    'ياسر موسى': 'محمد جبيلي',
+    'عمرو عصمت': 'عمرو',
+    'خالد الميزان': 'محمود زياد',
+    'أحمد رفعت': 'م/ علاء',
+    'محمد السيد': 'أحمد مصطفى',
+    'رضا': 'أحمد مصطفى',
+    'مخلص': 'مخلص'
+  };
+
   class TransportationManager {
     constructor() {
       this.isSubmitting = false;
@@ -197,6 +208,7 @@
       this.driverComboList = document.getElementById('trans-driver-combo-list');
       this.recNameInput = document.getElementById('trans-rec-name-input');
       this.recTitleSelect = document.getElementById('trans-rec-title-select');
+      this.shippingRespInput = document.getElementById('trans-shipping-responsible-input');
       this.statusSafeCheckbox = document.getElementById('trans-status-safe');
       this.statusIntactCheckbox = document.getElementById('trans-status-intact');
       this.recStatusError = document.getElementById('trans-rec-status-error');
@@ -547,32 +559,30 @@
         const currentVal = this.driverSelect.value;
         this.driverSelect.innerHTML = '<option value="" disabled selected>-- اختر السائق من السجلات المعتمدة --</option>';
 
-        // Predefined test drivers from config or built-in fallback
+        // Predefined drivers from config or built-in fallback
         const predefined = (cfg && Array.isArray(cfg.predefinedDrivers) && cfg.predefinedDrivers.length > 0)
           ? cfg.predefinedDrivers
           : [
-            { id: 1, name: "Ahmed Mohamed", nameArabic: "أحمد محمد", displayText: "Ahmed Mohamed (أحمد محمد)" },
-            { id: 2, name: "Mohamed Ahmed", nameArabic: "محمد أحمد", displayText: "Mohamed Ahmed (محمد أحمد)" },
-            { id: 3, name: "Mahmoud Hassan", nameArabic: "محمود حسن", displayText: "Mahmoud Hassan (محمود حسن)" },
-            { id: 4, name: "Mostafa Ali", nameArabic: "مصطفى علي", displayText: "Mostafa Ali (مصطفى علي)" },
-            { id: 5, name: "Omar Khaled", nameArabic: "عمر خالد", displayText: "Omar Khaled (عمر خالد)" },
-            { id: 6, name: "Amr Ibrahim", nameArabic: "عمرو إبراهيم", displayText: "Amr Ibrahim (عمرو إبراهيم)" },
-            { id: 7, name: "Hassan Mahmoud", nameArabic: "حسن محمود", displayText: "Hassan Mahmoud (حسن محمود)" },
-            { id: 8, name: "Youssef Mohamed", nameArabic: "يوسف محمد", displayText: "Youssef Mohamed (يوسف محمد)" },
-            { id: 9, name: "Ali Mostafa", nameArabic: "علي مصطفى", displayText: "Ali Mostafa (علي مصطفى)" },
-            { id: 10, name: "Karim Ahmed", nameArabic: "كريم أحمد", displayText: "Karim Ahmed (كريم أحمد)" }
+            { id: 1, name: "ياسر موسى", nameArabic: "ياسر موسى", shippingResponsible: "محمد جبيلي", displayText: "ياسر موسى (مسؤول الشحن: محمد جبيلي)" },
+            { id: 2, name: "عمرو عصمت", nameArabic: "عمرو عصمت", shippingResponsible: "عمرو", displayText: "عمرو عصمت (مسؤول الشحن: عمرو)" },
+            { id: 3, name: "خالد الميزان", nameArabic: "خالد الميزان", shippingResponsible: "محمود زياد", displayText: "خالد الميزان (مسؤول الشحن: محمود زياد)" },
+            { id: 4, name: "أحمد رفعت", nameArabic: "أحمد رفعت", shippingResponsible: "م/ علاء", displayText: "أحمد رفعت (مسؤول الشحن: م/ علاء)" },
+            { id: 5, name: "محمد السيد", nameArabic: "محمد السيد", shippingResponsible: "أحمد مصطفى", displayText: "محمد السيد (مسؤول الشحن: أحمد مصطفى)" },
+            { id: 6, name: "رضا", nameArabic: "رضا", shippingResponsible: "أحمد مصطفى", displayText: "رضا (مسؤول الشحن: أحمد مصطفى)" },
+            { id: 7, name: "مخلص", nameArabic: "مخلص", shippingResponsible: "مخلص", displayText: "مخلص (مسؤول الشحن: مخلص)" }
           ];
 
         this.cachedPredefinedDrivers = predefined;
         this.cachedAllDrivers = (cfg && Array.isArray(cfg.drivers)) ? cfg.drivers : predefined.map(d => d.name);
 
-        // 1. Group for Predefined Test Drivers
+        // 1. Group for Predefined Drivers
         const groupPredefined = document.createElement('optgroup');
-        groupPredefined.label = 'السائقين التجريبيين المعتمدين (Predefined Test Drivers)';
+        groupPredefined.label = 'السائقين المعتمدين ومسؤولي شركة الشحن';
         predefined.forEach(d => {
           const opt = document.createElement('option');
           opt.value = d.name;
-          opt.textContent = d.displayText || `${d.name} (${d.nameArabic})`;
+          const shippingResp = d.shippingResponsible || DRIVER_SHIPPING_RESPONSIBLE_MAP[d.name] || '';
+          opt.textContent = d.displayText || `${d.name} (مسؤول الشحن: ${shippingResp})`;
           groupPredefined.appendChild(opt);
         });
         this.driverSelect.appendChild(groupPredefined);
@@ -632,6 +642,12 @@
 
       this.syncDriverComboFromSelect();
 
+      if (this.shippingRespInput) {
+        const cleanName = (driverName || '').trim();
+        const resp = DRIVER_SHIPPING_RESPONSIBLE_MAP[cleanName] || (this.cachedPredefinedDrivers && this.cachedPredefinedDrivers.find(p => p.name === cleanName)?.shippingResponsible) || '';
+        this.shippingRespInput.value = resp;
+      }
+
       if (this.driverComboTrigger) {
         this.driverComboTrigger.classList.remove('error');
       }
@@ -645,21 +661,27 @@
 
     syncDriverComboFromSelect() {
       if (!this.driverSelect || !this.driverComboLabel) return;
-      const selVal = this.driverSelect.value;
+      const selVal = this.driverSelect.value ? this.driverSelect.value.trim() : '';
       if (!selVal) {
         this.driverComboLabel.textContent = '-- اختر السائق من السجلات المعتمدة --';
         this.driverComboLabel.style.color = '#64748B';
         this.driverComboLabel.style.fontWeight = 'normal';
+        if (this.shippingRespInput) this.shippingRespInput.value = '';
         return;
       }
 
       const predefined = this.cachedPredefinedDrivers || [];
       const match = predefined.find(p => p.name.toLowerCase() === selVal.toLowerCase());
-      const display = match ? (match.displayText || `${match.name} (${match.nameArabic})`) : selVal;
+      const shippingResp = (match && match.shippingResponsible) || DRIVER_SHIPPING_RESPONSIBLE_MAP[selVal] || '';
+      const display = match ? (match.displayText || `${match.name} (مسؤول الشحن: ${shippingResp})`) : (shippingResp ? `${selVal} (مسؤول الشحن: ${shippingResp})` : selVal);
 
       this.driverComboLabel.textContent = display;
       this.driverComboLabel.style.color = '#0F172A';
       this.driverComboLabel.style.fontWeight = '700';
+
+      if (this.shippingRespInput) {
+        this.shippingRespInput.value = shippingResp;
+      }
     }
 
     renderDriverComboList(searchQuery) {
@@ -672,8 +694,10 @@
       // Filter predefined drivers
       const filteredPredefined = predefined.filter(d => {
         if (!q) return true;
+        const resp = d.shippingResponsible || DRIVER_SHIPPING_RESPONSIBLE_MAP[d.name] || '';
         return (d.name || '').toLowerCase().includes(q)
           || (d.nameArabic || '').toLowerCase().includes(q)
+          || resp.toLowerCase().includes(q)
           || (d.displayText || '').toLowerCase().includes(q);
       });
 
@@ -693,15 +717,16 @@
       let html = '';
 
       if (filteredPredefined.length > 0) {
-        html += '<div style="padding: 6px 10px; font-size: 0.75rem; font-weight: 800; color: #0284C7; background: #F0F9FF; border-bottom: 1px solid #BAE6FD; border-radius: 4px; margin-bottom: 4px;">السائقين التجريبيين المعتمدين (Test Drivers)</div>';
+        html += '<div style="padding: 6px 10px; font-size: 0.75rem; font-weight: 800; color: #0284C7; background: #F0F9FF; border-bottom: 1px solid #BAE6FD; border-radius: 4px; margin-bottom: 4px;">السائقين المعتمدين ومسؤولي شركة الشحن</div>';
         filteredPredefined.forEach(d => {
           const isSelected = (this.driverSelect?.value || '').toLowerCase() === d.name.toLowerCase();
-          const disp = d.displayText || `${d.name} (${d.nameArabic})`;
+          const shippingResp = d.shippingResponsible || DRIVER_SHIPPING_RESPONSIBLE_MAP[d.name] || '';
+          const disp = d.displayText || `${d.name} (مسؤول الشحن: ${shippingResp})`;
           html += `
             <button type="button" class="trans-driver-option" data-driver-name="${this.escapeHtml(d.name)}" data-display-text="${this.escapeHtml(disp)}" style="width: 100%; text-align: right; background: ${isSelected ? '#EFF6FF' : 'transparent'}; border: none; border-bottom: 1px solid #F1F5F9; padding: 8px 10px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; border-radius: 6px; transition: background 0.15s ease;">
               <div>
-                <span dir="ltr" style="font-weight: 700; color: #0F172A; display: inline-block;">${this.escapeHtml(d.name)}</span>
-                <span style="font-weight: 600; color: #475569; margin-right: 8px;">${this.escapeHtml(d.nameArabic)}</span>
+                <span style="font-weight: 700; color: #0F172A; display: inline-block;">${this.escapeHtml(d.name)}</span>
+                ${shippingResp ? `<span style="font-weight: 600; color: #1E3A8A; margin-right: 8px; font-size: 0.82rem;">(مسؤول الشحن: ${this.escapeHtml(shippingResp)})</span>` : ''}
               </div>
               <span style="font-size: 0.72rem; font-weight: 700; color: #0369A1; background: #E0F2FE; padding: 2px 8px; border-radius: 12px;">معتمد</span>
             </button>
@@ -1493,6 +1518,7 @@
         formData.append('transactionDate', this.txDateInput.value);
         formData.append('carNumber', this.carInput.value.trim());
         formData.append('driverName', this.driverSelect.value.trim());
+        formData.append('shippingResponsible', this.shippingRespInput?.value?.trim() || DRIVER_SHIPPING_RESPONSIBLE_MAP[this.driverSelect.value.trim()] || '');
         formData.append('source', 'Face stone (Full Concrete Solutions)');
         
         if (this.currentExport) {
@@ -1678,7 +1704,7 @@
 
     async loadRecentTransactions() {
       if (!this.recentTableBody) return;
-      this.recentTableBody.innerHTML = '<tr><td colspan="14" class="trans-empty-row">جاري تحميل سجل الحركات...</td></tr>';
+      this.recentTableBody.innerHTML = '<tr><td colspan="15" class="trans-empty-row">جاري تحميل سجل الحركات...</td></tr>';
 
       try {
         const res = await window.ChatApi?.getRecentTransportationTransactions(50);
@@ -1687,11 +1713,11 @@
           this.applyTableFilters();
         } else {
           this.allRecentRecords = [];
-          this.recentTableBody.innerHTML = '<tr><td colspan="14" class="trans-empty-row">لا توجد حركات مسجلة حالياً.</td></tr>';
+          this.recentTableBody.innerHTML = '<tr><td colspan="15" class="trans-empty-row">لا توجد حركات مسجلة حالياً.</td></tr>';
         }
       } catch (err) {
         console.error('Failed to load recent transportation records:', err);
-        this.recentTableBody.innerHTML = '<tr><td colspan="14" class="trans-empty-row error">تعذر تحميل السجل. يرجى إعادة المحاولة.</td></tr>';
+        this.recentTableBody.innerHTML = '<tr><td colspan="15" class="trans-empty-row error">تعذر تحميل السجل. يرجى إعادة المحاولة.</td></tr>';
       }
     }
 
@@ -1709,10 +1735,11 @@
           const matchExp = (tx.exportTransactionNumber || tx.poNumber || '').toLowerCase().includes(search);
           const matchCar = (tx.carNumber || '').toLowerCase().includes(search);
           const matchDriver = (tx.driverName || '').toLowerCase().includes(search);
+          const matchShippingResp = (tx.shippingResponsible || DRIVER_SHIPPING_RESPONSIBLE_MAP[tx.driverName] || '').toLowerCase().includes(search);
           const matchPrj = (tx.projectCode || '').toLowerCase().includes(search) || (tx.projectName || '').toLowerCase().includes(search);
           const matchMat = (tx.materialType || '').toLowerCase().includes(search);
           const matchDest = (tx.destination || '').toLowerCase().includes(search);
-          if (!matchTx && !matchExp && !matchCar && !matchDriver && !matchPrj && !matchMat && !matchDest) {
+          if (!matchTx && !matchExp && !matchCar && !matchDriver && !matchShippingResp && !matchPrj && !matchMat && !matchDest) {
             return false;
           }
         }
@@ -1746,7 +1773,7 @@
     renderRecentTable(records) {
       if (!this.recentTableBody) return;
       if (!records || records.length === 0) {
-        this.recentTableBody.innerHTML = '<tr><td colspan="14" class="trans-empty-row">لا توجد حركات مطابقة لشروط البحث والفلترة.</td></tr>';
+        this.recentTableBody.innerHTML = '<tr><td colspan="15" class="trans-empty-row">لا توجد حركات مطابقة لشروط البحث والفلترة.</td></tr>';
         return;
       }
 
@@ -1787,6 +1814,8 @@
           actions = `<span style="color:#64748B; font-size:0.82rem;">—</span>`;
         }
 
+        const shippingResp = tx.shippingResponsible || DRIVER_SHIPPING_RESPONSIBLE_MAP[tx.driverName] || '—';
+
         return `
           <tr>
             <td class="font-numeric" style="font-weight: 800; color: #2563EB;">#${tx.transactionNumber}</td>
@@ -1799,6 +1828,7 @@
             <td>${prjCode}</td>
             <td class="font-numeric">${this.escapeHtml(tx.carNumber)}</td>
             <td>${this.escapeHtml(tx.driverName)}</td>
+            <td><strong style="color: #1E3A8A;">${this.escapeHtml(shippingResp)}</strong></td>
             <td>${this.escapeHtml(tx.destination)}</td>
             <td class="font-numeric">${dateStr}</td>
             <td>${approvalBadge}</td>
@@ -1924,6 +1954,9 @@
           this.driverSelect.value = tx.driverName || '';
           this.syncDriverComboFromSelect();
         }
+        if (this.shippingRespInput) {
+          this.shippingRespInput.value = tx.shippingResponsible || DRIVER_SHIPPING_RESPONSIBLE_MAP[tx.driverName] || '';
+        }
         if (this.driverPhoneInput) this.driverPhoneInput.value = tx.driverPhone || '';
         if (this.materialSelect) this.materialSelect.value = tx.materialType || 'powder';
 
@@ -2014,6 +2047,7 @@
       if (this.carInput) this.carInput.value = '';
       if (this.driverSelect) this.driverSelect.selectedIndex = 0;
       this.syncDriverComboFromSelect();
+      if (this.shippingRespInput) this.shippingRespInput.value = '';
       if (this.driverComboSearch) this.driverComboSearch.value = '';
       this.renderDriverComboList('');
       if (this.materialSelect) this.materialSelect.selectedIndex = 0;

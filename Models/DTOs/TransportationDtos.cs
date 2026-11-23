@@ -91,6 +91,11 @@ public class CreateTransportationDto
 
     public DateTime? ArrivalTime { get; set; }
 
+    /// <summary>
+    /// مسؤول شركة الشحن (مالك/مسؤول شركة الشحن المشغلة للسائق)
+    /// </summary>
+    public string? ShippingResponsible { get; set; }
+
     public string ShippingSupervisor { get; set; } = "محمد ناجح";
 
     public string DepartmentSupervisor { get; set; } = "ازهر محمد";
@@ -204,6 +209,7 @@ public class TransportationDto
     public string? DriverPhone { get; set; }
     public DateTime? DepartureTime { get; set; }
     public DateTime? ArrivalTime { get; set; }
+    public string? ShippingResponsible { get; set; }
     public string ShippingSupervisor { get; set; } = string.Empty;
     public string DepartmentSupervisor { get; set; } = string.Empty;
     public string? RecipientName { get; set; }
@@ -270,6 +276,7 @@ public class PredefinedDriverDto
     public int Id { get; set; }
     public string Name { get; set; } = string.Empty;
     public string NameArabic { get; set; } = string.Empty;
+    public string ShippingResponsible { get; set; } = string.Empty;
     public string DisplayText { get; set; } = string.Empty;
 }
 

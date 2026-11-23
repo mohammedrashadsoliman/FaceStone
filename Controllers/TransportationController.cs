@@ -102,6 +102,7 @@ public class TransportationController : ControllerBase
             Id = d.Id,
             Name = d.Name,
             NameArabic = d.NameArabic,
+            ShippingResponsible = d.ShippingResponsible,
             DisplayText = d.DisplayText
         }).ToList();
 
@@ -1307,12 +1308,18 @@ public class TransportationController : ControllerBase
             var custodyAmount = Math.Round(dto.CustodyAmount, 3);
 
             // 10. Create Transportation Record
+            var driverName = PredefinedDrivers.NormalizeDriverName(dto.DriverName);
+            var shippingResp = !string.IsNullOrWhiteSpace(dto.ShippingResponsible)
+                ? dto.ShippingResponsible.Trim()
+                : DriverShippingResponsibleMapping.GetShippingResponsible(driverName);
+
             var entity = new Transportation
             {
                 TransactionNumber = finalTxNumber,
                 TransactionDate = dto.TransactionDate ?? DateTime.UtcNow,
                 CarNumber = dto.CarNumber.Trim(),
-                DriverName = PredefinedDrivers.NormalizeDriverName(dto.DriverName),
+                DriverName = driverName,
+                ShippingResponsible = shippingResp,
                 Source = autoSource,
                 PONumber = trimmedPo,
                 CompanyName = autoCompanyName,
@@ -1484,6 +1491,7 @@ public class TransportationController : ControllerBase
             TransactionDate = entity.TransactionDate,
             CarNumber = entity.CarNumber,
             DriverName = entity.DriverName,
+            ShippingResponsible = entity.ShippingResponsible ?? DriverShippingResponsibleMapping.GetShippingResponsible(entity.DriverName),
             Source = entity.Source,
             PONumber = entity.PONumber,
             CompanyName = entity.CompanyName,
@@ -1652,6 +1660,9 @@ public class TransportationController : ControllerBase
         // Update fields
         entity.CarNumber = dto.CarNumber.Trim();
         entity.DriverName = PredefinedDrivers.NormalizeDriverName(dto.DriverName);
+        entity.ShippingResponsible = !string.IsNullOrWhiteSpace(dto.ShippingResponsible)
+            ? dto.ShippingResponsible.Trim()
+            : DriverShippingResponsibleMapping.GetShippingResponsible(entity.DriverName);
         entity.DriverPhone = string.IsNullOrWhiteSpace(dto.DriverPhone) ? null : dto.DriverPhone.Trim();
         entity.MaterialType = material;
         entity.WeightBeforeLoading = Math.Round(dto.InternalEmptyWeight, 3);

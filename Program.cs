@@ -391,6 +391,18 @@ startupLogger.LogInformation("[FaceStone] ContentRootPath: {ContentRoot}", app.E
 startupLogger.LogInformation("[FaceStone] WebRootPath: {WebRoot} (Exists: {Exists})", 
     app.Environment.WebRootPath, 
     Directory.Exists(app.Environment.WebRootPath));
+
+// Execute authorized one-time production database data reset if configured
+using (var resetScope = app.Services.CreateScope())
+{
+    var resetDb = resetScope.ServiceProvider.GetRequiredService<FaceStoneDbContext>();
+    await ProductionDatabaseResetService.ExecuteResetIfAuthorizedAsync(
+        resetDb, 
+        app.Configuration, 
+        app.Environment, 
+        startupLogger);
+}
+
 await DbInitializer.InitializeAsync(app.Services, startupLogger);
 
 // Ensure chat uploads directory exists on host

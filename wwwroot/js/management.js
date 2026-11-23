@@ -1496,6 +1496,10 @@
                 <span class="mgmt-detail-field-value">${this.escapeHtml(t.driverName || '-')}</span>
               </div>
               <div class="mgmt-detail-field">
+                <span class="mgmt-detail-field-label">مسؤول شركة الشحن:</span>
+                <span class="mgmt-detail-field-value font-bold" style="color: #1E3A8A;">${this.escapeHtml(t.shippingResponsible || '-')}</span>
+              </div>
+              <div class="mgmt-detail-field">
                 <span class="mgmt-detail-field-label">الميزان الداخلي:</span>
                 <span class="mgmt-detail-field-value font-mono">${this.escapeHtml(t.internalWeighbridgeCode || '-')} (صافي: ${this.formatNumber(t.internalNetWeight, 3)} طن)</span>
               </div>

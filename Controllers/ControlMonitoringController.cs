@@ -2617,6 +2617,7 @@ public class ControlMonitoringController : ControllerBase
             // Transportation specifics
             CarNumber = t.CarNumber,
             DriverName = t.DriverName,
+            ShippingResponsible = t.ShippingResponsible ?? DriverShippingResponsibleMapping.GetShippingResponsible(t.DriverName),
             DriverPhone = t.DriverPhone,
             Source = t.Source,
             Destination = t.Destination,

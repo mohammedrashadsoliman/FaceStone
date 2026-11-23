@@ -181,6 +181,7 @@ public class ManagementTransportationItemDto
     public DateTime TransactionDate { get; set; }
     public string CarNumber { get; set; } = string.Empty;
     public string DriverName { get; set; } = string.Empty;
+    public string? ShippingResponsible { get; set; }
     public string PONumber { get; set; } = string.Empty;
     public string CompanyName { get; set; } = string.Empty;
     public string MaterialType { get; set; } = string.Empty;
