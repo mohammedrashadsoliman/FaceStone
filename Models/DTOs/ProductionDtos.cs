@@ -468,6 +468,27 @@ public class ProductionFinishedProductDto
     public string CreatedBy { get; set; } = string.Empty;
 }
 
+public class ProductionAttachmentDto
+{
+    public int Id { get; set; }
+    public int ProductionProcessId { get; set; }
+    public int? ProductionOrderId { get; set; }
+    public string AttachmentType { get; set; } = string.Empty;
+    public string FilePath { get; set; } = string.Empty;
+    public string OriginalFileName { get; set; } = string.Empty;
+    public string FileName => OriginalFileName;
+    public string FileType { get; set; } = string.Empty;
+    public long FileSize { get; set; }
+    public string UploadedBy { get; set; } = string.Empty;
+    public DateTime UploadedAt { get; set; }
+}
+
+public class UpdateProductionProcessRequestDto
+{
+    public int? ProductionOrderId { get; set; }
+    public string? Notes { get; set; }
+}
+
 public class ProductionProcessDetailDto
 {
     public int Id { get; set; }
@@ -475,6 +496,12 @@ public class ProductionProcessDetailDto
     public DateTime ProductionDate { get; set; }
     public int? StorageLocationId { get; set; }
     public string? StorageLocationName { get; set; }
+    public int? ProductionOrderId { get; set; }
+    public string? ProductionOrderNumber { get; set; }
+    public string? ProductName { get; set; }
+    public string? ProductDescription { get; set; }
+    public string? ProductionInstructions { get; set; }
+    public string? OrderNotes { get; set; }
     public decimal TotalInputQuantity { get; set; }
     public decimal TotalOutputQuantity { get; set; }
     public decimal TotalWasteQuantity { get; set; }
@@ -489,6 +516,7 @@ public class ProductionProcessDetailDto
     public long IncomingWeighbridgeFileSize { get; set; }
     public DateTime CreatedAt { get; set; }
     public string CreatedBy { get; set; } = string.Empty;
+    public List<ProductionAttachmentDto> Attachments { get; set; } = new();
     public List<ProductionProcessMaterialDto> Materials { get; set; } = new();
     public List<ProductionFinishedProductDto> FinishedProducts { get; set; } = new();
 }

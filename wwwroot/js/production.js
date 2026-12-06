@@ -207,8 +207,7 @@
       if (secSummary) secSummary.style.display = (section === 'summary') ? 'block' : 'none';
 
       if (section === 'process') {
-        this.loadNextNumbers();
-        this.loadAvailableBatches();
+        this.loadReadyOrdersForProcess();
       } else if (section === 'finished') {
         this.loadOrdersForFinished();
         this.loadProcessesForFinished();
@@ -1406,26 +1405,17 @@
     }
 
     /* ----------------------------------------------------------------------
-       1. PRODUCTION PROCESS SECTION (عملية الإنتاج - سحب المواد الخام)
+       1. PRODUCTION PROCESS SECTION (عملية الإنتاج - مبسط ومرتبط بأمر الإنتاج)
        ---------------------------------------------------------------------- */
     static initProcessSection() {
-      const procDate = document.getElementById('prd-proc-date');
-      if (procDate && !procDate.value) {
-        const now = new Date();
-        const tzOffset = now.getTimezoneOffset() * 60000;
-        procDate.value = (new Date(now.getTime() - tzOffset)).toISOString().slice(0, 16);
-      }
+      this.cachedReadyOrders = [];
+      this.currentProcessForOrder = null;
 
-      const locFilter = document.getElementById('prd-proc-location-filter');
-      locFilter?.addEventListener('change', () => this.filterAndRenderBatches());
-
-      const searchInput = document.getElementById('prd-proc-search');
-      searchInput?.addEventListener('input', () => this.filterAndRenderBatches());
-
-      const refreshBatchesBtn = document.getElementById('prd-proc-btn-refresh-batches');
-      refreshBatchesBtn?.addEventListener('click', () => {
-        this.loadAvailableBatches();
-        this.loadNextNumbers();
+      const refreshBtn = document.getElementById('prd-proc-btn-refresh-orders');
+      refreshBtn?.addEventListener('click', () => {
+        const orderSelect = document.getElementById('prd-proc-order-select');
+        const keepId = orderSelect?.value || '';
+        this.loadReadyOrdersForProcess(keepId);
       });
 
       const resetBtn = document.getElementById('prd-proc-btn-reset');
@@ -1437,80 +1427,211 @@
         this.handleProcessSubmit();
       });
 
-      // Ready Orders Selection Event
       const orderSelect = document.getElementById('prd-proc-order-select');
       orderSelect?.addEventListener('change', () => {
-        const oId = parseInt(orderSelect.value, 10);
-        const badge = document.getElementById('prd-proc-order-info-badge');
-        if (!oId) {
-          if (badge) badge.style.display = 'none';
-          return;
+        const oId = orderSelect.value ? parseInt(orderSelect.value, 10) : null;
+        this.onProcessOrderSelected(oId);
+      });
+
+      const fileInput = document.getElementById('prd-proc-weighbridge-file');
+      fileInput?.addEventListener('change', () => {
+        const hintEl = document.getElementById('prd-proc-file-hint');
+        if (!hintEl) return;
+        const f = fileInput.files && fileInput.files[0];
+        if (f) {
+          hintEl.textContent = `الملف المحدد: ${f.name} (${(f.size / 1024).toFixed(1)} KB)`;
+          hintEl.style.color = '#059669';
+        } else {
+          hintEl.textContent = 'الصيغ المسموحة: PDF, JPG, JPEG (الحد الأقصى 25 ميجابايت)';
+          hintEl.style.color = 'var(--prd-text-muted)';
         }
-        if (badge) badge.style.display = 'block';
-        const order = this.cachedReadyOrders ? this.cachedReadyOrders.find(x => x.id === oId) : null;
-        if (order) {
-          const notesInput = document.getElementById('prd-proc-notes');
-          if (notesInput && !notesInput.value) {
-            notesInput.value = `أمر إنتاج المختبر: ${order.orderNumber} - المنتج: ${order.productName} - ${order.productionInstructions || ''}`;
-          }
-          (order.items || []).forEach(it => {
-            if (it.issuedQuantity > 0) {
-              const b = this.availableBatches.find(x => x.id === it.warehouseBatchId);
-              if (b) {
-                this.selectedBatches.set(b.id, {
-                  batch: b,
-                  consumedQuantity: it.issuedQuantity
-                });
-              } else {
-                const virtualBatch = {
-                  id: it.warehouseBatchId,
-                  batchNumber: it.batchNumber,
-                  materialName: it.materialName,
-                  materialClassification: it.materialType,
-                  currentQuantity: it.issuedQuantity,
-                  unit: it.unit || 'كجم',
-                  storageLocationName: it.storageLocationName,
-                  sampleCode: it.sampleCode,
-                  productionReferenceNumber: it.productionReferenceNumber
-                };
-                this.selectedBatches.set(it.warehouseBatchId, {
-                  batch: virtualBatch,
-                  consumedQuantity: it.issuedQuantity
-                });
-              }
-            }
-          });
-          this.renderSelectedBatches();
-          this.filterAndRenderBatches();
+      });
+
+      window.addEventListener('facestone:production-order-changed', () => {
+        if (this.currentSection === 'process') {
+          const curVal = document.getElementById('prd-proc-order-select')?.value || '';
+          this.loadReadyOrdersForProcess(curVal);
         }
       });
     }
 
-    static async loadReadyOrdersForProcess() {
+    static async loadReadyOrdersForProcess(preserveOrderId = '') {
       const select = document.getElementById('prd-proc-order-select');
       if (!select) return;
       try {
         const res = await window.ChatApi.getProductionReadyOrders();
         if (res && res.success && Array.isArray(res.data)) {
           this.cachedReadyOrders = res.data;
-          select.innerHTML = '<option value="">-- تشغيل مباشر بدون أمر إنتاج مسبق --</option>' +
-            res.data.map(o => '<option value="' + o.id + '">' +
-              o.orderNumber + ' — ' + o.productName + ' (المنقول: ' + Number(o.totalTransferredQuantity).toFixed(3) + ' كجم - ' + (o.statusArabic || o.status) + ')' +
-            '</option>').join('');
+          select.innerHTML = '<option value="">-- اختر رقم أمر الإنتاج من قاعدة البيانات --</option>' +
+            res.data.map(o => {
+              const linkedTag = o.linkedProductionProcessNumber ? ` [عملية: ${o.linkedProductionProcessNumber}]` : '';
+              return `<option value="${o.id}">${this.escape(o.orderNumber)} — ${this.escape(o.productName || 'منتج')} (${this.escape(o.statusArabic || o.status)})${this.escape(linkedTag)}</option>`;
+            }).join('');
+
+          if (preserveOrderId && res.data.some(o => String(o.id) === String(preserveOrderId))) {
+            select.value = String(preserveOrderId);
+            this.onProcessOrderSelected(parseInt(preserveOrderId, 10));
+          } else {
+            this.onProcessOrderSelected(null);
+          }
         }
       } catch (err) {
-        console.warn('Could not load ready production orders', err);
+        console.warn('Could not load production orders for process:', err);
       }
+    }
+
+    static onProcessOrderSelected(orderId) {
+      const nameEl = document.getElementById('prd-proc-disp-product-name');
+      const descEl = document.getElementById('prd-proc-disp-product-desc');
+      const specsEl = document.getElementById('prd-proc-disp-product-specs');
+      const guideEl = document.getElementById('prd-proc-disp-guide');
+      const addInfoEl = document.getElementById('prd-proc-disp-additional-info');
+      const bannerEl = document.getElementById('prd-proc-existing-process-banner');
+      const attBox = document.getElementById('prd-proc-existing-attachments');
+      const notesEl = document.getElementById('prd-proc-notes');
+      const reqStar = document.getElementById('prd-proc-file-req-star');
+      const submitBtn = document.getElementById('prd-proc-btn-submit');
+      const fileInput = document.getElementById('prd-proc-weighbridge-file');
+
+      if (!orderId) {
+        this.currentProcessForOrder = null;
+        if (nameEl) nameEl.value = '';
+        if (descEl) descEl.value = '';
+        if (specsEl) specsEl.value = '';
+        if (guideEl) guideEl.value = '';
+        if (addInfoEl) addInfoEl.value = '';
+        if (bannerEl) { bannerEl.style.display = 'none'; bannerEl.innerHTML = ''; }
+        if (attBox) { attBox.style.display = 'none'; attBox.innerHTML = ''; }
+        if (notesEl) notesEl.value = '';
+        if (reqStar) reqStar.style.display = 'inline';
+        if (submitBtn) submitBtn.textContent = 'حفظ عملية الإنتاج';
+        return;
+      }
+
+      const order = (this.cachedReadyOrders || []).find(x => x.id === orderId);
+      if (!order) return;
+
+      // A. Final Product Name & Description & Specifications (strictly from Lab Production Order)
+      if (nameEl) nameEl.value = order.productName || '';
+      if (descEl) descEl.value = order.productDescription || '';
+
+      const specParts = [];
+      if (order.requestedQuantity && Number(order.requestedQuantity) > 0) {
+        specParts.push(`الكمية المطلوبة للإنتاج: ${Number(order.requestedQuantity).toFixed(3)} ${order.unit || 'كجم'}`);
+      }
+      if (order.storageLocationName) {
+        specParts.push(`مستودع المواد الأولية المصدر: ${order.storageLocationName}`);
+      }
+      if (Array.isArray(order.items) && order.items.length > 0) {
+        const itemsTxt = order.items
+          .map(it => `${it.materialName} (${Number(it.requestedQuantity || 0).toFixed(3)} ${it.unit || 'كجم'})`)
+          .join(' | ');
+        specParts.push(`مكونات التركيبة المعتمدة: ${itemsTxt}`);
+      }
+      if (order.productDescription && specParts.length === 0) {
+        specParts.push(order.productDescription);
+      }
+      if (specsEl) specsEl.value = specParts.join('\n');
+
+      // B. Guide & Additional Production Information
+      if (guideEl) guideEl.value = order.productionInstructions || '';
+
+      const infoParts = [];
+      if (order.notes) infoParts.push(order.notes);
+      const metaLine = [];
+      if (order.laboratoryManagerName) metaLine.push(`مدير المختبر: ${order.laboratoryManagerName}`);
+      if (order.statusArabic || order.status) metaLine.push(`الحالة: ${order.statusArabic || order.status}`);
+      if (order.createdAt) metaLine.push(`تاريخ الإصدار: ${this.formatDateTime(order.createdAt)}`);
+      if (metaLine.length > 0) infoParts.push(metaLine.join(' | '));
+      if (addInfoEl) addInfoEl.value = infoParts.join('\n');
+
+      // Check if this Production Order already has a saved Production Process (reopening record)
+      const linked = order.linkedProcess || null;
+      this.currentProcessForOrder = linked;
+      if (fileInput) fileInput.value = '';
+      const hintEl = document.getElementById('prd-proc-file-hint');
+      if (hintEl) {
+        hintEl.textContent = linked
+          ? 'اختياري عند التحديث: ارفع ملفاً جديداً لاستبدال أو إضافة يومية الإنتاج (PDF, JPG, JPEG - حد أقصى 25 ميجابايت)'
+          : 'الصيغ المسموحة: PDF, JPG, JPEG (الحد الأقصى 25 ميجابايت)';
+        hintEl.style.color = 'var(--prd-text-muted)';
+      }
+
+      if (linked) {
+        if (bannerEl) {
+          bannerEl.style.display = 'block';
+          bannerEl.innerHTML = `✅ سجل عملية إنتاج مسجل: <strong>${this.escape(linked.processNumber)}</strong> — يمكنك عرض وتحميل المرفقات السابقة أو تحديث يومية الإنتاج والملاحظات.`;
+        }
+        if (notesEl) notesEl.value = linked.notes || '';
+        if (reqStar) reqStar.style.display = 'none';
+        if (submitBtn) submitBtn.textContent = 'تحديث الملاحظات ويومية الإنتاج';
+        this.renderProcessExistingAttachments(linked);
+      } else {
+        if (bannerEl) { bannerEl.style.display = 'none'; bannerEl.innerHTML = ''; }
+        if (attBox) { attBox.style.display = 'none'; attBox.innerHTML = ''; }
+        if (notesEl) notesEl.value = '';
+        if (reqStar) reqStar.style.display = 'inline';
+        if (submitBtn) submitBtn.textContent = 'حفظ عملية الإنتاج';
+      }
+    }
+
+    static renderProcessExistingAttachments(proc) {
+      const attBox = document.getElementById('prd-proc-existing-attachments');
+      if (!attBox) return;
+
+      const list = Array.isArray(proc.attachments) && proc.attachments.length > 0
+        ? proc.attachments
+        : (proc.incomingWeighbridgePath ? [{
+            id: 0,
+            filePath: proc.incomingWeighbridgePath,
+            originalFileName: proc.incomingWeighbridgeFileName || 'يومية_الإنتاج',
+            fileSize: proc.incomingWeighbridgeFileSize || 0,
+            uploadedBy: proc.createdBy || '',
+            uploadedAt: proc.createdAt
+          }] : []);
+
+      if (list.length === 0) {
+        attBox.style.display = 'none';
+        attBox.innerHTML = '';
+        return;
+      }
+
+      attBox.style.display = 'block';
+      attBox.innerHTML = `
+        <div style="font-size: 0.82rem; font-weight: 800; color: #1e293b; margin-bottom: 0.5rem;">
+          ملفات يومية الإنتاج المرفوعة مسبقاً (${list.length}):
+        </div>
+        ${list.map(att => {
+          const viewUrl = att.filePath;
+          const dlUrl = att.id > 0
+            ? `/api/production/processes/attachments/${encodeURIComponent(att.id)}/download`
+            : att.filePath;
+          const fileName = att.originalFileName || att.fileName || 'يومية الإنتاج';
+          const sizeKb = att.fileSize ? `${(Number(att.fileSize) / 1024).toFixed(1)} KB` : '';
+          return `
+            <div style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 0.65rem 0.9rem; display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.45rem;">
+              <div>
+                <div style="font-weight: 700; font-size: 0.86rem; color: #0f172a;">📄 ${this.escape(fileName)}</div>
+                <small style="color: #64748b;">${sizeKb ? sizeKb + ' • ' : ''}${att.uploadedAt ? this.formatDateTime(att.uploadedAt) : ''}</small>
+              </div>
+              <div style="display: flex; gap: 0.5rem;">
+                <a href="${this.escape(viewUrl)}" target="_blank" rel="noopener" class="prd-btn prd-btn-outline" style="padding: 0.3rem 0.75rem; font-size: 0.78rem; text-decoration: none;">
+                  👁️ عرض
+                </a>
+                <a href="${this.escape(dlUrl)}" download="${this.escape(fileName)}" class="prd-btn prd-btn-outline" style="padding: 0.3rem 0.75rem; font-size: 0.78rem; text-decoration: none; color: #0284c7; border-color: #7dd3fc;">
+                  📥 تحميل
+                </a>
+              </div>
+            </div>
+          `;
+        }).join('')}
+      `;
     }
 
     static async loadNextNumbers() {
       try {
         const res = await window.ChatApi.getProductionNextNumbers();
         if (res && res.success && res.data) {
-          const badge = document.getElementById('prd-process-expected-id');
-          if (badge && res.data.nextProcessNumber) {
-            badge.textContent = res.data.nextProcessNumber;
-          }
           const mfgInput = document.getElementById('prd-fin-mfg-number');
           if (mfgInput && !mfgInput.value && res.data.nextManufactureNumber) {
             mfgInput.value = res.data.nextManufactureNumber;
@@ -1521,319 +1642,95 @@
       }
     }
 
-    static async loadAvailableBatches() {
-      const tbody = document.getElementById('prd-proc-batches-tbody');
-      if (tbody) {
-        tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; padding: 2rem; color: var(--prd-text-muted);">جاري تحميل تشغيلات المستودع المتاحة...</td></tr>';
-      }
-      try {
-        const res = await window.ChatApi.getAvailableProductionBatches();
-        if (res && res.success && Array.isArray(res.data)) {
-          this.availableBatches = res.data;
-          this.populateLocationFilter();
-          this.filterAndRenderBatches();
-          this.loadReadyOrdersForProcess();
-        } else {
-          if (tbody) {
-            tbody.innerHTML = `<tr><td colspan="8" style="text-align: center; padding: 2rem; color: #ef4444;">${this.escape(res?.message || 'فشل تحميل تشغيلات المستودع')}</td></tr>`;
-          }
-        }
-      } catch (err) {
-        console.error('Error loading available batches:', err);
-        if (tbody) {
-          tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; padding: 2rem; color: #ef4444;">حدث خطأ أثناء تحميل تشغيلات المستودع</td></tr>';
-        }
-      }
-    }
-
-    static populateLocationFilter() {
-      const locFilter = document.getElementById('prd-proc-location-filter');
-      if (!locFilter) return;
-      const currentVal = locFilter.value;
-      const locations = new Set();
-      (this.availableBatches || []).forEach(b => {
-        if (b.warehouseLocation && b.warehouseLocation.trim()) {
-          locations.add(b.warehouseLocation.trim());
-        }
-      });
-
-      let opts = '<option value="">جميع المستودعات والمواقع</option>';
-      locations.forEach(loc => {
-        opts += `<option value="${this.escape(loc)}">${this.escape(loc)}</option>`;
-      });
-      locFilter.innerHTML = opts;
-      if (locations.has(currentVal)) {
-        locFilter.value = currentVal;
-      }
-    }
-
-    static filterAndRenderBatches() {
-      const tbody = document.getElementById('prd-proc-batches-tbody');
-      if (!tbody) return;
-
-      const locFilter = document.getElementById('prd-proc-location-filter');
-      const searchInput = document.getElementById('prd-proc-search');
-
-      const selectedLoc = locFilter ? locFilter.value.trim().toLowerCase() : '';
-      const search = searchInput ? searchInput.value.trim().toLowerCase() : '';
-
-      const filtered = (this.availableBatches || []).filter(b => {
-        if (selectedLoc && (b.warehouseLocation || '').toLowerCase() !== selectedLoc) {
-          return false;
-        }
-        if (search) {
-          const matchBatch = (b.batchNumber || '').toLowerCase().includes(search);
-          const matchRef = (b.laboratoryReferenceNumber || '').toLowerCase().includes(search);
-          const matchSample = (b.sampleCode || '').toLowerCase().includes(search);
-          const matchMat = (b.materialName || '').toLowerCase().includes(search);
-          const matchLoc = (b.warehouseLocation || '').toLowerCase().includes(search);
-          if (!matchBatch && !matchRef && !matchSample && !matchMat && !matchLoc) {
-            return false;
-          }
-        }
-        return true;
-      });
-
-      if (filtered.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; padding: 2rem; color: var(--prd-text-muted);">لا توجد تشغيلات مطابقة للمستودع المحدد أو معايير البحث</td></tr>';
-        this.updateProcessSummary();
-        return;
-      }
-
-      let html = '';
-      filtered.forEach(b => {
-        const isSelected = this.selectedBatches.has(b.id);
-        const selData = isSelected ? this.selectedBatches.get(b.id) : null;
-        const currentQtyVal = isSelected ? selData.consumedQuantity : b.currentQuantity;
-        const rowBg = isSelected ? '#f0fdf4' : 'transparent';
-
-        html += `
-          <tr style="border-bottom: 1px solid #e2e8f0; background: ${rowBg};" data-row-batch-id="${b.id}">
-            <td style="padding: 0.65rem 0.5rem; text-align: center;">
-              <input type="checkbox" class="prd-proc-batch-chk" data-id="${b.id}" ${isSelected ? 'checked' : ''} style="width: 18px; height: 18px; cursor: pointer;">
-            </td>
-            <td style="padding: 0.65rem 0.75rem; font-weight: 700; color: var(--prd-navy-dark);">
-              ${this.escape(b.batchNumber)}
-            </td>
-            <td style="padding: 0.65rem 0.75rem;">
-              <span class="prd-badge" style="background: #e0f2fe; color: #0369a1; font-weight: 700;">
-                ${this.escape(b.laboratoryReferenceNumber || '—')}
-              </span>
-            </td>
-            <td style="padding: 0.65rem 0.75rem; font-size: 0.85rem; color: #64748b;">
-              ${this.escape(b.sampleCode || '—')}
-            </td>
-            <td style="padding: 0.65rem 0.75rem; font-weight: 600;">
-              ${this.escape(b.materialName || '—')}
-              ${b.materialType ? `<span style="font-size: 0.75rem; color: #64748b; display: block;">${this.escape(b.materialType)}</span>` : ''}
-            </td>
-            <td style="padding: 0.65rem 0.75rem; font-size: 0.85rem;">
-              ${this.escape(b.warehouseLocation || 'المستودع الرئيسي')}
-            </td>
-            <td style="padding: 0.65rem 0.75rem;">
-              <strong style="color: #0284c7;">${parseFloat(b.currentQuantity).toFixed(3)}</strong>
-              <span style="font-size: 0.75rem; color: #64748b;">${this.escape(b.unit || 'كجم')}</span>
-            </td>
-            <td style="padding: 0.65rem 0.75rem;">
-              <input type="number" class="prd-input prd-proc-batch-qty" data-id="${b.id}" step="0.001" min="0.001" max="${b.currentQuantity}" value="${parseFloat(currentQtyVal).toFixed(3)}" ${isSelected ? '' : 'disabled'} style="width: 140px; padding: 0.4rem 0.6rem; font-weight: 700;">
-            </td>
-          </tr>
-        `;
-      });
-
-      tbody.innerHTML = html;
-
-      // Bind checkboxes & inputs
-      const chks = tbody.querySelectorAll('.prd-proc-batch-chk');
-      chks.forEach(chk => {
-        chk.addEventListener('change', () => {
-          const bId = parseInt(chk.dataset.id, 10);
-          const batchObj = this.availableBatches.find(x => x.id === bId);
-          if (!batchObj) return;
-
-          const row = tbody.querySelector(`tr[data-row-batch-id="${bId}"]`);
-          const qtyInput = row?.querySelector('.prd-proc-batch-qty');
-
-          if (chk.checked) {
-            if (row) row.style.background = '#f0fdf4';
-            if (qtyInput) {
-              qtyInput.disabled = false;
-              let qty = parseFloat(qtyInput.value);
-              if (isNaN(qty) || qty <= 0 || qty > batchObj.currentQuantity) {
-                qty = batchObj.currentQuantity;
-                qtyInput.value = qty.toFixed(3);
-              }
-              this.selectedBatches.set(bId, {
-                batch: batchObj,
-                consumedQuantity: qty
-              });
-            }
-          } else {
-            if (row) row.style.background = 'transparent';
-            if (qtyInput) qtyInput.disabled = true;
-            this.selectedBatches.delete(bId);
-          }
-
-          this.updateProcessSummary();
-        });
-      });
-
-      const qtyInputs = tbody.querySelectorAll('.prd-proc-batch-qty');
-      qtyInputs.forEach(input => {
-        input.addEventListener('input', () => {
-          const bId = parseInt(input.dataset.id, 10);
-          const batchObj = this.availableBatches.find(x => x.id === bId);
-          if (!batchObj) return;
-
-          let val = parseFloat(input.value);
-          if (!isNaN(val) && val > 0) {
-            if (val > batchObj.currentQuantity) {
-              this.notify(`الكمية المدخلة (${val}) تتجاوز المتاح بالتشغيلة (${batchObj.currentQuantity})`, 'warning');
-              val = batchObj.currentQuantity;
-              input.value = val.toFixed(3);
-            }
-            if (this.selectedBatches.has(bId)) {
-              this.selectedBatches.get(bId).consumedQuantity = val;
-            }
-          }
-          this.updateProcessSummary();
-        });
-      });
-
-      this.updateProcessSummary();
-    }
-
-    static updateProcessSummary() {
-      const countEl = document.getElementById('prd-proc-selected-batches-count');
-      const totalEl = document.getElementById('prd-proc-total-consumed-qty');
-
-      let totalQty = 0;
-      this.selectedBatches.forEach(item => {
-        totalQty += (parseFloat(item.consumedQuantity) || 0);
-      });
-
-      if (countEl) countEl.textContent = this.selectedBatches.size;
-      if (totalEl) totalEl.textContent = totalQty.toFixed(3);
-    }
-
     static resetProcessForm() {
-      this.selectedBatches.clear();
-      const searchInput = document.getElementById('prd-proc-search');
-      if (searchInput) searchInput.value = '';
-      const locFilter = document.getElementById('prd-proc-location-filter');
-      if (locFilter) locFilter.value = '';
+      const orderSelect = document.getElementById('prd-proc-order-select');
+      if (orderSelect) orderSelect.value = '';
       const fileInput = document.getElementById('prd-proc-weighbridge-file');
       if (fileInput) fileInput.value = '';
-      const notesInput = document.getElementById('prd-proc-notes');
-      if (notesInput) notesInput.value = '';
-      const procDate = document.getElementById('prd-proc-date');
-      if (procDate) {
-        const now = new Date();
-        const tzOffset = now.getTimezoneOffset() * 60000;
-        procDate.value = (new Date(now.getTime() - tzOffset)).toISOString().slice(0, 16);
+      const hintEl = document.getElementById('prd-proc-file-hint');
+      if (hintEl) {
+        hintEl.textContent = 'الصيغ المسموحة: PDF, JPG, JPEG (الحد الأقصى 25 ميجابايت)';
+        hintEl.style.color = 'var(--prd-text-muted)';
       }
-      this.filterAndRenderBatches();
-          this.loadReadyOrdersForProcess();
+      this.onProcessOrderSelected(null);
+      this.loadReadyOrdersForProcess();
     }
 
     static async handleProcessSubmit() {
       if (this.isSubmittingProcess) return;
       this.isSubmittingProcess = true;
-      if (this.selectedBatches.size === 0) {
-        this.notify('يرجى تحديد تشغيلة أو مادة أولية واحدة على الأقل للاستهلاك في عملية الإنتاج', 'error');
-        return;
-      }
-
-      const materialsPayload = [];
-      let hasInvalidQty = false;
-
-      const orderSelect = document.getElementById('prd-proc-order-select');
-      const selectedOrderId = orderSelect ? orderSelect.value : '';
-      const selectedOrder = selectedOrderId && this.cachedReadyOrders ? this.cachedReadyOrders.find(o => o.id === parseInt(selectedOrderId, 10)) : null;
-
-      this.selectedBatches.forEach((item, bId) => {
-        const qty = parseFloat(item.consumedQuantity);
-        const orderItem = selectedOrder ? (selectedOrder.items || []).find(it => it.warehouseBatchId === bId) : null;
-        const maxAllowed = orderItem ? orderItem.issuedQuantity : item.batch.currentQuantity;
-
-        if (isNaN(qty) || qty <= 0 || (maxAllowed > 0 && qty > maxAllowed)) {
-          hasInvalidQty = true;
-        } else {
-          materialsPayload.push({
-            warehouseBatchId: bId,
-            consumedQuantity: qty,
-            unit: item.batch.unit || 'كجم'
-          });
-        }
-      });
-
-      if (hasInvalidQty || materialsPayload.length === 0) {
-        this.notify('يرجى التأكد من أن جميع الكميات المستهلكة المحددة موجبة ولا تتجاوز الكميات المنقولة أو الرصيد المتاح', 'error');
-        return;
-      }
-
-      const fileInput = document.getElementById('prd-proc-weighbridge-file');
-      if (!fileInput || !fileInput.files || fileInput.files.length === 0) {
-        this.notify('يرجى إرفاق تذكرة ميزان البسكول للمواد الخام الواردة للعملية (PDF, JPG, PNG)', 'error');
-        return;
-      }
-
-      const file = fileInput.files[0];
-      const validExts = ['.pdf', '.jpg', '.jpeg', '.png'];
-      const ext = file.name.substring(file.name.lastIndexOf('.')).toLowerCase();
-      if (!validExts.includes(ext)) {
-        this.notify('نوع ملف ميزان البسكول غير مدعوم. الصيغ المسموحة: PDF, JPG, PNG', 'error');
-        return;
-      }
-      if (file.size > 25 * 1024 * 1024) {
-        this.notify('حجم ملف ميزان البسكول يتجاوز الحد الأقصى المسموح (25 ميجابايت)', 'error');
-        return;
-      }
-
-      const procDate = document.getElementById('prd-proc-date')?.value || new Date().toISOString();
-      const notes = document.getElementById('prd-proc-notes')?.value || '';
-
-      const formData = new FormData();
-      formData.append('ProductionDate', procDate);
-      formData.append('Notes', notes);
-      if (selectedOrderId) {
-        formData.append('ProductionOrderId', selectedOrderId);
-      }
-      formData.append('MaterialsJson', JSON.stringify(materialsPayload));
-      formData.append('incomingWeighbridge', file);
-      formData.append('weighbridgeFile', file);
-
-      const submitBtn = document.getElementById('prd-proc-btn-submit');
-      if (submitBtn) {
-        submitBtn.disabled = true;
-        submitBtn.textContent = 'جاري حفظ وتأكيد العملية وخصم المخزون...';
-      }
 
       try {
-        const res = await window.ChatApi.submitProductionProcess(formData);
+        const orderSelect = document.getElementById('prd-proc-order-select');
+        const selectedOrderId = orderSelect ? orderSelect.value : '';
+        if (!selectedOrderId) {
+          this.notify('يرجى اختيار رقم أمر الإنتاج من القائمة أولاً.', 'error');
+          return;
+        }
+
+        const existingProc = this.currentProcessForOrder;
+        const fileInput = document.getElementById('prd-proc-weighbridge-file');
+        const file = (fileInput && fileInput.files && fileInput.files.length > 0) ? fileInput.files[0] : null;
+
+        if (!existingProc && !file) {
+          this.notify('يرجى إرفاق ملف يومية الإنتاج (PDF أو JPG / JPEG).', 'error');
+          return;
+        }
+
+        if (file) {
+          const validExts = ['.pdf', '.jpg', '.jpeg'];
+          const dotIdx = file.name.lastIndexOf('.');
+          const ext = dotIdx >= 0 ? file.name.substring(dotIdx).toLowerCase() : '';
+          if (!validExts.includes(ext)) {
+            this.notify('نوع ملف يومية الإنتاج غير مدعوم. الصيغ المسموحة فقط: PDF, JPG, JPEG.', 'error');
+            return;
+          }
+          if (file.size > 25 * 1024 * 1024) {
+            this.notify('حجم ملف يومية الإنتاج يتجاوز الحد الأقصى المسموح (25 ميجابايت).', 'error');
+            return;
+          }
+        }
+
+        const notes = document.getElementById('prd-proc-notes')?.value || '';
+        const formData = new FormData();
+        formData.append('ProductionOrderId', selectedOrderId);
+        formData.append('Notes', notes);
+        if (file) {
+          formData.append('incomingWeighbridge', file);
+        }
+
+        const submitBtn = document.getElementById('prd-proc-btn-submit');
+        if (submitBtn) {
+          submitBtn.disabled = true;
+          submitBtn.textContent = existingProc ? 'جاري حفظ التحديثات...' : 'جاري حفظ عملية الإنتاج...';
+        }
+
+        const res = existingProc
+          ? await window.ChatApi.updateProductionProcess(existingProc.id, formData)
+          : await window.ChatApi.submitProductionProcess(formData);
+
         if (res && res.success && res.data) {
           const p = res.data;
-          this.notify(`تم إنشاء عملية الإنتاج بنجاح برقم: ${p.processNumber}. تم خصم ${p.totalInputQuantity} كجم من المستودع وحفظ تذكرة البسكول.`, 'success');
-          this.resetProcessForm();
-          this.loadAvailableBatches();
+          this.notify(
+            existingProc
+              ? `تم تحديث بيانات عملية الإنتاج (${p.processNumber}) بنجاح.`
+              : `تم حفظ عملية الإنتاج برقم ${p.processNumber} وربطها بأمر الإنتاج بنجاح.`,
+            'success'
+          );
+          await this.loadReadyOrdersForProcess(selectedOrderId);
           this.loadNextNumbers();
-
-          // Switch to Finished Product tab and pre-select new process
-          this.showSection('finished');
-          setTimeout(() => {
-            this.loadProcessesForFinished(p.id);
-          }, 300);
         } else {
-          this.notify(res?.message || 'فشل حفظ وتأكيد عملية الإنتاج', 'error');
+          this.notify(res?.message || 'فشل حفظ بيانات عملية الإنتاج', 'error');
         }
       } catch (err) {
         console.error('Error submitting production process:', err);
-        this.notify('حدث خطأ أثناء حفظ وتأكيد عملية الإنتاج', 'error');
+        this.notify('حدث خطأ أثناء حفظ عملية الإنتاج', 'error');
       } finally {
         this.isSubmittingProcess = false;
+        const submitBtn = document.getElementById('prd-proc-btn-submit');
         if (submitBtn) {
           submitBtn.disabled = false;
-          submitBtn.textContent = 'حفظ وتأكيد عملية الإنتاج';
+          submitBtn.textContent = this.currentProcessForOrder ? 'تحديث الملاحظات ويومية الإنتاج' : 'حفظ عملية الإنتاج';
         }
       }
     }
@@ -1922,10 +1819,6 @@
 
     static async loadProcessesForFinished(selectedId = null) {
       return this.loadEligibleProcesses(selectedId);
-    }
-
-    static renderSelectedBatches() {
-      this.updateProcessSummary();
     }
 
     static async loadEligibleProcesses(selectedId = null) {

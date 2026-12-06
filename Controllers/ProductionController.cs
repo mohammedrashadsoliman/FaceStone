@@ -2158,7 +2158,7 @@ public class ProductionController : ControllerBase
     #region Production Process, Finished Product & Traceability Endpoints
 
     private async Task<(bool Success, string? ErrorMessage, string? StoredPath, string? OriginalFileName, string? ContentType, long FileSize)> ValidateAndSaveAttachmentAsync(
-        IFormFile? file, string sectionNameAr)
+        IFormFile? file, string sectionNameAr, bool allowPng = true)
     {
         if (file == null || file.Length == 0)
         {
@@ -2172,13 +2172,16 @@ public class ProductionController : ControllerBase
         }
 
         var fileExt = Path.GetExtension(file.FileName).ToLowerInvariant();
-        if (fileExt != ".pdf" && fileExt != ".jpg" && fileExt != ".jpeg" && fileExt != ".png")
+        var allowedExtsText = allowPng ? "PDF, JPG, JPEG, PNG" : "PDF, JPG, JPEG";
+        if (fileExt != ".pdf" && fileExt != ".jpg" && fileExt != ".jpeg" && (!allowPng || fileExt != ".png"))
         {
-            return (false, $"نوع ملف مرفق {sectionNameAr} غير مدعوم. الملفات المسموحة فقط: PDF, JPG, JPEG, PNG.", null, null, null, 0);
+            return (false, $"نوع ملف مرفق {sectionNameAr} غير مدعوم. الملفات المسموحة فقط: {allowedExtsText}.", null, null, null, 0);
         }
 
         var mime = (file.ContentType ?? string.Empty).ToLowerInvariant();
-        var validMimes = new[] { "application/pdf", "image/jpeg", "image/pjpeg", "image/jpg", "image/png" };
+        var validMimes = allowPng
+            ? new[] { "application/pdf", "image/jpeg", "image/pjpeg", "image/jpg", "image/png" }
+            : new[] { "application/pdf", "image/jpeg", "image/pjpeg", "image/jpg" };
         if (!validMimes.Contains(mime))
         {
             return (false, $"نوع ملف مرفق {sectionNameAr} غير مدعوم.", null, null, null, 0);
@@ -2295,7 +2298,7 @@ public class ProductionController : ControllerBase
     }
 
     /// <summary>
-    /// Returns transferred production orders ready to be processed in the Production Department.
+    /// Returns Laboratory Production Orders from the database for Production Process selection and reopening.
     /// </summary>
     [HttpGet("ready-orders")]
     [ProducesResponseType(typeof(ApiResponse<List<LaboratoryProductionOrderDetailDto>>), StatusCodes.Status200OK)]
@@ -2305,10 +2308,26 @@ public class ProductionController : ControllerBase
             .AsNoTracking()
             .Include(o => o.Items)
             .Include(o => o.Transfers)
-            .Where(o => (o.Status == "TRANSFERRED_TO_PRODUCTION" || o.Status == "PARTIALLY_TRANSFERRED")
-                        && o.LinkedProductionProcessId == null)
+            .Where(o => o.Status != "CANCELLED")
             .OrderByDescending(o => o.CreatedAt)
             .ToListAsync();
+
+        var orderIds = orders.Select(o => o.Id).ToList();
+        var linkedProcesses = await _db.ProductionProcesses
+            .AsNoTracking()
+            .Include(p => p.Attachments)
+            .Include(p => p.Materials)
+            .Include(p => p.FinishedProducts)
+            .Include(p => p.ProductionOrder)
+            .Where(p => p.ProductionOrderId.HasValue && orderIds.Contains(p.ProductionOrderId.Value))
+            .OrderByDescending(p => p.CreatedAt)
+            .ToListAsync();
+
+        var procById = linkedProcesses.ToDictionary(p => p.Id);
+        var procByOrderId = linkedProcesses
+            .Where(p => p.ProductionOrderId.HasValue)
+            .GroupBy(p => p.ProductionOrderId!.Value)
+            .ToDictionary(g => g.Key, g => g.First());
 
         var batchIds = orders.SelectMany(o => o.Items)
             .Select(i => i.WarehouseBatchId ?? 0)
@@ -2321,43 +2340,59 @@ public class ProductionController : ControllerBase
             .Where(b => batchIds.Contains(b.Id))
             .ToDictionaryAsync(b => b.Id, b => b.CurrentQuantity);
 
-        var result = orders.Select(order => new LaboratoryProductionOrderDetailDto
+        var result = orders.Select(order =>
         {
-            Id = order.Id,
-            OrderNumber = order.OrderNumber,
-            ProductName = order.ProductName,
-            ProductDescription = order.ProductDescription,
-            RequestedQuantity = order.RequestedQuantity,
-            Unit = order.Unit,
-            StorageLocationId = order.StorageLocationId,
-            StorageLocationName = order.StorageLocationName,
-            TotalPlannedRawMaterialQuantity = order.TotalPlannedRawMaterialQuantity,
-            TotalTransferredQuantity = order.TotalTransferredQuantity,
-            Status = order.Status,
-            StatusArabic = order.Status == "TRANSFERRED_TO_PRODUCTION" ? "تم النقل للإنتاج" : "تم النقل جزئياً",
-            LaboratoryManagerName = order.LaboratoryManagerName ?? order.CreatedBy,
-            FormulaVersion = order.FormulaVersion,
-            ProductionInstructions = order.ProductionInstructions,
-            Notes = order.Notes,
-            CreatedAt = order.CreatedAt,
-            ItemsCount = order.Items.Count,
-            Items = order.Items.Select(i => new LaboratoryProductionOrderItemDto
+            ProductionProcess? proc = null;
+            if (order.LinkedProductionProcessId.HasValue && procById.TryGetValue(order.LinkedProductionProcessId.Value, out var byIdProc))
             {
-                Id = i.Id,
-                WarehouseBatchId = i.WarehouseBatchId ?? 0,
-                BatchNumber = i.BatchNumber ?? string.Empty,
-                ProductionReferenceNumber = i.ProductionReferenceNumber ?? 0,
-                SampleCode = i.SampleCode ?? string.Empty,
-                RawMaterialId = i.RawMaterialId,
-                MaterialName = i.MaterialName,
-                MaterialType = i.MaterialType ?? string.Empty,
-                StorageLocationName = i.StorageLocationName ?? order.StorageLocationName,
-                AvailableQuantityBefore = i.AvailableQuantityBefore,
-                CurrentWarehouseBatchQuantity = i.WarehouseBatchId.HasValue && currentBatches.ContainsKey(i.WarehouseBatchId.Value) ? currentBatches[i.WarehouseBatchId.Value] : 0,
-                RequestedQuantity = i.RequestedQuantity,
-                IssuedQuantity = i.IssuedQuantity,
-                Unit = i.Unit
-            }).ToList()
+                proc = byIdProc;
+            }
+            else if (procByOrderId.TryGetValue(order.Id, out var byOrdProc))
+            {
+                proc = byOrdProc;
+            }
+
+            return new LaboratoryProductionOrderDetailDto
+            {
+                Id = order.Id,
+                OrderNumber = order.OrderNumber,
+                ProductName = order.ProductName,
+                ProductDescription = order.ProductDescription,
+                RequestedQuantity = order.RequestedQuantity,
+                Unit = order.Unit,
+                StorageLocationId = order.StorageLocationId,
+                StorageLocationName = order.StorageLocationName,
+                TotalPlannedRawMaterialQuantity = order.TotalPlannedRawMaterialQuantity,
+                TotalTransferredQuantity = order.TotalTransferredQuantity,
+                Status = order.Status,
+                StatusArabic = GetOrderStatusArabic(order.Status),
+                LaboratoryManagerName = order.LaboratoryManagerName ?? order.CreatedBy,
+                FormulaVersion = order.FormulaVersion,
+                LinkedProductionProcessId = proc?.Id ?? order.LinkedProductionProcessId,
+                LinkedProductionProcessNumber = proc?.ProcessNumber ?? order.LinkedProductionProcessNumber,
+                ProductionInstructions = order.ProductionInstructions,
+                Notes = order.Notes,
+                CreatedAt = order.CreatedAt,
+                ItemsCount = order.Items.Count,
+                LinkedProcess = proc != null ? MapProcessToDto(proc) : null,
+                Items = order.Items.Select(i => new LaboratoryProductionOrderItemDto
+                {
+                    Id = i.Id,
+                    WarehouseBatchId = i.WarehouseBatchId ?? 0,
+                    BatchNumber = i.BatchNumber ?? string.Empty,
+                    ProductionReferenceNumber = i.ProductionReferenceNumber ?? 0,
+                    SampleCode = i.SampleCode ?? string.Empty,
+                    RawMaterialId = i.RawMaterialId,
+                    MaterialName = i.MaterialName,
+                    MaterialType = i.MaterialType ?? string.Empty,
+                    StorageLocationName = i.StorageLocationName ?? order.StorageLocationName,
+                    AvailableQuantityBefore = i.AvailableQuantityBefore,
+                    CurrentWarehouseBatchQuantity = i.WarehouseBatchId.HasValue && currentBatches.ContainsKey(i.WarehouseBatchId.Value) ? currentBatches[i.WarehouseBatchId.Value] : 0,
+                    RequestedQuantity = i.RequestedQuantity,
+                    IssuedQuantity = i.IssuedQuantity,
+                    Unit = i.Unit
+                }).ToList()
+            };
         }).ToList();
 
         return Ok(ApiResponse<List<LaboratoryProductionOrderDetailDto>>.Ok(result));
@@ -2442,10 +2477,13 @@ public class ProductionController : ControllerBase
 
     private static string GetOrderStatusArabic(string status) => status switch
     {
+        "DRAFT" => "مسودة",
         "PENDING_TRANSFER" => "في انتظار نقل المستودع",
         "PARTIALLY_TRANSFERRED" => "تم النقل جزئياً من المستودع",
         "TRANSFERRED_TO_PRODUCTION" => "تم النقل للإنتاج",
         "IN_PRODUCTION" => "قيد التصنيع بالإنتاج",
+        "PENDING_FINAL_LABORATORY_INSPECTION" => "قيد فحص المختبر النهائي",
+        "APPROVED_FOR_STORAGE" => "معتمد للإيداع بالمستودع",
         "COMPLETED" => "مكتمل التصنيع",
         "CANCELLED" => "ملغي",
         _ => status
@@ -2506,12 +2544,13 @@ public class ProductionController : ControllerBase
             }
         }
 
-        if (materials.Count == 0)
+        var isOrderOnlyMode = materials.Count == 0 && dto.ProductionOrderId.HasValue && dto.ProductionOrderId.Value > 0;
+        if (materials.Count == 0 && !isOrderOnlyMode)
         {
-            return BadRequest(ApiResponse.Fail("يجب اختيار تشغيلة أو مادة أولية واحدة على الأقل لعملية الإنتاج."));
+            return BadRequest(ApiResponse.Fail("يجب اختيار رقم أمر الإنتاج أو تحديد مادة أولية واحدة على الأقل لعملية الإنتاج."));
         }
 
-        // Validate individual items
+        // Validate individual items when explicitly supplied
         foreach (var m in materials)
         {
             if (m.WarehouseBatchId <= 0)
@@ -2524,18 +2563,32 @@ public class ProductionController : ControllerBase
             }
         }
 
-        // Validate incoming weighbridge attachment if provided
+        // Resolve uploaded يومية الإنتاج attachment (supports incomingWeighbridge, weighbridgeFile, or dailyAttachment field names)
+        var effectiveAttachment = incomingWeighbridge;
+        if ((effectiveAttachment == null || effectiveAttachment.Length == 0) && Request?.HasFormContentType == true)
+        {
+            effectiveAttachment = Request.Form.Files.GetFile("weighbridgeFile")
+                ?? Request.Form.Files.GetFile("dailyAttachment")
+                ?? Request.Form.Files.FirstOrDefault();
+        }
+
+        if (isOrderOnlyMode && (effectiveAttachment == null || effectiveAttachment.Length == 0) && Request?.HasFormContentType == true)
+        {
+            return BadRequest(ApiResponse.Fail("يرجى إرفاق ملف يومية الإنتاج (PDF أو JPG/JPEG)."));
+        }
+
+        // Validate attachment (PDF, JPG, JPEG)
         string? storedWeighbridgePath = null;
         string? storedWeighbridgeFileName = null;
         string? storedWeighbridgeFileType = null;
         long storedWeighbridgeFileSize = 0;
 
-        if (incomingWeighbridge != null && incomingWeighbridge.Length > 0)
+        if (effectiveAttachment != null && effectiveAttachment.Length > 0)
         {
-            var attResult = await ValidateAndSaveAttachmentAsync(incomingWeighbridge, "ميزان البسكول للمواد الأولية");
+            var attResult = await ValidateAndSaveAttachmentAsync(effectiveAttachment, "يومية الإنتاج", allowPng: !isOrderOnlyMode);
             if (!attResult.Success)
             {
-                return BadRequest(ApiResponse.Fail(attResult.ErrorMessage ?? "فشل التحقق من ملف ميزان البسكول."));
+                return BadRequest(ApiResponse.Fail(attResult.ErrorMessage ?? "فشل التحقق من ملف يومية الإنتاج."));
             }
             storedWeighbridgePath = attResult.StoredPath;
             storedWeighbridgeFileName = attResult.OriginalFileName;
@@ -2565,26 +2618,13 @@ public class ProductionController : ControllerBase
             }
             seq.NextValue++;
 
-            // Batch Verification and Locking
-            var batchIds = materials.Select(m => m.WarehouseBatchId).Distinct().ToList();
-            var dbBatches = await _db.WarehouseBatches
-                .Include(b => b.StorageLocation)
-                .Include(b => b.RawMaterial)
-                .Where(b => batchIds.Contains(b.Id))
-                .ToListAsync();
-
-            if (dbBatches.Count != batchIds.Count)
-            {
-                await transaction.RollbackAsync();
-                return BadRequest(ApiResponse.Fail("إحدى التشغيلات المحددة غير موجودة في قاعدة البيانات."));
-            }
-
             // Check if process is spawned from an approved Laboratory Production Order
             ProductionOrder? linkedOrder = null;
             if (dto.ProductionOrderId.HasValue && dto.ProductionOrderId.Value > 0)
             {
                 linkedOrder = await _db.ProductionOrders
                     .Include(o => o.Items)
+                    .Include(o => o.StorageLocation)
                     .FirstOrDefaultAsync(o => o.Id == dto.ProductionOrderId.Value);
 
                 if (linkedOrder == null)
@@ -2593,11 +2633,55 @@ public class ProductionController : ControllerBase
                     return BadRequest(ApiResponse.Fail("أمر الإنتاج المرتبط غير موجود."));
                 }
 
-                if (linkedOrder.Status != "TRANSFERRED_TO_PRODUCTION" && linkedOrder.Status != "PARTIALLY_TRANSFERRED")
+                if (linkedOrder.Status == "CANCELLED")
                 {
                     await transaction.RollbackAsync();
-                    return BadRequest(ApiResponse.Fail($"أمر الإنتاج المرتبط ({linkedOrder.OrderNumber}) ليس في حالة جاهزة للتصنيع (حالته الحالية: {linkedOrder.Status})."));
+                    return BadRequest(ApiResponse.Fail($"لا يمكن ربط عملية إنتاج بأمر ملغي ({linkedOrder.OrderNumber})."));
                 }
+
+                var alreadyHasProcess = linkedOrder.LinkedProductionProcessId.HasValue ||
+                    await _db.ProductionProcesses.AnyAsync(p => p.ProductionOrderId == linkedOrder.Id);
+                if (alreadyHasProcess)
+                {
+                    await transaction.RollbackAsync();
+                    return BadRequest(ApiResponse.Fail($"أمر الإنتاج ({linkedOrder.OrderNumber}) مرتبط مسبقاً بعملية إنتاج. يرجى فتح السجل الحالي للتعديل أو إضافة مرفق."));
+                }
+            }
+
+            if (isOrderOnlyMode && linkedOrder != null)
+            {
+                // Auto-derive batch items from the Production Order formula items when batch IDs exist
+                foreach (var orderItem in linkedOrder.Items)
+                {
+                    if (orderItem.WarehouseBatchId.HasValue && orderItem.WarehouseBatchId.Value > 0)
+                    {
+                        var qty = orderItem.IssuedQuantity > 0 ? orderItem.IssuedQuantity : orderItem.RequestedQuantity;
+                        if (qty > 0)
+                        {
+                            materials.Add(new CreateProductionProcessMaterialItemDto
+                            {
+                                WarehouseBatchId = orderItem.WarehouseBatchId.Value,
+                                ConsumedQuantity = qty
+                            });
+                        }
+                    }
+                }
+            }
+
+            // Batch Verification and Locking
+            var batchIds = materials.Select(m => m.WarehouseBatchId).Distinct().ToList();
+            var dbBatches = batchIds.Count > 0
+                ? await _db.WarehouseBatches
+                    .Include(b => b.StorageLocation)
+                    .Include(b => b.RawMaterial)
+                    .Where(b => batchIds.Contains(b.Id))
+                    .ToListAsync()
+                : new List<WarehouseBatch>();
+
+            if (!isOrderOnlyMode && dbBatches.Count != batchIds.Count)
+            {
+                await transaction.RollbackAsync();
+                return BadRequest(ApiResponse.Fail("إحدى التشغيلات المحددة غير موجودة في قاعدة البيانات."));
             }
 
             if (linkedOrder == null)
@@ -2618,9 +2702,9 @@ public class ProductionController : ControllerBase
                     }
                 }
             }
-            else
+            else if (!isOrderOnlyMode)
             {
-                // Order Production: Raw materials were already physically transferred from Warehouse
+                // Legacy Order Production with explicit materials supplied
                 foreach (var m in materials)
                 {
                     var b = dbBatches.First(x => x.Id == m.WarehouseBatchId);
@@ -2638,8 +2722,24 @@ public class ProductionController : ControllerBase
                 }
             }
 
-            var firstBatch = dbBatches.First();
-            var totalInputQuantity = materials.Sum(m => m.ConsumedQuantity);
+            var firstBatch = dbBatches.FirstOrDefault();
+            decimal totalInputQuantity;
+            if (isOrderOnlyMode && linkedOrder != null)
+            {
+                var orderItemsSum = linkedOrder.Items.Sum(i => i.IssuedQuantity > 0 ? i.IssuedQuantity : i.RequestedQuantity);
+                totalInputQuantity = orderItemsSum > 0
+                    ? orderItemsSum
+                    : (linkedOrder.TotalTransferredQuantity > 0
+                        ? linkedOrder.TotalTransferredQuantity
+                        : (linkedOrder.TotalPlannedRawMaterialQuantity > 0 ? linkedOrder.TotalPlannedRawMaterialQuantity : linkedOrder.RequestedQuantity));
+            }
+            else
+            {
+                totalInputQuantity = materials.Sum(m => m.ConsumedQuantity);
+            }
+
+            var storageLocId = dto.StorageLocationId ?? firstBatch?.StorageLocationId ?? linkedOrder?.StorageLocationId;
+            var storageLocName = firstBatch?.StorageLocation?.Name ?? linkedOrder?.StorageLocationName ?? "المستودع الرئيسي";
 
             // Create Production Process root
             var process = new ProductionProcess
@@ -2648,17 +2748,17 @@ public class ProductionController : ControllerBase
                 ProductionOrderId = linkedOrder?.Id,
                 ProductionOrderNumber = linkedOrder?.OrderNumber,
                 ProductionDate = dto.ProductionDate ?? DateTime.UtcNow,
-                StorageLocationId = dto.StorageLocationId ?? firstBatch.StorageLocationId,
-                StorageLocationName = firstBatch.StorageLocation != null ? firstBatch.StorageLocation.Name : "المستودع الرئيسي",
+                StorageLocationId = storageLocId,
+                StorageLocationName = storageLocName,
                 TotalInputQuantity = totalInputQuantity,
                 TotalOutputQuantity = 0,
                 TotalWasteQuantity = 0,
                 WastePercentage = 0,
-                Unit = "كجم",
+                Unit = MeasurementUnit.KilogramAr,
                 Status = "IN_PROGRESS",
                 ResponsibleEmployee = userName,
                 ResponsibleUserId = userId,
-                Notes = dto.Notes,
+                Notes = string.IsNullOrWhiteSpace(dto.Notes) ? null : dto.Notes.Trim(),
                 IncomingWeighbridgePath = storedWeighbridgePath,
                 IncomingWeighbridgeFileName = storedWeighbridgeFileName,
                 IncomingWeighbridgeFileType = storedWeighbridgeFileType,
@@ -2670,10 +2770,11 @@ public class ProductionController : ControllerBase
             _db.ProductionProcesses.Add(process);
             await _db.SaveChangesAsync(); // Generates process.Id
 
-            // Process Materials and Deduct from Warehouse Stock (ONLY if not from Order!)
+            // Process Materials and Deduct from Warehouse Stock (ONLY if direct process without Order!)
             foreach (var m in materials)
             {
-                var batch = dbBatches.First(x => x.Id == m.WarehouseBatchId);
+                var batch = dbBatches.FirstOrDefault(x => x.Id == m.WarehouseBatchId);
+                if (batch == null) continue;
                 var availBefore = batch.CurrentQuantity;
                 decimal remAfter = availBefore;
 
@@ -2711,7 +2812,7 @@ public class ProductionController : ControllerBase
                 }
                 else
                 {
-                    // CRITICAL: Order raw materials were ALREADY deducted by Warehouse Transfer!
+                    // CRITICAL: Order raw materials are managed via Warehouse Transfer!
                     // Do NOT deduct again from WarehouseBatches or insert negative ledger entries.
                     remAfter = availBefore;
                 }
@@ -2732,7 +2833,7 @@ public class ProductionController : ControllerBase
                     AvailableQuantityBefore = availBefore,
                     ConsumedQuantity = m.ConsumedQuantity,
                     RemainingQuantityAfter = remAfter,
-                    Unit = "كجم",
+                    Unit = MeasurementUnit.KilogramAr,
                     CreatedAt = DateTime.UtcNow
                 };
                 _db.ProductionProcessMaterials.Add(procMat);
@@ -2742,11 +2843,14 @@ public class ProductionController : ControllerBase
             {
                 linkedOrder.LinkedProductionProcessId = process.Id;
                 linkedOrder.LinkedProductionProcessNumber = process.ProcessNumber;
-                linkedOrder.Status = "IN_PRODUCTION";
-                linkedOrder.CurrentStage = "قيد التصنيع في قسم الإنتاج";
+                if (linkedOrder.Status == "TRANSFERRED_TO_PRODUCTION" || linkedOrder.Status == "PARTIALLY_TRANSFERRED")
+                {
+                    linkedOrder.Status = "IN_PRODUCTION";
+                    linkedOrder.CurrentStage = "قيد التصنيع في قسم الإنتاج";
+                }
             }
 
-            // Record Attachment in ProductionAttachments if incoming weighbridge was uploaded
+            // Record Attachment in ProductionAttachments if يومية الإنتاج was uploaded
             if (!string.IsNullOrWhiteSpace(storedWeighbridgePath))
             {
                 var att = new ProductionAttachment
@@ -2755,8 +2859,8 @@ public class ProductionController : ControllerBase
                     FinishedProductId = null,
                     AttachmentType = "IncomingWeighbridge",
                     FilePath = storedWeighbridgePath,
-                    FileName = storedWeighbridgeFileName ?? "weighbridge.pdf",
-                    StoredFileName = Path.GetFileName(storedWeighbridgePath) ?? storedWeighbridgeFileName ?? "weighbridge.pdf",
+                    FileName = storedWeighbridgeFileName ?? "production_daily.pdf",
+                    StoredFileName = Path.GetFileName(storedWeighbridgePath) ?? storedWeighbridgeFileName ?? "production_daily.pdf",
                     FileType = storedWeighbridgeFileType ?? "application/pdf",
                     ContentType = storedWeighbridgeFileType ?? "application/pdf",
                     FileSize = storedWeighbridgeFileSize,
@@ -2774,11 +2878,13 @@ public class ProductionController : ControllerBase
                 .Include(p => p.Materials)
                 .Include(p => p.FinishedProducts)
                 .Include(p => p.StorageLocation)
+                .Include(p => p.Attachments)
+                .Include(p => p.ProductionOrder)
                 .FirstAsync(p => p.Id == process.Id);
 
             return Ok(ApiResponse<ProductionProcessDetailDto>.Ok(
                 MapProcessToDto(loadedProcess),
-                $"تم إنشاء عملية الإنتاج بنجاح برقم {processNumber} وخصم المواد من المستودع."));
+                $"تم حفظ عملية الإنتاج رقم {processNumber} وربطها بأمر الإنتاج بنجاح."));
         }
         catch (Exception ex)
         {
@@ -2810,6 +2916,8 @@ public class ProductionController : ControllerBase
             .Include(p => p.Materials)
             .Include(p => p.FinishedProducts)
             .Include(p => p.StorageLocation)
+            .Include(p => p.Attachments)
+            .Include(p => p.ProductionOrder)
             .AsQueryable();
 
         if (!string.IsNullOrWhiteSpace(status))
@@ -2924,6 +3032,8 @@ public class ProductionController : ControllerBase
             .Include(p => p.Materials)
             .Include(p => p.FinishedProducts)
             .Include(p => p.StorageLocation)
+            .Include(p => p.Attachments)
+            .Include(p => p.ProductionOrder)
             .FirstOrDefaultAsync(p => p.Id == id);
 
         if (process == null)
@@ -2932,6 +3042,126 @@ public class ProductionController : ControllerBase
         }
 
         return Ok(ApiResponse<ProductionProcessDetailDto>.Ok(MapProcessToDto(process)));
+    }
+
+    /// <summary>
+    /// Update Notes and/or replace/add يومية الإنتاج attachment for an existing Production Process.
+    /// </summary>
+    [HttpPut("processes/{id:int}")]
+    [Consumes("multipart/form-data")]
+    [ProducesResponseType(typeof(ApiResponse<ProductionProcessDetailDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> UpdateProductionProcess(
+        int id,
+        [FromForm] UpdateProductionProcessRequestDto dto,
+        IFormFile? incomingWeighbridge = null)
+    {
+        var (isAuth, role, userName, userId) = GetAuthenticatedUser();
+        if (!isAuth)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, ApiResponse.Fail("غير مصرح لك بتعديل عملية الإنتاج."));
+        }
+
+        var process = await _db.ProductionProcesses
+            .Include(p => p.Materials)
+            .Include(p => p.FinishedProducts)
+            .Include(p => p.StorageLocation)
+            .Include(p => p.Attachments)
+            .Include(p => p.ProductionOrder)
+            .FirstOrDefaultAsync(p => p.Id == id);
+
+        if (process == null)
+        {
+            return NotFound(ApiResponse.Fail("عملية الإنتاج غير موجودة."));
+        }
+
+        var effectiveAttachment = incomingWeighbridge;
+        if ((effectiveAttachment == null || effectiveAttachment.Length == 0) && Request?.HasFormContentType == true)
+        {
+            effectiveAttachment = Request.Form.Files.GetFile("weighbridgeFile")
+                ?? Request.Form.Files.GetFile("dailyAttachment")
+                ?? Request.Form.Files.FirstOrDefault();
+        }
+
+        if (effectiveAttachment != null && effectiveAttachment.Length > 0)
+        {
+            var attResult = await ValidateAndSaveAttachmentAsync(effectiveAttachment, "يومية الإنتاج", allowPng: false);
+            if (!attResult.Success)
+            {
+                return BadRequest(ApiResponse.Fail(attResult.ErrorMessage ?? "فشل التحقق من ملف يومية الإنتاج."));
+            }
+
+            process.IncomingWeighbridgePath = attResult.StoredPath;
+            process.IncomingWeighbridgeFileName = attResult.OriginalFileName;
+            process.IncomingWeighbridgeFileType = attResult.ContentType;
+            process.IncomingWeighbridgeFileSize = attResult.FileSize;
+
+            var newAtt = new ProductionAttachment
+            {
+                ProductionProcessId = process.Id,
+                FinishedProductId = null,
+                AttachmentType = "IncomingWeighbridge",
+                FilePath = attResult.StoredPath!,
+                FileName = attResult.OriginalFileName ?? "production_daily.pdf",
+                StoredFileName = Path.GetFileName(attResult.StoredPath!) ?? attResult.OriginalFileName ?? "production_daily.pdf",
+                FileType = attResult.ContentType ?? "application/pdf",
+                ContentType = attResult.ContentType ?? "application/pdf",
+                FileSize = attResult.FileSize,
+                UploadedBy = userName,
+                UploadedAt = DateTime.UtcNow
+            };
+            _db.ProductionAttachments.Add(newAtt);
+        }
+
+        if (dto.Notes != null)
+        {
+            process.Notes = string.IsNullOrWhiteSpace(dto.Notes) ? null : dto.Notes.Trim();
+        }
+
+        await _db.SaveChangesAsync();
+
+        var reloaded = await _db.ProductionProcesses
+            .AsNoTracking()
+            .Include(p => p.Materials)
+            .Include(p => p.FinishedProducts)
+            .Include(p => p.StorageLocation)
+            .Include(p => p.Attachments)
+            .Include(p => p.ProductionOrder)
+            .FirstAsync(p => p.Id == process.Id);
+
+        return Ok(ApiResponse<ProductionProcessDetailDto>.Ok(
+            MapProcessToDto(reloaded),
+            $"تم تحديث بيانات عملية الإنتاج {process.ProcessNumber} بنجاح."));
+    }
+
+    /// <summary>
+    /// Securely download a Production Process attachment by attachment ID.
+    /// </summary>
+    [HttpGet("processes/attachments/{attachmentId:int}/download")]
+    public async Task<IActionResult> DownloadProcessAttachment(int attachmentId)
+    {
+        var att = await _db.ProductionAttachments.AsNoTracking().FirstOrDefaultAsync(a => a.Id == attachmentId);
+        if (att == null || string.IsNullOrWhiteSpace(att.FilePath))
+        {
+            return NotFound(ApiResponse.Fail("المرفق غير موجود."));
+        }
+
+        var webRoot = _env.WebRootPath ?? Path.Combine(Directory.GetCurrentDirectory(), "wwwroot");
+        var relPath = att.FilePath.TrimStart('/', '\\').Replace('/', Path.DirectorySeparatorChar);
+        var fullPath = Path.GetFullPath(Path.Combine(webRoot, relPath));
+        var expectedBase = Path.GetFullPath(Path.Combine(webRoot, "uploads", "production"));
+        if (!fullPath.StartsWith(expectedBase, StringComparison.OrdinalIgnoreCase) || !System.IO.File.Exists(fullPath))
+        {
+            return NotFound(ApiResponse.Fail("ملف المرفق غير موجود على الخادم."));
+        }
+
+        var contentType = !string.IsNullOrWhiteSpace(att.FileType)
+            ? att.FileType
+            : (fullPath.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) ? "application/pdf" : "image/jpeg");
+        var downloadName = !string.IsNullOrWhiteSpace(att.FileName) ? att.FileName : Path.GetFileName(fullPath);
+        var bytes = await System.IO.File.ReadAllBytesAsync(fullPath);
+        return File(bytes, contentType, downloadName);
     }
 
     /// <summary>
@@ -2953,6 +3183,8 @@ public class ProductionController : ControllerBase
             .Include(p => p.Materials)
             .Include(p => p.FinishedProducts)
             .Include(p => p.StorageLocation)
+            .Include(p => p.Attachments)
+            .Include(p => p.ProductionOrder)
             .FirstOrDefaultAsync(p => p.ProcessNumber.ToLower() == trimmed.ToLower());
 
         if (process == null)
@@ -3450,6 +3682,8 @@ public class ProductionController : ControllerBase
             .Include(p => p.Materials)
             .Include(p => p.FinishedProducts)
             .Include(p => p.StorageLocation)
+            .Include(p => p.Attachments)
+            .Include(p => p.ProductionOrder)
             .AsQueryable();
 
         if (!string.IsNullOrWhiteSpace(processNumber))
@@ -3519,6 +3753,39 @@ public class ProductionController : ControllerBase
 
     public static ProductionProcessDetailDto MapProcessToDto(ProductionProcess p)
     {
+        var attachments = (p.Attachments ?? new List<ProductionAttachment>())
+            .OrderByDescending(a => a.UploadedAt)
+            .Select(a => new ProductionAttachmentDto
+            {
+                Id = a.Id,
+                ProductionProcessId = a.ProductionProcessId,
+                ProductionOrderId = p.ProductionOrderId,
+                AttachmentType = a.AttachmentType,
+                FilePath = a.FilePath,
+                OriginalFileName = a.FileName,
+                FileType = a.FileType,
+                FileSize = a.FileSize,
+                UploadedBy = a.UploadedBy,
+                UploadedAt = a.UploadedAt
+            }).ToList();
+
+        if (attachments.Count == 0 && !string.IsNullOrWhiteSpace(p.IncomingWeighbridgePath))
+        {
+            attachments.Add(new ProductionAttachmentDto
+            {
+                Id = 0,
+                ProductionProcessId = p.Id,
+                ProductionOrderId = p.ProductionOrderId,
+                AttachmentType = "IncomingWeighbridge",
+                FilePath = p.IncomingWeighbridgePath,
+                OriginalFileName = p.IncomingWeighbridgeFileName ?? Path.GetFileName(p.IncomingWeighbridgePath),
+                FileType = p.IncomingWeighbridgeFileType ?? "application/pdf",
+                FileSize = p.IncomingWeighbridgeFileSize,
+                UploadedBy = p.CreatedBy,
+                UploadedAt = p.CreatedAt
+            });
+        }
+
         return new ProductionProcessDetailDto
         {
             Id = p.Id,
@@ -3526,6 +3793,12 @@ public class ProductionController : ControllerBase
             ProductionDate = p.ProductionDate,
             StorageLocationId = p.StorageLocationId,
             StorageLocationName = p.StorageLocationName ?? p.StorageLocation?.Name,
+            ProductionOrderId = p.ProductionOrderId,
+            ProductionOrderNumber = p.ProductionOrderNumber ?? p.ProductionOrder?.OrderNumber,
+            ProductName = p.ProductionOrder?.ProductName,
+            ProductDescription = p.ProductionOrder?.ProductDescription,
+            ProductionInstructions = p.ProductionOrder?.ProductionInstructions,
+            OrderNotes = p.ProductionOrder?.Notes,
             TotalInputQuantity = p.TotalInputQuantity,
             TotalOutputQuantity = p.TotalOutputQuantity,
             TotalWasteQuantity = p.TotalWasteQuantity,
@@ -3540,6 +3813,7 @@ public class ProductionController : ControllerBase
             IncomingWeighbridgeFileSize = p.IncomingWeighbridgeFileSize,
             CreatedAt = p.CreatedAt,
             CreatedBy = p.CreatedBy,
+            Attachments = attachments,
             Materials = p.Materials.Select(m => new ProductionProcessMaterialDto
             {
                 Id = m.Id,

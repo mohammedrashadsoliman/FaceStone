@@ -2083,6 +2083,13 @@ class ChatApi {
     });
   }
 
+  static async updateProductionProcess(processId, formData) {
+    return await this.request(`/api/production/processes/${encodeURIComponent(processId)}`, {
+      method: 'PUT',
+      body: formData instanceof FormData ? formData : JSON.stringify(formData)
+    });
+  }
+
   static async getProductionProcesses(params = {}) {
     const qs = new URLSearchParams();
     if (params.search) qs.set('search', params.search);

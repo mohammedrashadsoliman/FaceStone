@@ -2064,7 +2064,7 @@
               <h3 style="margin: 0 0 1rem 0; font-size: 1.05rem; font-weight: 800; color: #059669; display: flex; align-items: center; gap: 8px;">
                 <span>📎 6. المرفقات والمستندات الثبوتية (اختياري)</span>
               </h3>
-              <div class="storage-form-grid-3">
+              <div class="storage-form-grid-2">
                 <div class="storage-field">
                   <label class="storage-field-label" for="import-file-weighbridge">
                     <span>إيصال / تذكرة الميزان</span>
@@ -2078,13 +2078,6 @@
                   </label>
                   <input type="file" id="import-file-qoc" class="storage-input" accept=".jpg,.jpeg,.png,.pdf" />
                   <span class="storage-field-hint">تقرير فحص الجودة المعتمد</span>
-                </div>
-                <div class="storage-field">
-                  <label class="storage-field-label" for="import-file-doc">
-                    <span>وثيقة الشحن / الفاتورة</span>
-                  </label>
-                  <input type="file" id="import-file-doc" class="storage-input" accept=".jpg,.jpeg,.png,.pdf" />
-                  <span class="storage-field-hint">بوليصة الشحن أو الفاتورة</span>
                 </div>
               </div>
             </div>
@@ -10250,130 +10243,120 @@
       <!-- SECTION: Production Process (عملية الإنتاج) -->
       <section class="prd-section-content active" id="prd-sec-process">
         <div class="prd-card" style="background: #ffffff; border-radius: var(--prd-radius); padding: 1.75rem; box-shadow: var(--prd-shadow);">
-          <div style="border-bottom: 2px solid var(--prd-border); padding-bottom: 1.25rem; margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
-            <div>
-              <h2 style="margin: 0; font-size: 1.35rem; font-weight: 800; color: var(--prd-navy-dark); display: flex; align-items: center; gap: 0.5rem;">
-                <span style="color: var(--prd-yellow);">✦</span>
-                <span>عملية الإنتاج — Production Process (سحب واستهلاك المواد الأولية)</span>
-              </h2>
-              <p style="margin: 0.35rem 0 0; font-size: 0.88rem; color: var(--prd-text-muted);">
-                اختيار المواد الأولية والتشغيلات المتاحة بالمستودع، تحديد الكميات المستهلكة جزئياً أو كلياً، وربطها برقم عملية إنتاج موحد ومرفق ميزان البسكول
-              </p>
-            </div>
-            <div style="display: flex; align-items: center; gap: 0.75rem;">
-              <span style="font-size: 0.82rem; color: var(--prd-text-muted);">رقم العملية التلقائي المتوقع:</span>
-              <span id="prd-process-expected-id" class="prd-badge" style="background: #e0f2fe; color: #0369a1; font-weight: 800; font-size: 0.95rem; padding: 0.3rem 0.8rem; border-radius: 8px;">PRD-2026-000001</span>
-            </div>
+          <div style="border-bottom: 2px solid var(--prd-border); padding-bottom: 1.25rem; margin-bottom: 1.5rem;">
+            <h2 style="margin: 0; font-size: 1.35rem; font-weight: 800; color: var(--prd-navy-dark); display: flex; align-items: center; gap: 0.5rem;">
+              <span style="color: var(--prd-yellow);">✦</span>
+              <span>عملية الإنتاج — Production Process</span>
+            </h2>
+            <p style="margin: 0.35rem 0 0; font-size: 0.88rem; color: var(--prd-text-muted);">
+              اختيار أمر الإنتاج الصادر من المختبر لاسترجاع بيانات ومواصفات المنتج ودليل الإنتاج تلقائياً، ورفع يومية الإنتاج وإضافة الملاحظات.
+            </p>
           </div>
 
           <form id="prd-process-form" novalidate>
-            <!-- Link with Laboratory Production Order -->
-            <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 0.85rem 1rem; margin-bottom: 1.25rem;">
-              <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
-                <div style="flex: 1; min-width: 250px;">
-                  <label for="prd-proc-order-select" style="display: block; font-weight: 800; font-size: 0.85rem; margin-bottom: 0.3rem; color: #166534;">
-                    📋 ربط بأمر إنتاج معتمد صادر من المختبر (اختياري)
-                  </label>
-                  <select id="prd-proc-order-select" class="prd-input" style="width: 100%; padding: 0.5rem; background: #ffffff;">
-                    <option value="">-- تشغيل مباشر بدون أمر إنتاج مسبق --</option>
-                  </select>
-                </div>
-                <div id="prd-proc-order-info-badge" style="display: none; font-size: 0.82rem; color: #15803d; background: #dcfce7; padding: 0.4rem 0.8rem; border-radius: 6px;">
-                  ✓ تم ربط العملية بأمر الإنتاج — تم خصم المواد مسبقاً من المستودع ولن يتم تكرار الخصم.
-                </div>
-              </div>
-            </div>
-            <!-- Row 1: Date, Location, Search -->
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-bottom: 1.25rem;">
-              <div class="prd-form-group">
-                <label class="prd-label" for="prd-proc-date" style="font-weight: 700; font-size: 0.85rem; margin-bottom: 0.3rem; display: block;">تاريخ ووقت بدء العملية</label>
-                <input type="datetime-local" id="prd-proc-date" class="prd-input" style="width: 100%; padding: 0.55rem 0.75rem;" required>
-              </div>
-              <div class="prd-form-group">
-                <label class="prd-label" for="prd-proc-location-filter" style="font-weight: 700; font-size: 0.85rem; margin-bottom: 0.3rem; display: block;">تصفية حسب المستودع / الموقع</label>
-                <select id="prd-proc-location-filter" class="prd-input" style="width: 100%; padding: 0.55rem 0.75rem;">
-                  <option value="">جميع المستودعات والمواقع</option>
-                </select>
-              </div>
-              <div class="prd-form-group">
-                <label class="prd-label" for="prd-proc-search" style="font-weight: 700; font-size: 0.85rem; margin-bottom: 0.3rem; display: block;">بحث بالتشغيلة أو المرجع أو المادة</label>
-                <input type="text" id="prd-proc-search" class="prd-input" placeholder="بحث سريع..." style="width: 100%; padding: 0.55rem 0.75rem;">
-              </div>
-            </div>
-
-            <!-- Warehouse Available Batches Selection Card -->
-            <div style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 10px; padding: 1.25rem; margin-bottom: 1.5rem;">
-              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.85rem; flex-wrap: wrap; gap: 0.5rem;">
-                <div>
-                  <h4 style="margin: 0; font-size: 1rem; font-weight: 800; color: var(--prd-navy-dark);">
-                    المواد الأولية والتشغيلات المتاحة بالمستودع (Warehouse Batches)
-                  </h4>
-                  <span style="font-size: 0.8rem; color: var(--prd-text-muted);">
-                    حدد التشغيلات وأدخل الكمية المراد استهلاكها لكل تشغيلة (يدعم الاستهلاك الجزئي واختيار مواد ومراجع مختلفة)
-                  </span>
-                </div>
-                <button type="button" id="prd-proc-btn-refresh-batches" class="prd-btn prd-btn-outline" style="padding: 0.35rem 0.75rem; font-size: 0.82rem;">
-                  تحديث أرصدة المستودع
+            <!-- 1. بيانات أمر الإنتاج (Production Order Information) -->
+            <div style="background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 10px; padding: 1.25rem; margin-bottom: 1.5rem;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.75rem;">
+                <h3 style="margin: 0; font-size: 1.05rem; font-weight: 800; color: #1e293b; display: flex; align-items: center; gap: 0.5rem;">
+                  <span>📋</span>
+                  <span>1. بيانات أمر الإنتاج (مرتبطة آلياً بأوامر المختبر)</span>
+                </h3>
+                <button type="button" id="prd-proc-btn-refresh-orders" class="prd-btn prd-btn-outline" style="padding: 0.35rem 0.75rem; font-size: 0.82rem;">
+                  🔄 تحديث أوامر الإنتاج
                 </button>
               </div>
 
-              <div class="table-responsive" style="overflow-x: auto; max-height: 380px;">
-                <table class="prd-table" style="width: 100%; border-collapse: collapse; text-align: right; min-width: 850px;">
-                  <thead>
-                    <tr style="border-bottom: 2px solid #cbd5e1; color: var(--prd-navy-dark); font-size: 0.82rem; background: #e2e8f0; position: sticky; top: 0; z-index: 10;">
-                      <th style="padding: 0.65rem 0.5rem; width: 45px; text-align: center;">تحديد</th>
-                      <th style="padding: 0.65rem 0.75rem;">رقم التشغيلة</th>
-                      <th style="padding: 0.65rem 0.75rem;">الرقم المرجعي (المعمل)</th>
-                      <th style="padding: 0.65rem 0.75rem;">كود العينة</th>
-                      <th style="padding: 0.65rem 0.75rem;">اسم الخامة / التصنيف</th>
-                      <th style="padding: 0.65rem 0.75rem;">المستودع</th>
-                      <th style="padding: 0.65rem 0.75rem;">الكمية المتاحة</th>
-                      <th style="padding: 0.65rem 0.75rem; width: 170px;">الكمية المستهلكة بالعملية (كجم)</th>
-                    </tr>
-                  </thead>
-                  <tbody id="prd-proc-batches-tbody">
-                    <tr>
-                      <td colspan="8" style="text-align: center; padding: 2rem; color: var(--prd-text-muted);">
-                        جاري تحميل تشغيلات المستودع المتاحة...
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
+              <!-- رقم أمر الإنتاج -->
+              <div class="prd-form-group" style="margin-bottom: 1.15rem;">
+                <label class="prd-label" for="prd-proc-order-select" style="display: block; font-weight: 800; font-size: 0.9rem; margin-bottom: 0.4rem; color: #0f172a;">
+                  رقم أمر الإنتاج (Production Order Number) <span style="color: #ef4444;">*</span>
+                </label>
+                <select id="prd-proc-order-select" class="prd-input" style="width: 100%; padding: 0.65rem 0.85rem; background: #ffffff; border: 2px solid #2563eb; font-weight: 700; font-size: 0.95rem;" required>
+                  <option value="">-- اختر رقم أمر الإنتاج من قاعدة البيانات --</option>
+                </select>
               </div>
 
-              <!-- Live Total Summary for Process -->
-              <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 1rem; padding: 0.85rem 1.25rem; background: #ffffff; border-radius: 8px; border: 1px solid #e2e8f0; flex-wrap: wrap; gap: 1rem;">
-                <div style="display: flex; gap: 1.5rem; align-items: center;">
-                  <div>
-                    <span style="font-size: 0.82rem; color: var(--prd-text-muted);">عدد التشغيلات المحددة:</span>
-                    <strong id="prd-proc-selected-batches-count" style="font-size: 1.1rem; color: var(--prd-navy-dark); margin-right: 0.4rem;">0</strong>
-                  </div>
-                  <div>
-                    <span style="font-size: 0.82rem; color: var(--prd-text-muted);">إجمالي المواد الأولية المستهلكة:</span>
-                    <strong id="prd-proc-total-consumed-qty" style="font-size: 1.25rem; color: #0284c7; margin-right: 0.4rem;">0.000</strong>
-                    <span style="font-size: 0.85rem; color: var(--prd-text-muted);">كجم</span>
-                  </div>
+              <!-- Existing Production Process Reopen Indicator -->
+              <div id="prd-proc-existing-process-banner" style="display: none; margin-bottom: 1.15rem; background: #eff6ff; border: 1px solid #93c5fd; border-radius: 8px; padding: 0.75rem 1rem; color: #1e40af; font-size: 0.86rem; font-weight: 700;">
+              </div>
+
+              <!-- Read-only Retrieved Final Product Information -->
+              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; margin-bottom: 1rem;">
+                <div class="prd-form-group" style="grid-column: 1 / -1;">
+                  <label class="prd-label" for="prd-proc-disp-product-name" style="display: flex; align-items: center; justify-content: space-between; font-weight: 700; font-size: 0.85rem; margin-bottom: 0.35rem; color: #334155;">
+                    <span>اسم المنتج النهائي</span>
+                    <span style="font-size: 0.74rem; color: #0369a1; background: #e0f2fe; padding: 0.1rem 0.5rem; border-radius: 999px;">🔒 مسترجع من المختبر</span>
+                  </label>
+                  <input type="text" id="prd-proc-disp-product-name" class="prd-input" readonly placeholder="يُسترجع تلقائياً عند اختيار أمر الإنتاج..." style="width: 100%; padding: 0.6rem 0.8rem; background: #f1f5f9; border: 1px solid #cbd5e1; color: #0f172a; font-weight: 800; cursor: not-allowed;">
                 </div>
-                <div style="font-size: 0.8rem; color: #64748b;">
-                  * سيتم خصم هذه الكمية فقط من رصيد المستودع وحفظها تحت رقم عملية موحد
+
+                <div class="prd-form-group">
+                  <label class="prd-label" for="prd-proc-disp-product-desc" style="display: flex; align-items: center; justify-content: space-between; font-weight: 700; font-size: 0.85rem; margin-bottom: 0.35rem; color: #334155;">
+                    <span>وصف المنتج النهائي</span>
+                    <span style="font-size: 0.74rem; color: #64748b;">🔒 للقراءة فقط</span>
+                  </label>
+                  <textarea id="prd-proc-disp-product-desc" class="prd-input" rows="3" readonly placeholder="لا يوجد وصف مسجل في أمر الإنتاج..." style="width: 100%; padding: 0.6rem 0.8rem; background: #f1f5f9; border: 1px solid #cbd5e1; color: #334155; resize: vertical; cursor: not-allowed;"></textarea>
+                </div>
+
+                <div class="prd-form-group">
+                  <label class="prd-label" for="prd-proc-disp-product-specs" style="display: flex; align-items: center; justify-content: space-between; font-weight: 700; font-size: 0.85rem; margin-bottom: 0.35rem; color: #334155;">
+                    <span>مواصفات المنتج النهائي</span>
+                    <span style="font-size: 0.74rem; color: #64748b;">🔒 للقراءة فقط</span>
+                  </label>
+                  <textarea id="prd-proc-disp-product-specs" class="prd-input" rows="3" readonly placeholder="لا توجد مواصفات مسجلة في أمر الإنتاج..." style="width: 100%; padding: 0.6rem 0.8rem; background: #f1f5f9; border: 1px solid #cbd5e1; color: #334155; resize: vertical; cursor: not-allowed;"></textarea>
+                </div>
+
+                <div class="prd-form-group">
+                  <label class="prd-label" for="prd-proc-disp-guide" style="display: flex; align-items: center; justify-content: space-between; font-weight: 700; font-size: 0.85rem; margin-bottom: 0.35rem; color: #334155;">
+                    <span>دليل الإنتاج</span>
+                    <span style="font-size: 0.74rem; color: #64748b;">🔒 للقراءة فقط</span>
+                  </label>
+                  <textarea id="prd-proc-disp-guide" class="prd-input" rows="3" readonly placeholder="لا يوجد دليل إنتاج مسجل في أمر الإنتاج..." style="width: 100%; padding: 0.6rem 0.8rem; background: #f1f5f9; border: 1px solid #cbd5e1; color: #334155; resize: vertical; cursor: not-allowed;"></textarea>
+                </div>
+
+                <div class="prd-form-group">
+                  <label class="prd-label" for="prd-proc-disp-additional-info" style="display: flex; align-items: center; justify-content: space-between; font-weight: 700; font-size: 0.85rem; margin-bottom: 0.35rem; color: #334155;">
+                    <span>معلومات إضافية</span>
+                    <span style="font-size: 0.74rem; color: #64748b;">🔒 للقراءة فقط</span>
+                  </label>
+                  <textarea id="prd-proc-disp-additional-info" class="prd-input" rows="3" readonly placeholder="لا توجد معلومات إضافية مسجلة..." style="width: 100%; padding: 0.6rem 0.8rem; background: #f1f5f9; border: 1px solid #cbd5e1; color: #334155; resize: vertical; cursor: not-allowed;"></textarea>
                 </div>
               </div>
             </div>
 
-            <!-- Row 2: Weighbridge Attachment & Notes -->
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.25rem; margin-bottom: 1.5rem;">
+            <!-- 2. يومية الإنتاج (Production Daily Attachment) -->
+            <div style="background: #ffffff; border: 1.5px solid #cbd5e1; border-radius: 10px; padding: 1.25rem; margin-bottom: 1.5rem;">
+              <h3 style="margin: 0 0 0.85rem 0; font-size: 1.05rem; font-weight: 800; color: #1e293b; display: flex; align-items: center; gap: 0.5rem;">
+                <span>📎</span>
+                <span>2. يومية الإنتاج</span>
+                <span id="prd-proc-file-req-star" style="color: #ef4444;">*</span>
+              </h3>
+
+              <!-- Previously Uploaded Files -->
+              <div id="prd-proc-existing-attachments" style="display: none; margin-bottom: 1rem;"></div>
+
               <div class="prd-form-group">
-                <label class="prd-label" for="prd-proc-weighbridge-file" style="font-weight: 700; font-size: 0.85rem; margin-bottom: 0.3rem; display: block;">
-                  مرفق ميزان البسكول (تذكرة وزن المواد الخام الواردة للإنتاج) *
+                <label class="prd-label" for="prd-proc-weighbridge-file" style="font-weight: 700; font-size: 0.85rem; margin-bottom: 0.35rem; display: block; color: #334155;">
+                  رفع ملف يومية الإنتاج (PDF أو JPG / JPEG)
                 </label>
-                <input type="file" id="prd-proc-weighbridge-file" class="prd-input" accept=".pdf,image/jpeg,image/png" style="width: 100%; padding: 0.5rem;" required>
-                <span style="font-size: 0.75rem; color: var(--prd-text-muted); display: block; margin-top: 0.25rem;">
-                  الملفات المدعومة: PDF, JPG, PNG (الحد الأقصى 25 ميجابايت)
+                <input type="file" id="prd-proc-weighbridge-file" class="prd-input" accept=".pdf,.jpg,.jpeg,application/pdf,image/jpeg" style="width: 100%; padding: 0.55rem; background: #ffffff;">
+                <span id="prd-proc-file-hint" style="font-size: 0.78rem; color: var(--prd-text-muted); display: block; margin-top: 0.35rem;">
+                  الصيغ المسموحة: PDF, JPG, JPEG (الحد الأقصى 25 ميجابايت)
                 </span>
               </div>
+            </div>
+
+            <!-- 3. ملاحظات (Notes) -->
+            <div style="background: #ffffff; border: 1.5px solid #cbd5e1; border-radius: 10px; padding: 1.25rem; margin-bottom: 1.5rem;">
+              <h3 style="margin: 0 0 0.75rem 0; font-size: 1.05rem; font-weight: 800; color: #1e293b; display: flex; align-items: center; gap: 0.5rem;">
+                <span>📝</span>
+                <span>3. ملاحظات</span>
+              </h3>
               <div class="prd-form-group">
-                <label class="prd-label" for="prd-proc-notes" style="font-weight: 700; font-size: 0.85rem; margin-bottom: 0.3rem; display: block;">ملاحظات التشغيل والعملية</label>
-                <input type="text" id="prd-proc-notes" class="prd-input" placeholder="أي تعليمات أو ملاحظات خاصة بالعملية..." style="width: 100%; padding: 0.55rem 0.75rem;">
+                <label class="prd-label" for="prd-proc-notes" style="font-weight: 700; font-size: 0.85rem; margin-bottom: 0.35rem; display: block; color: #334155;">
+                  ملاحظات عملية الإنتاج
+                </label>
+                <textarea id="prd-proc-notes" class="prd-input" rows="3" placeholder="أدخل الملاحظات الخاصة بعملية الإنتاج..." style="width: 100%; padding: 0.65rem 0.85rem; resize: vertical; background: #ffffff;"></textarea>
               </div>
             </div>
 
@@ -10381,7 +10364,7 @@
             <div style="display: flex; gap: 0.75rem; justify-content: flex-end;">
               <button type="button" id="prd-proc-btn-reset" class="prd-btn prd-btn-outline">إلغاء وتفريغ الحقول</button>
               <button type="submit" id="prd-proc-btn-submit" class="prd-btn prd-btn-primary" style="font-weight: 800; min-width: 220px;">
-                حفظ وتأكيد عملية الإنتاج
+                حفظ عملية الإنتاج
               </button>
             </div>
           </form>
