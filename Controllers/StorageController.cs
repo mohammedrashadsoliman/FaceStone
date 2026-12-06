@@ -2333,7 +2333,7 @@ public class StorageController : ControllerBase
             remainingAvailable = Math.Round(finalCert.ActualFinalProductQuantity - alreadyAllocated, 3);
             if (remainingAvailable <= 0)
             {
-                return BadRequest(ApiResponse.Fail($"المنتج النهائي المعتمد ({finalCert.CertificateNumber}) تم استلام كامل كميته في المستودع مسبقاً ({alreadyAllocated:N3} طن)."));
+                return BadRequest(ApiResponse.Fail($"المنتج النهائي المعتمد ({finalCert.CertificateNumber}) تم استلام كامل كميته في المستودع مسبقاً ({alreadyAllocated:N3} كجم)."));
             }
 
             if (dto.Batches != null && dto.Batches.Count > 0)
@@ -2368,7 +2368,7 @@ public class StorageController : ControllerBase
             var sumBatches = Math.Round(resolvedBatches.Sum(b => b.Quantity), 3);
             if (sumBatches > remainingAvailable)
             {
-                return BadRequest(ApiResponse.Fail($"إجمالي كميات الدفعات المستلمة ({sumBatches:N3} طن) يتجاوز الرصيد المتبقي المعتمد للاستلام ({remainingAvailable:N3} طن)."));
+                return BadRequest(ApiResponse.Fail($"إجمالي كميات الدفعات المستلمة ({sumBatches:N3} كجم) يتجاوز الرصيد المتبقي المعتمد للاستلام ({remainingAvailable:N3} كجم)."));
             }
             if (sumBatches <= 0)
             {
@@ -2401,7 +2401,7 @@ public class StorageController : ControllerBase
             remainingAvailable = Math.Round(labReport.AcceptedQuantity - alreadyAllocated, 3);
             if (remainingAvailable <= 0)
             {
-                return BadRequest(ApiResponse.Fail($"المرجع المعملي ({labReport.SampleCode ?? $"#{labReport.ProductionReferenceNumber}"}) تم استلام كامل كميته وتوزيعها على دفعات سابقة ({alreadyAllocated:N3} طن)."));
+                return BadRequest(ApiResponse.Fail($"المرجع المعملي ({labReport.SampleCode ?? $"#{labReport.ProductionReferenceNumber}"}) تم استلام كامل كميته وتوزيعها على دفعات سابقة ({alreadyAllocated:N3} كجم)."));
             }
 
             // Batches input validation
@@ -2433,7 +2433,7 @@ public class StorageController : ControllerBase
             var sumBatches = Math.Round(resolvedBatches.Sum(b => b.Quantity), 3);
             if (sumBatches > remainingAvailable)
             {
-                return BadRequest(ApiResponse.Fail($"إجمالي كميات الدفعات ({sumBatches:N3} طن) يتجاوز الرصيد المتبقي المتاح للاستلام ({remainingAvailable:N3} طن)."));
+                return BadRequest(ApiResponse.Fail($"إجمالي كميات الدفعات ({sumBatches:N3} كجم) يتجاوز الرصيد المتبقي المتاح للاستلام ({remainingAvailable:N3} كجم)."));
             }
             if (sumBatches <= 0)
             {
@@ -2501,7 +2501,7 @@ public class StorageController : ControllerBase
         {
             diff = Math.Round(Math.Abs(internalNet.Value - externalWeight.Value), 3);
             diffPct = Math.Round((diff.Value / externalWeight.Value) * 100m, 2);
-            if (diffPct.Value > 0.5m || diff.Value > 0.05m)
+            if (diffPct.Value > 0.5m || diff.Value > MeasurementUnit.WarehouseDiscrepancyThresholdKg)
             {
                 isFlagged = true;
             }
@@ -2509,7 +2509,7 @@ public class StorageController : ControllerBase
 
         if (isFlagged && string.IsNullOrWhiteSpace(dto.DiscrepancyExplanation))
         {
-            return BadRequest(ApiResponse.Fail($"تم رصد فارق وزن بين الكمية الموردة ({externalWeight:N3} طن) والوزن الصافي الداخلي ({internalNet:N3} طن) بمقدار {diff:N3} طن ({diffPct:N2}%) يتجاوز نسبة التفاوت المسموحة (0.5%). يرجى إدخال سبب الفارق في الميزان الداخلي للمتابعة."));
+            return BadRequest(ApiResponse.Fail($"تم رصد فارق وزن بين الكمية الموردة ({externalWeight:N3} كجم) والوزن الصافي الداخلي ({internalNet:N3} كجم) بمقدار {diff:N3} كجم ({diffPct:N2}%) يتجاوز نسبة التفاوت المسموحة (0.5%). يرجى إدخال سبب الفارق في الميزان الداخلي للمتابعة."));
         }
 
         // 7. Validate Attachments (Optional, saved if uploaded)
@@ -2992,7 +2992,7 @@ public class StorageController : ControllerBase
 
                 if (item.Quantity > batch.CurrentQuantity)
                 {
-                    return BadRequest(ApiResponse.Fail($"الكمية المطلوبة من الدفعة '{batch.BatchNumber}' ({item.Quantity:N3} طن) تتجاوز الرصيد المتاح للدفعة ({batch.CurrentQuantity:N3} طن)."));
+                    return BadRequest(ApiResponse.Fail($"الكمية المطلوبة من الدفعة '{batch.BatchNumber}' ({item.Quantity:N3} كجم) تتجاوز الرصيد المتاح للدفعة ({batch.CurrentQuantity:N3} كجم)."));
                 }
             }
 
@@ -3019,7 +3019,7 @@ public class StorageController : ControllerBase
             var availableStock = Math.Max(ledgerStock, batchStock);
             if (availableStock < item.Quantity)
             {
-                return BadRequest(ApiResponse.Fail($"الكمية المطلوبة من الصنف '{mat.Name}' ({item.Quantity:N3} طن) تتجاوز الرصيد المتاح حالياً في {location.Name} ({availableStock:N3} طن)."));
+                return BadRequest(ApiResponse.Fail($"الكمية المطلوبة من الصنف '{mat.Name}' ({item.Quantity:N3} كجم) تتجاوز الرصيد المتاح حالياً في {location.Name} ({availableStock:N3} كجم)."));
             }
 
             // Enforce Material Type compatibility if specified (only for raw materials, finished products are always allowed)
@@ -3071,7 +3071,7 @@ public class StorageController : ControllerBase
             diff = Math.Round(Math.Abs(internalNet.Value - externalWeight.Value), 3);
             diffPct = Math.Round((diff.Value / externalWeight.Value) * 100m, 2);
             // Factory standard tolerance: 0.5% or > 0.05 tons
-            if (diffPct.Value > 0.5m || diff.Value > 0.05m)
+            if (diffPct.Value > 0.5m || diff.Value > MeasurementUnit.WarehouseDiscrepancyThresholdKg)
             {
                 isFlagged = true;
             }
@@ -3079,7 +3079,7 @@ public class StorageController : ControllerBase
 
         if (isFlagged && string.IsNullOrWhiteSpace(dto.DiscrepancyExplanation))
         {
-            return BadRequest(ApiResponse.Fail($"تم رصد فارق وزن بين الكمية المصرح بها ({externalWeight:N3} طن) والوزن الصافي بالميزان الداخلي ({internalNet:N3} طن) بمقدار {diff:N3} طن ({diffPct:N2}%) يتجاوز نسبة التفاوت المسموحة (0.5%). يرجى إدخال سبب الفارق في الميزان الداخلي للمتابعة."));
+            return BadRequest(ApiResponse.Fail($"تم رصد فارق وزن بين الكمية المصرح بها ({externalWeight:N3} كجم) والوزن الصافي بالميزان الداخلي ({internalNet:N3} كجم) بمقدار {diff:N3} كجم ({diffPct:N2}%) يتجاوز نسبة التفاوت المسموحة (0.5%). يرجى إدخال سبب الفارق في الميزان الداخلي للمتابعة."));
         }
 
         // 7. Validate Attachments (Optional, saved if uploaded)
@@ -3330,7 +3330,7 @@ public class StorageController : ControllerBase
 
                 if (item.Quantity > batch.CurrentQuantity)
                 {
-                    return BadRequest(ApiResponse.Fail($"الكمية المراد تحويلها من الدفعة '{batch.BatchNumber}' ({item.Quantity:N3} طن) تتجاوز الرصيد المتاح للدفعة ({batch.CurrentQuantity:N3} طن)."));
+                    return BadRequest(ApiResponse.Fail($"الكمية المراد تحويلها من الدفعة '{batch.BatchNumber}' ({item.Quantity:N3} كجم) تتجاوز الرصيد المتاح للدفعة ({batch.CurrentQuantity:N3} كجم)."));
                 }
             }
 
@@ -3356,7 +3356,7 @@ public class StorageController : ControllerBase
             var availableStock = Math.Max(ledgerStock, batchStock);
             if (availableStock < item.Quantity)
             {
-                return BadRequest(ApiResponse.Fail($"الكمية المراد تحويلها من '{mat.Name}' ({item.Quantity:N3} طن) تتجاوز الرصيد المتاح حالياً في {location.Name} ({availableStock:N3} طن)."));
+                return BadRequest(ApiResponse.Fail($"الكمية المراد تحويلها من '{mat.Name}' ({item.Quantity:N3} كجم) تتجاوز الرصيد المتاح حالياً في {location.Name} ({availableStock:N3} كجم)."));
             }
 
             resolvedItems.Add((mat, item.Quantity, item.Notes, batch));
@@ -4098,7 +4098,7 @@ public class StorageController : ControllerBase
             StorageLocationName = b.StorageLocation?.Name ?? string.Empty,
             AvailableQuantity = b.CurrentQuantity,
             InitialQuantity = b.InitialQuantity,
-            Unit = "طن",
+            Unit = "كجم",
             ProductionOrderId = b.ProductionOrderId,
             ProductionOrderNumber = b.ProductionOrder?.OrderNumber,
             ProductionProcessId = b.ProductionProcessId,
@@ -4157,7 +4157,7 @@ public class StorageController : ControllerBase
         var totalOutputs = finalProductQty + recoverableQty;
         if (totalOutputs > batch.MaterialQuantityIssued)
         {
-            return BadRequest(ApiResponse.Fail($"إجمالي المخرجات ({totalOutputs:N3} طن) لا يمكن أن يتجاوز كمية المادة الخام المحولة ({batch.MaterialQuantityIssued:N3} طن)."));
+            return BadRequest(ApiResponse.Fail($"إجمالي المخرجات ({totalOutputs:N3} كجم) لا يمكن أن يتجاوز كمية المادة الخام المحولة ({batch.MaterialQuantityIssued:N3} كجم)."));
         }
 
         // Validate waste classification
@@ -4260,7 +4260,7 @@ public class StorageController : ControllerBase
                 batch.RecoverableMaterialId = recoverableMat.Id;
                 batch.RecoverableProductName = recoverableName;
                 batch.RecoverableQuantity = recoverableQty;
-                batch.RecoverableUnit = dto.RecoverableUnit ?? "طن";
+                batch.RecoverableUnit = dto.RecoverableUnit ?? "كجم";
                 batch.DestinationStorageLocationId = destLocId.Value;
                 batch.DestinationStorageLocationName = destLoc.Name;
                 batch.IsRecoveredStockPosted = true;
@@ -4399,7 +4399,7 @@ public class StorageController : ControllerBase
                         {
                             await dbTransaction.RollbackAsync();
                             var avail = batch?.CurrentQuantity ?? 0m;
-                            return (false, $"الرصيد المتاح للدفعة '{item.BatchNumber}' في {op.StorageLocationName} ({avail:N3} طن) غير كافٍ لصرف الكمية المطلوبة ({item.Quantity:N3} طن).", null);
+                            return (false, $"الرصيد المتاح للدفعة '{item.BatchNumber}' في {op.StorageLocationName} ({avail:N3} كجم) غير كافٍ لصرف الكمية المطلوبة ({item.Quantity:N3} كجم).", null);
                         }
                         batch.CurrentQuantity = Math.Round(batch.CurrentQuantity - item.Quantity, 3);
                         if (batch.CurrentQuantity <= 0)
@@ -4416,7 +4416,7 @@ public class StorageController : ControllerBase
                     if (currentStock < item.Quantity)
                     {
                         await dbTransaction.RollbackAsync();
-                        return (false, $"الرصيد المتاح للصنف '{item.MaterialName}' في {op.StorageLocationName} ({currentStock:N3} طن) غير كافٍ لصرف الكمية المطلوبة ({item.Quantity:N3} طن).", null);
+                        return (false, $"الرصيد المتاح للصنف '{item.MaterialName}' في {op.StorageLocationName} ({currentStock:N3} كجم) غير كافٍ لصرف الكمية المطلوبة ({item.Quantity:N3} كجم).", null);
                     }
 
                     var newStock = currentStock - item.Quantity;
@@ -4453,7 +4453,7 @@ public class StorageController : ControllerBase
                         {
                             await dbTransaction.RollbackAsync();
                             var avail = batch?.CurrentQuantity ?? 0m;
-                            return (false, $"الرصيد المتاح للدفعة '{item.BatchNumber}' في {op.StorageLocationName} ({avail:N3} طن) غير كافٍ للتحويل إلى الإنتاج ({item.Quantity:N3} طن).", null);
+                            return (false, $"الرصيد المتاح للدفعة '{item.BatchNumber}' في {op.StorageLocationName} ({avail:N3} كجم) غير كافٍ للتحويل إلى الإنتاج ({item.Quantity:N3} كجم).", null);
                         }
                         batch.CurrentQuantity = Math.Round(batch.CurrentQuantity - item.Quantity, 3);
                         if (batch.CurrentQuantity <= 0)
@@ -4470,7 +4470,7 @@ public class StorageController : ControllerBase
                     if (currentStock < item.Quantity)
                     {
                         await dbTransaction.RollbackAsync();
-                        return (false, $"الرصيد المتاح للمادة '{item.MaterialName}' في {op.StorageLocationName} ({currentStock:N3} طن) غير كافٍ للتحويل إلى الإنتاج ({item.Quantity:N3} طن).", null);
+                        return (false, $"الرصيد المتاح للمادة '{item.MaterialName}' في {op.StorageLocationName} ({currentStock:N3} كجم) غير كافٍ للتحويل إلى الإنتاج ({item.Quantity:N3} كجم).", null);
                     }
 
                     var newStock = currentStock - item.Quantity;
@@ -5264,7 +5264,7 @@ public class StorageController : ControllerBase
             var availStock = await GetAvailableStockAsync(locId, item.RawMaterialId);
             if (availStock < requiredQty)
             {
-                return BadRequest(ApiResponse.Fail($"الرصيد المتاح للصنف '{item.MaterialName}' في {location.Name} ({availStock:N3} طن) غير كافٍ لصرف الكمية المطلوبة ({requiredQty:N3} طن)."));
+                return BadRequest(ApiResponse.Fail($"الرصيد المتاح للصنف '{item.MaterialName}' في {location.Name} ({availStock:N3} كجم) غير كافٍ لصرف الكمية المطلوبة ({requiredQty:N3} كجم)."));
             }
         }
 
@@ -5628,7 +5628,7 @@ public class StorageController : ControllerBase
             var remainingRequested = orderItem.RequestedQuantity - orderItem.IssuedQuantity;
             if (reqItem.TransferQuantity > remainingRequested)
             {
-                return BadRequest(ApiResponse.Fail($"الكمية المطلوب نقلها ({reqItem.TransferQuantity:N3} طن) للمادة {orderItem.MaterialName} تتجاوز المتبقي من أمر الإنتاج ({remainingRequested:N3} طن)."));
+                return BadRequest(ApiResponse.Fail($"الكمية المطلوب نقلها ({reqItem.TransferQuantity:N3} كجم) للمادة {orderItem.MaterialName} تتجاوز المتبقي من أمر الإنتاج ({remainingRequested:N3} كجم)."));
             }
 
             var batch = batches.FirstOrDefault(b => b.Id == reqItem.WarehouseBatchId)
@@ -5645,7 +5645,7 @@ public class StorageController : ControllerBase
 
             if (batch.CurrentQuantity < reqItem.TransferQuantity)
             {
-                return BadRequest(ApiResponse.Fail($"الكمية المتوفرة حالياً في تشغيلة المستودع {batch.BatchNumber} ({batch.CurrentQuantity:N3} طن) غير كافية لنقل {reqItem.TransferQuantity:N3} طن."));
+                return BadRequest(ApiResponse.Fail($"الكمية المتوفرة حالياً في تشغيلة المستودع {batch.BatchNumber} ({batch.CurrentQuantity:N3} كجم) غير كافية لنقل {reqItem.TransferQuantity:N3} كجم."));
             }
         }
 

@@ -348,9 +348,9 @@ public class ManagementController : ControllerBase
                     ApprovedCount = trans.Count(t => t.ApprovalStatus == "APPROVED"),
                     RejectedCount = trans.Count(t => t.ApprovalStatus == "REJECTED"),
                     OperationalStatus = trans.Count(t => t.ApprovalStatus == "PENDING") > 5 ? "WARNING" : "NORMAL",
-                    PrimaryMetric = trans.Sum(t => t.NetWeight).ToString("N2") + " طن",
+                    PrimaryMetric = trans.Sum(t => t.NetWeight).ToString("N2") + " كجم",
                     PrimaryMetricLabel = "إجمالي الوزن الصافي",
-                    SecondaryMetric = trans.Sum(t => t.WasteQuantity).ToString("N2") + " طن",
+                    SecondaryMetric = trans.Sum(t => t.WasteQuantity).ToString("N2") + " كجم",
                     SecondaryMetricLabel = "إجمالي الهالك",
                     LastActivityAt = trans.OrderByDescending(t => t.TransactionDate).Select(t => (DateTime?)t.TransactionDate).FirstOrDefault()
                 },
@@ -365,7 +365,7 @@ public class ManagementController : ControllerBase
                     ApprovedCount = storage.Count(s => s.ApprovalStatus == "APPROVED") + storageOps.Count(o => o.ApprovalStatus == "APPROVED"),
                     RejectedCount = storage.Count(s => s.ApprovalStatus == "REJECTED") + storageOps.Count(o => o.ApprovalStatus == "REJECTED"),
                     OperationalStatus = batches.Any(b => b.Status == "ACTIVE" && b.CurrentQuantity < 50) ? "WARNING" : "NORMAL",
-                    PrimaryMetric = totalRawStock.ToString("N2") + " طن",
+                    PrimaryMetric = totalRawStock.ToString("N2") + " كجم",
                     PrimaryMetricLabel = "رصيد المخزون المتاح",
                     SecondaryMetric = batches.Count(b => b.Status == "ACTIVE").ToString() + " دفعة",
                     SecondaryMetricLabel = "الدفعات النشطة",
@@ -384,7 +384,7 @@ public class ManagementController : ControllerBase
                     OperationalStatus = labReports.Any(r => r.ApprovalStatus == "REJECTED" || r.InspectionDecision == "REJECTED" || r.ComplyStatus == "NOT_COMPLIED") ? "CRITICAL" : (labReports.Count(r => r.ApprovalStatus == "PENDING") > 5 ? "WARNING" : "NORMAL"),
                     PrimaryMetric = (labReports.Count > 0 ? Math.Round(((decimal)labReports.Count(r => r.ComplyStatus == "COMPLY") / labReports.Count) * 100, 1).ToString("N1") : "100") + "%",
                     PrimaryMetricLabel = "معدل مطابقة المواد",
-                    SecondaryMetric = labReports.Sum(r => r.AcceptedQuantity).ToString("N2") + " طن",
+                    SecondaryMetric = labReports.Sum(r => r.AcceptedQuantity).ToString("N2") + " كجم",
                     SecondaryMetricLabel = "الكميات المقبولة",
                     LastActivityAt = labReports.OrderByDescending(r => r.CreatedAt).Select(r => (DateTime?)r.CreatedAt).FirstOrDefault()
                 },
@@ -399,7 +399,7 @@ public class ManagementController : ControllerBase
                     ApprovedCount = prodProcesses.Count(p => p.Status == "COMPLETED"),
                     RejectedCount = prodProcesses.Count(p => p.Status == "ON_HOLD"),
                     OperationalStatus = todayProcesses.Any(p => p.WastePercentage > 5) ? "WARNING" : "NORMAL",
-                    PrimaryMetric = prodProcesses.Sum(p => p.TotalOutputQuantity).ToString("N2") + " طن",
+                    PrimaryMetric = prodProcesses.Sum(p => p.TotalOutputQuantity).ToString("N2") + " كجم",
                     PrimaryMetricLabel = "إجمالي الناتج المصنع",
                     SecondaryMetric = (prodProcesses.Sum(p => p.TotalInputQuantity) > 0 ? Math.Round((prodProcesses.Sum(p => p.TotalWasteQuantity) / prodProcesses.Sum(p => p.TotalInputQuantity)) * 100, 2).ToString("N2") : "0") + "%",
                     SecondaryMetricLabel = "معدل الهالك العام",
@@ -435,7 +435,7 @@ public class ManagementController : ControllerBase
                     OperationalStatus = "NORMAL",
                     PrimaryMetric = supplierGroups.Count.ToString() + " مورد",
                     PrimaryMetricLabel = "الموردون المعتمدون",
-                    SecondaryMetric = pos.Sum(p => p.RemainingQuantity).ToString("N2") + " طن",
+                    SecondaryMetric = pos.Sum(p => p.RemainingQuantity).ToString("N2") + " كجم",
                     SecondaryMetricLabel = "الكميات المتبقية",
                     LastActivityAt = pos.OrderByDescending(p => p.OrderDate).Select(p => (DateTime?)p.OrderDate).FirstOrDefault()
                 }
@@ -602,7 +602,7 @@ public class ManagementController : ControllerBase
                 ReceivedQuantity = r.ReceivedQuantity,
                 AcceptedQuantity = r.AcceptedQuantity,
                 RejectedQuantity = r.RejectedQuantity,
-                Unit = r.Unit ?? "طن",
+                Unit = r.Unit ?? "كجم",
                 ComplyStatus = r.ComplyStatus,
                 InspectionDecision = r.InspectionDecision,
                 ApprovalStatus = r.ApprovalStatus,
@@ -697,7 +697,7 @@ public class ManagementController : ControllerBase
                 TotalOutputQuantity = p.TotalOutputQuantity,
                 TotalWasteQuantity = p.TotalWasteQuantity,
                 WastePercentage = p.WastePercentage,
-                Unit = p.Unit ?? "طن",
+                Unit = p.Unit ?? "كجم",
                 Status = p.Status,
                 ResponsibleEmployee = p.ResponsibleEmployee,
                 CreatedAt = p.CreatedAt
@@ -832,8 +832,8 @@ public class ManagementController : ControllerBase
                 Id = p.PONumber,
                 Category = "purchaseOrders",
                 Title = p.PONumber,
-                Subtitle = $"{p.Supplier} • {p.Quantity:N3} طن",
-                Details = $"القيمة: {p.TotalValue:N2} ج.م | المتبقي: {p.RemainingQuantity:N3} طن | سعر الطن: {p.TonPrice:N2} ج.م",
+                Subtitle = $"{p.Supplier} • {p.Quantity:N3} كجم",
+                Details = $"القيمة: {p.TotalValue:N2} ج.م | المتبقي: {p.RemainingQuantity:N3} كجم | سعر الكيلو: {p.TonPrice:N2} ج.م",
                 Badge = p.PaymentStatus,
                 Route = $"/management/finance?po={Uri.EscapeDataString(p.PONumber)}",
                 ActionLabel = "عرض أمر الشراء",
@@ -865,7 +865,7 @@ public class ManagementController : ControllerBase
                 Id = t.TransactionNumber.ToString(),
                 Category = "transportation",
                 Title = string.IsNullOrWhiteSpace(t.PONumber) ? $"حركة نقل #{t.TransactionNumber}" : $"{t.PONumber} (حركة #{t.TransactionNumber})",
-                Subtitle = $"{t.MaterialType} • {t.NetWeight:N3} طن",
+                Subtitle = $"{t.MaterialType} • {t.NetWeight:N3} كجم",
                 Details = $"سيارة: {t.CarNumber} | سائق: {t.DriverName} | وجهة: {t.Destination}" + 
                           (!string.IsNullOrWhiteSpace(t.InternalWeighbridgeCode) ? $" | ميزان داخلي: {t.InternalWeighbridgeCode}" : "") +
                           (!string.IsNullOrWhiteSpace(t.ExternalWeighbridgeCode) ? $" | ميزان خارجي: {t.ExternalWeighbridgeCode}" : ""),
@@ -900,8 +900,8 @@ public class ManagementController : ControllerBase
                 Id = st.MovementNumber.ToString(),
                 Category = "storage",
                 Title = $"حركة مخزن #{st.MovementNumber} (مرجع: {st.ReferenceNumber})",
-                Subtitle = $"{st.Action} ({st.Material}) • {(st.IncomingQuantity > 0 ? st.IncomingQuantity : st.OutgoingQuantity):N3} طن",
-                Details = $"موقع: {st.StorageLocation} | الرصيد: {st.ClosingBalance:N3} طن | مسؤول: {st.ReceivingEmployee}" +
+                Subtitle = $"{st.Action} ({st.Material}) • {(st.IncomingQuantity > 0 ? st.IncomingQuantity : st.OutgoingQuantity):N3} كجم",
+                Details = $"موقع: {st.StorageLocation} | الرصيد: {st.ClosingBalance:N3} كجم | مسؤول: {st.ReceivingEmployee}" +
                           (!string.IsNullOrWhiteSpace(st.InternalWeighbridgeReference) ? $" | ميزان: {st.InternalWeighbridgeReference}" : ""),
                 Badge = st.ServiceType,
                 Route = $"/management/storage?search={Uri.EscapeDataString(st.MovementNumber.ToString())}",
@@ -1008,7 +1008,7 @@ public class ManagementController : ControllerBase
                     Category = "suppliers",
                     Title = g.Key,
                     Subtitle = $"{posList.Count} أوامر شراء • إنجاز {sProg}%",
-                    Details = $"المتعاقد: {sTotalQty:N3} طن | تم توريد: {sDelivered:N3} طن | المتبقي: {sRemQty:N3} طن",
+                    Details = $"المتعاقد: {sTotalQty:N3} كجم | تم توريد: {sDelivered:N3} كجم | المتبقي: {sRemQty:N3} كجم",
                     Badge = $"{posList.Count} POs",
                     Route = $"/management/suppliers/{Uri.EscapeDataString(g.Key)}",
                     ActionLabel = "عرض المورد",
@@ -1928,7 +1928,7 @@ public class ManagementController : ControllerBase
                 var wasteQty = sTrans.Sum(t => t.WasteQuantity);
 
                 var expectedVal = sPos.Sum(p => p.TotalValue > 0 ? p.TotalValue : (p.Quantity * (p.TonPrice > 0 ? p.TonPrice : p.PricePerTon)));
-                var avgTonPrice = origQty > 0 ? Math.Round(expectedVal / origQty, 2) : 0m;
+                var avgTonPrice = origQty > 0 ? Math.Round(expectedVal / origQty, 4) : 0m;
 
                 var deliveredVal = Math.Round(deliveredQty * avgTonPrice, 2);
                 var remVal = Math.Round(remQty * avgTonPrice, 2);
@@ -2013,7 +2013,7 @@ public class ManagementController : ControllerBase
             var wasteQty = trans.Sum(t => t.WasteQuantity);
 
             var expectedVal = pos.Sum(p => p.TotalValue > 0 ? p.TotalValue : (p.Quantity * (p.TonPrice > 0 ? p.TonPrice : p.PricePerTon)));
-            var avgTonPrice = origQty > 0 ? Math.Round(expectedVal / origQty, 2) : 0m;
+            var avgTonPrice = origQty > 0 ? Math.Round(expectedVal / origQty, 4) : 0m;
 
             var deliveredVal = Math.Round(deliveredQty * avgTonPrice, 2);
             var remVal = Math.Round(remQty * avgTonPrice, 2);
@@ -2537,8 +2537,8 @@ public class ManagementController : ControllerBase
             });
         }
 
-        // 2. Inventory Threshold Alerts (< 50 tons)
-        var lowBatches = batches.Where(b => b.Status == "ACTIVE" && b.CurrentQuantity < 50).OrderBy(b => b.CurrentQuantity).Take(4).ToList();
+        // 2. Inventory Threshold Alerts (< 50,000 kg, i.e., 50 tons)
+        var lowBatches = batches.Where(b => b.Status == "ACTIVE" && b.CurrentQuantity < MeasurementUnit.LowStockBatchThresholdKg).OrderBy(b => b.CurrentQuantity).Take(4).ToList();
         foreach (var b in lowBatches)
         {
             alerts.Add(new ManagementAlertDto
@@ -2546,9 +2546,9 @@ public class ManagementController : ControllerBase
                 Id = $"ALT-STK-{idx++}",
                 Department = "STORAGE",
                 DepartmentAr = "المخازن والمستودعات",
-                Severity = b.CurrentQuantity < 10 ? "CRITICAL" : "WARNING",
+                Severity = b.CurrentQuantity < MeasurementUnit.CriticalStockBatchThresholdKg ? "CRITICAL" : "WARNING",
                 Title = "رصيد دفعة مخزنية حرج",
-                Message = $"الدفعة {b.BatchNumber} قاربت على النفاد، الرصيد المتبقي {b.CurrentQuantity:N2} طن فقط.",
+                Message = $"الدفعة {b.BatchNumber} قاربت على النفاد، الرصيد المتبقي {b.CurrentQuantity:N2} كجم فقط.",
                 RelatedReference = b.BatchNumber,
                 CreatedAt = DateTime.UtcNow
             });
@@ -2636,12 +2636,12 @@ public class ManagementController : ControllerBase
                 ActionAr = "شحنة نقل بري",
                 ReferenceNumber = $"TRP-{t.TransactionNumber}",
                 ActorName = string.IsNullOrWhiteSpace(t.DriverName) ? "سائق شاحنة" : t.DriverName,
-                Description = $"شحنة خامة {t.MaterialType} بحمولة صافية {t.NetWeight:N2} طن (سيارة {t.CarNumber})",
+                Description = $"شحنة خامة {t.MaterialType} بحمولة صافية {t.NetWeight:N2} كجم (سيارة {t.CarNumber})",
                 Timestamp = t.DateOfSubmit != default ? t.DateOfSubmit : t.TransactionDate,
                 Status = t.ApprovalStatus,
                 StatusAr = GetStatusAr(t.ApprovalStatus),
                 AmountOrQuantity = t.NetWeight,
-                Unit = "طن"
+                Unit = "كجم"
             });
         }
 
@@ -2658,12 +2658,12 @@ public class ManagementController : ControllerBase
                 ActionAr = actAr,
                 ReferenceNumber = $"STG-{o.OperationType}-{o.TransactionNumber}",
                 ActorName = string.IsNullOrWhiteSpace(o.ResponsibleEmployee) ? (o.Source ?? "أمين المخزن") : o.ResponsibleEmployee,
-                Description = $"عملية {actAr} بمستودع {o.StorageLocationName} بوزن صافي {o.InternalNetWeight ?? 0:N2} طن",
+                Description = $"عملية {actAr} بمستودع {o.StorageLocationName} بوزن صافي {o.InternalNetWeight ?? 0:N2} كجم",
                 Timestamp = o.CreatedAt,
                 Status = o.ApprovalStatus,
                 StatusAr = GetStatusAr(o.ApprovalStatus),
                 AmountOrQuantity = o.InternalNetWeight,
-                Unit = "طن"
+                Unit = "كجم"
             });
         }
 
@@ -2678,12 +2678,12 @@ public class ManagementController : ControllerBase
                 ActionAr = "تقرير فحص معملي",
                 ReferenceNumber = r.SampleCode ?? $"SMP-{r.SampleNumber}",
                 ActorName = string.IsNullOrWhiteSpace(r.ResponsibleEmployee) ? (r.CreatedBy ?? "مسؤول الفحص") : r.ResponsibleEmployee,
-                Description = $"فحص عينة {r.SampleName} - المقبول {r.AcceptedQuantity:N2} طن من إجمالي {r.ReceivedQuantity:N2} طن",
+                Description = $"فحص عينة {r.SampleName} - المقبول {r.AcceptedQuantity:N2} كجم من إجمالي {r.ReceivedQuantity:N2} كجم",
                 Timestamp = r.CreatedAt,
                 Status = r.ApprovalStatus,
                 StatusAr = GetStatusAr(r.ApprovalStatus),
                 AmountOrQuantity = r.AcceptedQuantity,
-                Unit = "طن"
+                Unit = "كجم"
             });
         }
 
@@ -2698,12 +2698,12 @@ public class ManagementController : ControllerBase
                 ActionAr = "شهادة مطابقة منتج",
                 ReferenceNumber = c.CertificateNumber,
                 ActorName = c.ResponsibleEmployee ?? "مدير المعمل",
-                Description = $"إصدار شهادة مطابقة للمنتج {c.FinalProductName} بكمية مصنعة {c.ActualFinalProductQuantity:N2} طن",
+                Description = $"إصدار شهادة مطابقة للمنتج {c.FinalProductName} بكمية مصنعة {c.ActualFinalProductQuantity:N2} كجم",
                 Timestamp = c.ProductionCompletionDateTime,
                 Status = c.ApprovalStatus,
                 StatusAr = GetStatusAr(c.ApprovalStatus),
                 AmountOrQuantity = c.ActualFinalProductQuantity,
-                Unit = "طن"
+                Unit = "كجم"
             });
         }
 
@@ -2718,12 +2718,12 @@ public class ManagementController : ControllerBase
                 ActionAr = "تشغيل وتصنيع",
                 ReferenceNumber = p.ProcessNumber,
                 ActorName = string.IsNullOrWhiteSpace(p.ResponsibleEmployee) ? (p.CreatedBy ?? "مدير الإنتاج") : p.ResponsibleEmployee,
-                Description = $"تشغيل عملية إنتاج - ناتج {p.TotalOutputQuantity:N2} طن، وهالك {p.TotalWasteQuantity:N2} طن ({p.WastePercentage:N2}%)",
+                Description = $"تشغيل عملية إنتاج - ناتج {p.TotalOutputQuantity:N2} كجم، وهالك {p.TotalWasteQuantity:N2} كجم ({p.WastePercentage:N2}%)",
                 Timestamp = p.ProductionDate,
                 Status = p.Status,
                 StatusAr = p.Status == "COMPLETED" ? "مكتمل" : (p.Status == "IN_PROGRESS" ? "قيد التشغيل" : "معلق"),
                 AmountOrQuantity = p.TotalOutputQuantity,
-                Unit = "طن"
+                Unit = "كجم"
             });
         }
 
@@ -2778,12 +2778,12 @@ public class ManagementController : ControllerBase
                 ActionAr = "عقد أمر شراء",
                 ReferenceNumber = po.PONumber,
                 ActorName = string.IsNullOrWhiteSpace(po.Supplier) ? "إدارة المشتريات" : po.Supplier,
-                Description = $"أمر توريد خامة {po.MaterialName} بكمية {po.Quantity:N2} طن",
+                Description = $"أمر توريد خامة {po.MaterialName} بكمية {po.Quantity:N2} كجم",
                 Timestamp = po.OrderDate,
                 Status = po.Status,
                 StatusAr = GetStatusAr(po.Status),
                 AmountOrQuantity = po.Quantity,
-                Unit = "طن"
+                Unit = "كجم"
             });
         }
 

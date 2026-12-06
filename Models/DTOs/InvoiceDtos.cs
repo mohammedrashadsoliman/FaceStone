@@ -106,7 +106,7 @@ public class InvoiceItemDto
     public string? BatchNumber { get; set; }
     public string? ProductionOrderNumber { get; set; }
     public decimal Quantity { get; set; }
-    public string Unit { get; set; } = "طن";
+    public string Unit { get; set; } = MeasurementUnit.KilogramAr;
     public decimal UnitPrice { get; set; }
     public decimal LineTotal { get; set; }
     public string? Destination { get; set; }
@@ -184,7 +184,7 @@ public class CreateInvoiceItemDto
     [Range(0.001, 1000000.0, ErrorMessage = "الكمية يجب أن تكون رقماً موجباً.")]
     public decimal? Quantity { get; set; }
 
-    public string Unit { get; set; } = "طن";
+    public string Unit { get; set; } = MeasurementUnit.KilogramAr;
 }
 
 public class UpdateInvoiceDto : CreateInvoiceDto
@@ -205,7 +205,7 @@ public class EligibleTransportationTransactionDto
     public decimal TotalTransportedQuantity { get; set; }
     public decimal PreviouslyInvoicedQuantity { get; set; }
     public decimal RemainingInvoicableQuantity { get; set; }
-    public string Unit { get; set; } = "طن";
+    public string Unit { get; set; } = MeasurementUnit.KilogramAr;
     public DateTime TransactionDate { get; set; }
     public string TransactionDateFormatted => TransactionDate.ToString("yyyy-MM-dd HH:mm");
     public string Destination { get; set; } = string.Empty;
@@ -226,7 +226,7 @@ public class EligiblePurchaseOrderDto
     public decimal OrderedQuantity { get; set; }
     public decimal PreviouslyInvoicedQuantity { get; set; }
     public decimal RemainingQuantity { get; set; }
-    public string Unit { get; set; } = "طن";
+    public string Unit { get; set; } = MeasurementUnit.KilogramAr;
     public decimal UnitPrice { get; set; }
     public decimal TotalValue { get; set; }
     public DateTime OrderDate { get; set; }
@@ -250,7 +250,7 @@ public class CreatePurchaseOrderDto
     public decimal Quantity { get; set; }
 
     [MaxLength(50)]
-    public string Unit { get; set; } = "طن";
+    public string Unit { get; set; } = MeasurementUnit.KilogramAr;
 
     [Range(0.01, 100000000, ErrorMessage = "سعر الوحدة يجب أن يكون رقماً موجباً.")]
     public decimal UnitPrice { get; set; }
@@ -278,7 +278,7 @@ public class UpdatePurchaseOrderDto
     public decimal Quantity { get; set; }
 
     [MaxLength(50)]
-    public string Unit { get; set; } = "طن";
+    public string Unit { get; set; } = MeasurementUnit.KilogramAr;
 
     [Range(0.01, 100000000, ErrorMessage = "سعر الوحدة يجب أن يكون رقماً موجباً.")]
     public decimal UnitPrice { get; set; }

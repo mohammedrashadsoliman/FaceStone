@@ -34,7 +34,7 @@ public class WarehouseBatchAvailabilityDto
     public decimal AvailableQuantity { get; set; }
     public decimal CurrentQuantity => AvailableQuantity;
 
-    public string Unit { get; set; } = "طن";
+    public string Unit { get; set; } = MeasurementUnit.KilogramAr;
     public string ComplyStatus { get; set; } = "COMPLY";
     public string ComplyStatusAr => "مطابق (معتمد)";
 

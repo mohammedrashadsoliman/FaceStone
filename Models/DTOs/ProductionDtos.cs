@@ -25,7 +25,7 @@ public class ProductionInventoryItemDto
     public int StorageLocationId { get; set; }
     public string StorageLocationName { get; set; } = string.Empty;
     public decimal AvailableQuantity { get; set; }
-    public string Unit { get; set; } = "طن";
+    public string Unit { get; set; } = MeasurementUnit.KilogramAr;
     public decimal ReservedQuantity { get; set; }
     public decimal AvailableForNewOrders { get; set; }
     public int? ProductionReferenceNumber { get; set; }
@@ -51,7 +51,7 @@ public class CreateProductionOrderItemDto
 {
     public int RawMaterialId { get; set; }
     public decimal RequestedQuantity { get; set; }
-    public string Unit { get; set; } = "طن";
+    public string Unit { get; set; } = MeasurementUnit.KilogramAr;
     public string? Notes { get; set; }
 }
 
@@ -60,7 +60,7 @@ public class CreateProductionOrderRequestDto
     public int? ProductionReferenceNumber { get; set; }
     public string ProductName { get; set; } = string.Empty;
     public decimal RequestedQuantity { get; set; }
-    public string Unit { get; set; } = "طن";
+    public string Unit { get; set; } = MeasurementUnit.KilogramAr;
     public int StorageLocationId { get; set; }
     public DateTime? PlannedStartDate { get; set; }
     public string? Notes { get; set; }
@@ -76,7 +76,7 @@ public class ProductionOrderItemDto
     public decimal RequestedQuantity { get; set; }
     public decimal IssuedQuantity { get; set; }
     public decimal ConsumedQuantity { get; set; }
-    public string Unit { get; set; } = "طن";
+    public string Unit { get; set; } = MeasurementUnit.KilogramAr;
     public int? StorageLocationId { get; set; }
     public string? Notes { get; set; }
 }
@@ -88,7 +88,7 @@ public class ProductionOrderDto
     public int? ProductionReferenceNumber { get; set; }
     public string ProductName { get; set; } = string.Empty;
     public decimal RequestedQuantity { get; set; }
-    public string Unit { get; set; } = "طن";
+    public string Unit { get; set; } = MeasurementUnit.KilogramAr;
     public int StorageLocationId { get; set; }
     public string StorageLocationName { get; set; } = string.Empty;
     public string Status { get; set; } = string.Empty;
@@ -170,7 +170,7 @@ public class CreateProductionOutputRequestDto
     public string ProductName { get; set; } = string.Empty;
     public string Classification { get; set; } = "FINISHED"; // SEMI_FINISHED | FINISHED | RECOVERABLE_WASTE
     public decimal Quantity { get; set; }
-    public string Unit { get; set; } = "طن";
+    public string Unit { get; set; } = MeasurementUnit.KilogramAr;
     public string ProductionStage { get; set; } = string.Empty;
     public string? NextStage { get; set; }
     public int? DestinationStorageLocationId { get; set; }
@@ -184,7 +184,7 @@ public class ProductionOutputSummaryDto
     public string ProductName { get; set; } = string.Empty;
     public string Classification { get; set; } = string.Empty;
     public decimal Quantity { get; set; }
-    public string Unit { get; set; } = "طن";
+    public string Unit { get; set; } = MeasurementUnit.KilogramAr;
     public string ProductionStage { get; set; } = string.Empty;
     public string LaboratoryConformityStatus { get; set; } = string.Empty;
     public bool IsStorageReceived { get; set; }
@@ -203,7 +203,7 @@ public class ProductionOutputDto
     public string ProductName { get; set; } = string.Empty;
     public string Classification { get; set; } = string.Empty;
     public decimal Quantity { get; set; }
-    public string Unit { get; set; } = "طن";
+    public string Unit { get; set; } = MeasurementUnit.KilogramAr;
     public string ProductionStage { get; set; } = string.Empty;
     public DateTime OutputDate { get; set; }
     public string ResponsibleEmployee { get; set; } = string.Empty;
@@ -273,7 +273,7 @@ public class DailyProductionItemInputDto
     public string ProductName { get; set; } = string.Empty;
     public int? ProductId { get; set; }
     public decimal Quantity { get; set; }
-    public string Unit { get; set; } = "طن";
+    public string Unit { get; set; } = MeasurementUnit.KilogramAr;
     public decimal? ProductWaste { get; set; }
 }
 
@@ -295,7 +295,7 @@ public class DailyProductionDetailDto
     public int? ProductId { get; set; }
     public string ProductName { get; set; } = string.Empty;
     public decimal Quantity { get; set; }
-    public string Unit { get; set; } = "طن";
+    public string Unit { get; set; } = MeasurementUnit.KilogramAr;
     public decimal ProductionRatePerHour { get; set; }
     public decimal? ProductWaste { get; set; }
     public decimal? NetQuantity { get; set; }
@@ -332,7 +332,7 @@ public class DailyProductAggregateDto
 {
     public string ProductName { get; set; } = string.Empty;
     public decimal TotalQuantity { get; set; }
-    public string Unit { get; set; } = "طن";
+    public string Unit { get; set; } = MeasurementUnit.KilogramAr;
     public int SubmissionsCount { get; set; }
 }
 
@@ -372,7 +372,7 @@ public class AvailableWarehouseBatchDto
     public string StorageLocationName { get; set; } = string.Empty;
     public decimal InitialQuantity { get; set; }
     public decimal AvailableQuantity { get; set; }
-    public string Unit { get; set; } = "طن";
+    public string Unit { get; set; } = MeasurementUnit.KilogramAr;
     public DateTime ImportDate { get; set; }
     public string Status { get; set; } = string.Empty;
 }
@@ -400,7 +400,7 @@ public class CreateFinishedProductRequestDto
     public string FinishedProductName { get; set; } = string.Empty;
     public string ManufactureNumber { get; set; } = string.Empty;
     public decimal ManufacturedQuantity { get; set; }
-    public string Unit { get; set; } = "طن";
+    public string Unit { get; set; } = MeasurementUnit.KilogramAr;
     public int? DestinationStorageLocationId { get; set; }
     public string? DestinationStorageLocationName { get; set; }
     public DateTime? ProductionDate { get; set; }
@@ -424,7 +424,7 @@ public class ProductionProcessMaterialDto
     public decimal AvailableQuantityBefore { get; set; }
     public decimal ConsumedQuantity { get; set; }
     public decimal RemainingQuantityAfter { get; set; }
-    public string Unit { get; set; } = "طن";
+    public string Unit { get; set; } = MeasurementUnit.KilogramAr;
     public DateTime CreatedAt { get; set; }
 }
 
@@ -438,7 +438,7 @@ public class ProductionFinishedProductDto
     public string FinishedProductName { get; set; } = string.Empty;
     public string ManufactureNumber { get; set; } = string.Empty;
     public decimal ManufacturedQuantity { get; set; }
-    public string Unit { get; set; } = "طن";
+    public string Unit { get; set; } = MeasurementUnit.KilogramAr;
     public int? DestinationStorageLocationId { get; set; }
     public string? DestinationStorageLocationName { get; set; }
     public DateTime ProductionDate { get; set; }
@@ -479,7 +479,7 @@ public class ProductionProcessDetailDto
     public decimal TotalOutputQuantity { get; set; }
     public decimal TotalWasteQuantity { get; set; }
     public decimal WastePercentage { get; set; }
-    public string Unit { get; set; } = "طن";
+    public string Unit { get; set; } = MeasurementUnit.KilogramAr;
     public string Status { get; set; } = string.Empty;
     public string ResponsibleEmployee { get; set; } = string.Empty;
     public string? Notes { get; set; }
@@ -503,7 +503,7 @@ public class EligibleProductionProcessDto
     public decimal TotalInputQuantity { get; set; }
     public decimal TotalOutputQuantity { get; set; }
     public decimal RemainingInputQuantity { get; set; }
-    public string Unit { get; set; } = "طن";
+    public string Unit { get; set; } = MeasurementUnit.KilogramAr;
     public DateTime ProductionDate { get; set; }
     public string ResponsibleEmployee { get; set; } = string.Empty;
     public string Status { get; set; } = string.Empty;
@@ -548,7 +548,7 @@ public class CreateProductionOrderFormulaItemDto
     public int WarehouseBatchId { get; set; }
     public decimal RequestedQuantity { get; set; }
     public string? MaterialType { get; set; }
-    public string Unit { get; set; } = "طن";
+    public string Unit { get; set; } = MeasurementUnit.KilogramAr;
 }
 
 public class CreateLaboratoryProductionOrderRequestDto
@@ -556,7 +556,7 @@ public class CreateLaboratoryProductionOrderRequestDto
     public string ProductName { get; set; } = string.Empty;
     public string? ProductDescription { get; set; }
     public decimal RequiredQuantity { get; set; }
-    public string Unit { get; set; } = "طن";
+    public string Unit { get; set; } = MeasurementUnit.KilogramAr;
     public int? StorageLocationId { get; set; }
     public string? ProductionInstructions { get; set; }
     public string? Notes { get; set; }
@@ -570,7 +570,7 @@ public class EligibleProductionOrderForFinishedDto
     public string ProductName { get; set; } = string.Empty;
     public string? ProductDescription { get; set; }
     public decimal RequestedQuantity { get; set; }
-    public string Unit { get; set; } = "طن";
+    public string Unit { get; set; } = MeasurementUnit.KilogramAr;
     public decimal TotalPlannedRawMaterialQuantity { get; set; }
     public decimal TotalTransferredQuantity { get; set; }
     public int? LinkedProductionProcessId { get; set; }
@@ -619,7 +619,7 @@ public class LaboratoryProductionOrderItemDto
     public decimal IssuedQuantity { get; set; }
     public decimal TransferredQuantity => IssuedQuantity;
     public decimal RemainingToTransfer => Math.Max(0, RequestedQuantity - IssuedQuantity);
-    public string Unit { get; set; } = "طن";
+    public string Unit { get; set; } = MeasurementUnit.KilogramAr;
 }
 
 public class LaboratoryProductionOrderTransferDto
@@ -630,7 +630,7 @@ public class LaboratoryProductionOrderTransferDto
     public string BatchNumber { get; set; } = string.Empty;
     public string MaterialName { get; set; } = string.Empty;
     public decimal TransferredQuantity { get; set; }
-    public string Unit { get; set; } = "طن";
+    public string Unit { get; set; } = MeasurementUnit.KilogramAr;
     public string StorageLocationName { get; set; } = string.Empty;
     public string ConfirmedBy { get; set; } = string.Empty;
     public DateTime ConfirmedAt { get; set; }
@@ -646,7 +646,7 @@ public class LaboratoryProductionOrderSummaryDto
     public string? ProductDescription { get; set; }
     public decimal RequestedQuantity { get; set; }
     public decimal RequiredQuantity => RequestedQuantity;
-    public string Unit { get; set; } = "طن";
+    public string Unit { get; set; } = MeasurementUnit.KilogramAr;
     public int StorageLocationId { get; set; }
     public string StorageLocationName { get; set; } = string.Empty;
     public decimal TotalPlannedRawMaterialQuantity { get; set; }

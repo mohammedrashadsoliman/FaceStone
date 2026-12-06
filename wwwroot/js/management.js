@@ -885,13 +885,13 @@
 
           // Transportation Card Metrics
           this.setElText('hub-trans-trips', this.formatNumber(d.transportation?.tripsCount, 0));
-          this.setElText('hub-trans-qty', `${this.formatNumber(d.transportation?.totalReceivedQuantity, 2)} طن`);
-          this.setElText('hub-trans-waste', `${this.formatNumber(d.transportation?.totalWasteQuantity, 2)} طن`);
+          this.setElText('hub-trans-qty', `${this.formatNumber(d.transportation?.totalReceivedQuantity, 2)} كجم`);
+          this.setElText('hub-trans-waste', `${this.formatNumber(d.transportation?.totalWasteQuantity, 2)} كجم`);
 
           // Storage Card Metrics
-          this.setElText('hub-storage-deposit', `${this.formatNumber(d.storage?.totalDeposit, 2)} طن`);
-          this.setElText('hub-storage-issue', `${this.formatNumber(d.storage?.totalIssue, 2)} طن`);
-          this.setElText('hub-storage-balance', `${this.formatNumber(d.storage?.currentBalance, 2)} طن`);
+          this.setElText('hub-storage-deposit', `${this.formatNumber(d.storage?.totalDeposit, 2)} كجم`);
+          this.setElText('hub-storage-issue', `${this.formatNumber(d.storage?.totalIssue, 2)} كجم`);
+          this.setElText('hub-storage-balance', `${this.formatNumber(d.storage?.currentBalance, 2)} كجم`);
 
           // Finance Card Metrics
           this.setElText('hub-fin-expenses', this.formatCurrency(d.finance?.totalExpenses));
@@ -906,7 +906,7 @@
           // Suppliers Card Metrics
           this.setElText('hub-sup-count', this.formatNumber(d.suppliers?.totalSuppliers, 0));
           this.setElText('hub-sup-pos', this.formatNumber(d.suppliers?.totalPos, 0));
-          this.setElText('hub-sup-remqty', `${this.formatNumber(d.suppliers?.totalRemainingQuantity, 2)} طن`);
+          this.setElText('hub-sup-remqty', `${this.formatNumber(d.suppliers?.totalRemainingQuantity, 2)} كجم`);
 
           // Laboratory & Traceability Card Metrics
           try {
@@ -914,8 +914,8 @@
             if (labRes && labRes.success && labRes.data) {
               const ld = labRes.data;
               this.setElText('hub-lab-lifecycles', this.formatNumber(ld.activeProductionLifecycles || 0, 0));
-              this.setElText('hub-lab-accepted', `${this.formatNumber(ld.totalAcceptedRawMaterial || 0, 1)} طن`);
-              this.setElText('hub-lab-finalprod', `${this.formatNumber(ld.totalConformingFinishedProduct || 0, 1)} طن`);
+              this.setElText('hub-lab-accepted', `${this.formatNumber(ld.totalAcceptedRawMaterial || 0, 1)} كجم`);
+              this.setElText('hub-lab-finalprod', `${this.formatNumber(ld.totalConformingFinishedProduct || 0, 1)} كجم`);
             }
           } catch (e) {
             console.warn('Could not load laboratory stats in overview:', e);
@@ -928,7 +928,7 @@
               const pd = prdRes.data;
               this.setElText('hub-prd-batches', this.formatNumber(pd.activeBatches || 0, 0));
               this.setElText('hub-prd-holds', this.formatNumber(pd.onHoldBatches || 0, 0));
-              this.setElText('hub-prd-output', `${this.formatNumber(pd.totalProducedOutput || 0, 1)} طن`);
+              this.setElText('hub-prd-output', `${this.formatNumber(pd.totalProducedOutput || 0, 1)} كجم`);
             }
           } catch (e) {
             console.warn('Could not load production stats in overview:', e);
@@ -969,7 +969,7 @@
           // 2. Today's Cross-Department Operational Snapshot Strip
           if (d.todayProduction) {
             const tp = d.todayProduction;
-            this.setElText('today-prod-output', `${this.formatNumber(tp.todayOutputQuantity, 2)} طن`);
+            this.setElText('today-prod-output', `${this.formatNumber(tp.todayOutputQuantity, 2)} كجم`);
             this.setElText('today-prod-input', this.formatNumber(tp.todayInputQuantity, 2));
             this.setElText('today-prod-waste', this.formatNumber(tp.todayWasteQuantity, 2));
             this.setElText('today-prod-wastepct', `${(tp.todayWastePercentage || 0).toFixed(2)}%`);
@@ -978,7 +978,7 @@
 
           if (d.warehouseInventory) {
             const wi = d.warehouseInventory;
-            this.setElText('today-storage-stock', `${this.formatNumber(wi.totalRawMaterialStock, 2)} طن`);
+            this.setElText('today-storage-stock', `${this.formatNumber(wi.totalRawMaterialStock, 2)} كجم`);
             this.setElText('today-storage-batches', `${wi.activeBatchesCount || 0} دفعة نشطة`);
             this.setElText('today-storage-deposit', this.formatNumber(wi.todayDepositQuantity, 2));
             this.setElText('today-storage-issue', this.formatNumber(wi.todayIssueQuantity, 2));
@@ -986,7 +986,7 @@
 
           if (d.todayTransportation) {
             const tt = d.todayTransportation;
-            this.setElText('today-trans-net', `${this.formatNumber(tt.todayReceivedQuantity, 2)} طن`);
+            this.setElText('today-trans-net', `${this.formatNumber(tt.todayReceivedQuantity, 2)} كجم`);
             this.setElText('today-trans-trucks', `${tt.activeCarsToday || 0} شاحنة`);
             this.setElText('today-trans-trips', this.formatNumber(tt.todayTripsCount, 0));
             this.setElText('today-trans-waste', this.formatNumber(tt.todayWasteQuantity, 2));
@@ -1125,7 +1125,7 @@
           const d = res.data;
           this.setElText('mgmt-kpi-lab-reports', this.formatNumber(d.totalRawMaterialReports, 0));
           this.setElText('mgmt-kpi-lab-compliance', `${(d.complianceRate || 0).toFixed(1)}%`);
-          this.setElText('mgmt-kpi-lab-accepted', `${this.formatNumber(d.totalRawMaterialAcceptedQuantity, 2)} طن`);
+          this.setElText('mgmt-kpi-lab-accepted', `${this.formatNumber(d.totalRawMaterialAcceptedQuantity, 2)} كجم`);
           this.setElText('mgmt-kpi-lab-certs', this.formatNumber(d.totalFinalCertificates, 0));
 
           if (this.labReportsBadge) this.labReportsBadge.textContent = `${(d.recentReports || []).length} تقرير`;
@@ -1194,9 +1194,9 @@
           this.setElText('mgmt-kpi-prod-orders', this.formatNumber(d.totalProductionOrders, 0));
           this.setElText('mgmt-kpi-prod-activeorders', this.formatNumber(d.activeProductionOrders, 0));
           this.setElText('mgmt-kpi-prod-processes', this.formatNumber(d.totalProcessesCount, 0));
-          this.setElText('mgmt-kpi-prod-output', `${this.formatNumber(d.totalOutputQuantity, 2)} طن`);
+          this.setElText('mgmt-kpi-prod-output', `${this.formatNumber(d.totalOutputQuantity, 2)} كجم`);
           this.setElText('mgmt-kpi-prod-waste', `${(d.overallWastePercentage || 0).toFixed(2)}%`);
-          this.setElText('mgmt-kpi-prod-wasteqty', `${this.formatNumber(d.totalWasteQuantity, 2)} طن`);
+          this.setElText('mgmt-kpi-prod-wasteqty', `${this.formatNumber(d.totalWasteQuantity, 2)} كجم`);
 
           if (this.prodProcessesBadge) this.prodProcessesBadge.textContent = `${(d.recentProcesses || []).length} عملية`;
           if (this.prodOrdersBadge) this.prodOrdersBadge.textContent = `${(d.recentOrders || []).length} أمر`;
@@ -1230,10 +1230,10 @@
                 <tr>
                   <td><code>${this.escapeHtml(o.orderNumber)}</code></td>
                   <td><b>${this.escapeHtml(o.productName)}</b></td>
-                  <td>${this.formatNumber(o.targetQuantity, 2)} طن</td>
-                  <td style="color:#059669; font-weight:700;">${this.formatNumber(o.producedQuantity, 2)} طن</td>
-                  <td>${this.formatNumber(o.totalPlannedRawMaterialQuantity, 2)} طن</td>
-                  <td>${this.formatNumber(o.totalTransferredQuantity, 2)} طن</td>
+                  <td>${this.formatNumber(o.targetQuantity, 2)} كجم</td>
+                  <td style="color:#059669; font-weight:700;">${this.formatNumber(o.producedQuantity, 2)} كجم</td>
+                  <td>${this.formatNumber(o.totalPlannedRawMaterialQuantity, 2)} كجم</td>
+                  <td>${this.formatNumber(o.totalTransferredQuantity, 2)} كجم</td>
                   <td>
                     <div style="display:flex; align-items:center; gap: 6px;">
                       <div class="mgmt-progress-bar-wrap" style="flex:1;">
@@ -1439,8 +1439,8 @@
             <td>${this.escapeHtml(t.driverName || '-')}</td>
             <td class="font-mono text-secondary">${internalWb}</td>
             <td class="font-mono text-secondary">${externalWb}</td>
-            <td class="font-mono text-green"><strong>${this.formatNumber(t.netWeight, 3)}</strong> طن</td>
-            <td class="font-mono text-red">${this.formatNumber(t.wasteQuantity, 3)} طن</td>
+            <td class="font-mono text-green"><strong>${this.formatNumber(t.netWeight, 3)}</strong> كجم</td>
+            <td class="font-mono text-red">${this.formatNumber(t.wasteQuantity, 3)} كجم</td>
             <td class="font-mono">${times}</td>
             <td class="font-mono">${duration}</td>
             <td>${this.renderStatusBadge(t.receivingStatus || t.transactionStatus)}</td>
@@ -1501,19 +1501,19 @@
               </div>
               <div class="mgmt-detail-field">
                 <span class="mgmt-detail-field-label">الميزان الداخلي:</span>
-                <span class="mgmt-detail-field-value font-mono">${this.escapeHtml(t.internalWeighbridgeCode || '-')} (صافي: ${this.formatNumber(t.internalNetWeight, 3)} طن)</span>
+                <span class="mgmt-detail-field-value font-mono">${this.escapeHtml(t.internalWeighbridgeCode || '-')} (صافي: ${this.formatNumber(t.internalNetWeight, 3)} كجم)</span>
               </div>
               <div class="mgmt-detail-field">
                 <span class="mgmt-detail-field-label">الميزان الخارجي:</span>
-                <span class="mgmt-detail-field-value font-mono">${this.escapeHtml(t.externalWeighbridgeCode || '-')} (صافي: ${this.formatNumber(t.externalNetWeight, 3)} طن)</span>
+                <span class="mgmt-detail-field-value font-mono">${this.escapeHtml(t.externalWeighbridgeCode || '-')} (صافي: ${this.formatNumber(t.externalNetWeight, 3)} كجم)</span>
               </div>
               <div class="mgmt-detail-field">
                 <span class="mgmt-detail-field-label">الكمية الصافية المستلمة:</span>
-                <span class="mgmt-detail-field-value font-mono text-green font-bold">${this.formatNumber(t.netWeight, 3)} طن</span>
+                <span class="mgmt-detail-field-value font-mono text-green font-bold">${this.formatNumber(t.netWeight, 3)} كجم</span>
               </div>
               <div class="mgmt-detail-field">
                 <span class="mgmt-detail-field-label">كمية الهالك (Waste):</span>
-                <span class="mgmt-detail-field-value font-mono text-red">${this.formatNumber(t.wasteQuantity, 3)} طن</span>
+                <span class="mgmt-detail-field-value font-mono text-red">${this.formatNumber(t.wasteQuantity, 3)} كجم</span>
               </div>
               <div class="mgmt-detail-field">
                 <span class="mgmt-detail-field-label">وقت المغادرة:</span>
@@ -1613,9 +1613,9 @@
           <div class="mgmt-material-pill">
             <div class="mgmt-material-pill-title">${this.escapeHtml(m.material)}</div>
             <div class="mgmt-material-pill-stats">
-              <div>وارد: <span class="text-green font-mono">${this.formatNumber(m.incomingQuantity, 2)}</span> طن</div>
-              <div>منصرف: <span class="text-red font-mono">${this.formatNumber(m.outgoingQuantity, 2)}</span> طن</div>
-              <div>رصيد صافي: <strong class="text-gold font-mono">${this.formatNumber(bal, 2)}</strong> طن</div>
+              <div>وارد: <span class="text-green font-mono">${this.formatNumber(m.incomingQuantity, 2)}</span> كجم</div>
+              <div>منصرف: <span class="text-red font-mono">${this.formatNumber(m.outgoingQuantity, 2)}</span> كجم</div>
+              <div>رصيد صافي: <strong class="text-gold font-mono">${this.formatNumber(bal, 2)}</strong> كجم</div>
             </div>
           </div>
         `;
@@ -1647,7 +1647,7 @@
             <td><span class="mgmt-code-pill text-gold font-mono">${this.escapeHtml(s.poNumber || '-')}</span></td>
             <td class="font-mono text-green">${s.incomingQuantity > 0 ? this.formatNumber(s.incomingQuantity, 3) : '-'}</td>
             <td class="font-mono text-red">${s.outgoingQuantity > 0 ? this.formatNumber(s.outgoingQuantity, 3) : '-'}</td>
-            <td class="font-mono text-gold"><strong>${this.formatNumber(s.closingBalance, 3)}</strong> طن</td>
+            <td class="font-mono text-gold"><strong>${this.formatNumber(s.closingBalance, 3)}</strong> كجم</td>
             <td class="font-mono text-secondary">${internalWb}</td>
             <td class="font-mono text-secondary">${externalWb}</td>
             <td>${this.escapeHtml(s.receivingEmployee || '-')}</td>
@@ -1704,23 +1704,23 @@
               </div>
               <div class="mgmt-detail-field">
                 <span class="mgmt-detail-field-label">الكمية الواردة (إيداع):</span>
-                <span class="mgmt-detail-field-value font-mono text-green font-bold">${s.incomingQuantity > 0 ? `${this.formatNumber(s.incomingQuantity, 3)} طن` : '-'}</span>
+                <span class="mgmt-detail-field-value font-mono text-green font-bold">${s.incomingQuantity > 0 ? `${this.formatNumber(s.incomingQuantity, 3)} كجم` : '-'}</span>
               </div>
               <div class="mgmt-detail-field">
                 <span class="mgmt-detail-field-label">الكمية المنصرفة (صرف):</span>
-                <span class="mgmt-detail-field-value font-mono text-red font-bold">${s.outgoingQuantity > 0 ? `${this.formatNumber(s.outgoingQuantity, 3)} طن` : '-'}</span>
+                <span class="mgmt-detail-field-value font-mono text-red font-bold">${s.outgoingQuantity > 0 ? `${this.formatNumber(s.outgoingQuantity, 3)} كجم` : '-'}</span>
               </div>
               <div class="mgmt-detail-field">
                 <span class="mgmt-detail-field-label">الرصيد بعد الحركة:</span>
-                <span class="mgmt-detail-field-value font-mono text-gold font-bold">${this.formatNumber(s.closingBalance, 3)} طن</span>
+                <span class="mgmt-detail-field-value font-mono text-gold font-bold">${this.formatNumber(s.closingBalance, 3)} كجم</span>
               </div>
               <div class="mgmt-detail-field">
                 <span class="mgmt-detail-field-label">الميزان الداخلي:</span>
-                <span class="mgmt-detail-field-value font-mono">${this.escapeHtml(s.internalWeighbridgeCode || '-')} (صافي: ${this.formatNumber(s.internalNetWeight, 3)} طن)</span>
+                <span class="mgmt-detail-field-value font-mono">${this.escapeHtml(s.internalWeighbridgeCode || '-')} (صافي: ${this.formatNumber(s.internalNetWeight, 3)} كجم)</span>
               </div>
               <div class="mgmt-detail-field">
                 <span class="mgmt-detail-field-label">الميزان الخارجي:</span>
-                <span class="mgmt-detail-field-value font-mono">${this.escapeHtml(s.externalWeighbridgeCode || '-')} (صافي: ${this.formatNumber(s.externalNetWeight, 3)} طن)</span>
+                <span class="mgmt-detail-field-value font-mono">${this.escapeHtml(s.externalWeighbridgeCode || '-')} (صافي: ${this.formatNumber(s.externalNetWeight, 3)} كجم)</span>
               </div>
               <div class="mgmt-detail-field">
                 <span class="mgmt-detail-field-label">الموظف المسؤول:</span>
@@ -1813,11 +1813,11 @@
           <td><span class="mgmt-code-pill text-gold font-mono">${this.escapeHtml(p.poNumber)}</span></td>
           <td><strong>${this.escapeHtml(p.supplier)}</strong></td>
           <td class="font-mono">${this.formatDate(p.orderDate)}</td>
-          <td class="font-mono">${this.formatNumber(p.quantity, 2)} طن</td>
-          <td class="font-mono">${this.formatCurrency(p.tonPrice)}</td>
+          <td class="font-mono">${this.formatNumber(p.quantity, 2)} كجم</td>
+          <td class="font-mono">${this.formatUnitCurrency(p.tonPrice)}</td>
           <td class="font-mono text-gold"><strong>${this.formatCurrency(p.totalValue)}</strong></td>
-          <td class="font-mono text-green">${this.formatNumber(p.deliveredQuantity, 2)} طن</td>
-          <td class="font-mono">${this.formatNumber(p.remainingQuantity, 2)} طن</td>
+          <td class="font-mono text-green">${this.formatNumber(p.deliveredQuantity, 2)} كجم</td>
+          <td class="font-mono">${this.formatNumber(p.remainingQuantity, 2)} كجم</td>
           <td>${this.renderProgressBar(p.progressPercentage)}</td>
           <td>${this.renderPaymentBadge(p.paymentStatus)}</td>
           <td class="font-mono text-secondary">${this.escapeHtml(p.invoiceNumber || '-')}</td>
@@ -1908,11 +1908,11 @@
               </div>
               <div class="mgmt-detail-field">
                 <span class="mgmt-detail-field-label">الكمية المطلوبة:</span>
-                <span class="mgmt-detail-field-value font-mono">${this.formatNumber(p.quantity, 2)} طن</span>
+                <span class="mgmt-detail-field-value font-mono">${this.formatNumber(p.quantity, 2)} كجم</span>
               </div>
               <div class="mgmt-detail-field">
-                <span class="mgmt-detail-field-label">سعر الطن:</span>
-                <span class="mgmt-detail-field-value font-mono">${this.formatCurrency(p.tonPrice)}</span>
+                <span class="mgmt-detail-field-label">سعر الكيلو:</span>
+                <span class="mgmt-detail-field-value font-mono">${this.formatUnitCurrency(p.tonPrice)}</span>
               </div>
               <div class="mgmt-detail-field">
                 <span class="mgmt-detail-field-label">القيمة الإجمالية:</span>
@@ -1920,15 +1920,15 @@
               </div>
               <div class="mgmt-detail-field">
                 <span class="mgmt-detail-field-label">الكمية الموردة:</span>
-                <span class="mgmt-detail-field-value font-mono text-green font-bold">${this.formatNumber(p.deliveredQuantity, 2)} طن</span>
+                <span class="mgmt-detail-field-value font-mono text-green font-bold">${this.formatNumber(p.deliveredQuantity, 2)} كجم</span>
               </div>
               <div class="mgmt-detail-field">
                 <span class="mgmt-detail-field-label">الكمية المتبقية:</span>
-                <span class="mgmt-detail-field-value font-mono text-red">${this.formatNumber(p.remainingQuantity, 2)} طن</span>
+                <span class="mgmt-detail-field-value font-mono text-red">${this.formatNumber(p.remainingQuantity, 2)} كجم</span>
               </div>
               <div class="mgmt-detail-field">
                 <span class="mgmt-detail-field-label">كمية الهالك (Waste):</span>
-                <span class="mgmt-detail-field-value font-mono text-red">${this.formatNumber(p.wasteQuantity, 2)} طن</span>
+                <span class="mgmt-detail-field-value font-mono text-red">${this.formatNumber(p.wasteQuantity, 2)} كجم</span>
               </div>
               <div class="mgmt-detail-field">
                 <span class="mgmt-detail-field-label">نسبة الإنجاز:</span>
@@ -1944,11 +1944,11 @@
               </div>
               <div class="mgmt-detail-field">
                 <span class="mgmt-detail-field-label">شحنات النقل المسجلة:</span>
-                <span class="mgmt-detail-field-value font-mono">${this.formatNumber(p.transportationTripsCount || 0, 0)} نقلة (صافي: ${this.formatNumber(p.transportationDeliveredWeight || 0, 3)} طن)</span>
+                <span class="mgmt-detail-field-value font-mono">${this.formatNumber(p.transportationTripsCount || 0, 0)} نقلة (صافي: ${this.formatNumber(p.transportationDeliveredWeight || 0, 3)} كجم)</span>
               </div>
               <div class="mgmt-detail-field">
                 <span class="mgmt-detail-field-label">حركات المخزن المسجلة:</span>
-                <span class="mgmt-detail-field-value font-mono">${this.formatNumber(p.storageTransactionsCount || 0, 0)} حركة (وارد: ${this.formatNumber(p.storageDeliveredQuantity || 0, 3)} طن)</span>
+                <span class="mgmt-detail-field-value font-mono">${this.formatNumber(p.storageTransactionsCount || 0, 0)} حركة (وارد: ${this.formatNumber(p.storageDeliveredQuantity || 0, 3)} كجم)</span>
               </div>
             </div>
             <div style="margin-top: 1.5rem; text-align: left;">
@@ -2184,11 +2184,11 @@
         <tr>
           <td><strong>${this.escapeHtml(s.supplierName)}</strong></td>
           <td class="font-mono text-center">${this.formatNumber(s.posCount, 0)}</td>
-          <td class="font-mono">${this.formatNumber(s.originalQuantity, 2)} طن</td>
-          <td class="font-mono text-green">${this.formatNumber(s.deliveredQuantity, 2)} طن</td>
-          <td class="font-mono text-gold">${this.formatNumber(s.remainingQuantity, 2)} طن</td>
-          <td class="font-mono text-red">${this.formatNumber(s.wastedQuantity, 2)} طن</td>
-          <td class="font-mono">${this.formatCurrency(s.tonPrice)}</td>
+          <td class="font-mono">${this.formatNumber(s.originalQuantity, 2)} كجم</td>
+          <td class="font-mono text-green">${this.formatNumber(s.deliveredQuantity, 2)} كجم</td>
+          <td class="font-mono text-gold">${this.formatNumber(s.remainingQuantity, 2)} كجم</td>
+          <td class="font-mono text-red">${this.formatNumber(s.wastedQuantity, 2)} كجم</td>
+          <td class="font-mono">${this.formatUnitCurrency(s.tonPrice)}</td>
           <td class="font-mono text-gold">${this.formatCurrency(s.expectedValue)}</td>
           <td class="font-mono text-green">${this.formatCurrency(s.deliveredValue)}</td>
           <td class="font-mono text-secondary">${this.formatCurrency(s.remainingValue)}</td>
@@ -2246,11 +2246,11 @@
                 <tr>
                   <td><span class="mgmt-code-pill text-gold font-mono">${this.escapeHtml(p.poNumber)}</span></td>
                   <td class="font-mono">${this.formatDate(p.orderDate)}</td>
-                  <td class="font-mono">${this.formatNumber(p.quantity, 2)} طن</td>
-                  <td class="font-mono">${this.formatCurrency(p.tonPrice)}</td>
+                  <td class="font-mono">${this.formatNumber(p.quantity, 2)} كجم</td>
+                  <td class="font-mono">${this.formatUnitCurrency(p.tonPrice)}</td>
                   <td class="font-mono text-gold">${this.formatCurrency(p.totalValue)}</td>
-                  <td class="font-mono text-green">${this.formatNumber(p.deliveredQuantity, 2)} طن</td>
-                  <td class="font-mono">${this.formatNumber(p.remainingQuantity, 2)} طن</td>
+                  <td class="font-mono text-green">${this.formatNumber(p.deliveredQuantity, 2)} كجم</td>
+                  <td class="font-mono">${this.formatNumber(p.remainingQuantity, 2)} كجم</td>
                   <td>${this.renderProgressBar(p.progressPercentage)}</td>
                   <td>${this.renderPaymentBadge(p.paymentStatus)}</td>
                   <td class="font-mono text-secondary">${this.escapeHtml(p.invoiceNumber || '-')}</td>
@@ -2275,8 +2275,8 @@
                   <td>${this.escapeHtml(t.materialType || '-')}</td>
                   <td class="font-mono">${this.escapeHtml(t.carNumber || '-')}</td>
                   <td>${this.escapeHtml(t.driverName || '-')}</td>
-                  <td class="font-mono text-green"><strong>${this.formatNumber(t.netWeight, 3)}</strong> طن</td>
-                  <td class="font-mono text-red">${this.formatNumber(t.wasteQuantity, 3)} طن</td>
+                  <td class="font-mono text-green"><strong>${this.formatNumber(t.netWeight, 3)}</strong> كجم</td>
+                  <td class="font-mono text-red">${this.formatNumber(t.wasteQuantity, 3)} كجم</td>
                   <td>${this.renderStatusBadge(t.receivingStatus)}</td>
                   <td>${this.escapeHtml(t.destination || '-')}</td>
                 </tr>
@@ -2300,7 +2300,7 @@
                   <td><strong>${this.escapeHtml(s.material || '-')}</strong></td>
                   <td class="font-mono text-green">${s.incomingQuantity > 0 ? this.formatNumber(s.incomingQuantity, 3) : '-'}</td>
                   <td class="font-mono text-red">${s.outgoingQuantity > 0 ? this.formatNumber(s.outgoingQuantity, 3) : '-'}</td>
-                  <td class="font-mono text-gold"><strong>${this.formatNumber(s.closingBalance, 3)}</strong> طن</td>
+                  <td class="font-mono text-gold"><strong>${this.formatNumber(s.closingBalance, 3)}</strong> كجم</td>
                   <td>${this.escapeHtml(s.storageLocation || '-')}</td>
                 </tr>
               `).join('');
@@ -2589,6 +2589,14 @@
       return `${this.formatNumber(num, 2)} ج.م`;
     }
 
+    formatUnitCurrency(num) {
+      if (num === null || num === undefined || isNaN(num)) return '- ج.م';
+      return Number(num).toLocaleString('ar-EG', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 4
+      }) + ' ج.م';
+    }
+
     formatDate(dateStr) {
       if (!dateStr) return '-';
       try {
@@ -2751,9 +2759,9 @@
               <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:12px; font-size:0.9rem;">
                 <div>المورد: <strong>${this.escapeHtml(raw.supplierName || 'داخلي')}</strong></div>
                 <div>أمر الشراء: <strong>${this.escapeHtml(raw.purchaseOrderNumber || '-')}</strong></div>
-                <div>الكمية الواردة: <strong>${Number(raw.receivedQuantity || 0).toFixed(3)} طن</strong></div>
-                <div>الكمية المقبولة: <strong style="color:#059669;">${Number(raw.acceptedQuantity || 0).toFixed(3)} طن</strong></div>
-                <div>الكمية المرفوضة: <strong style="color:#DC2626;">${Number(raw.rejectedQuantity || 0).toFixed(3)} طن</strong></div>
+                <div>الكمية الواردة: <strong>${Number(raw.receivedQuantity || 0).toFixed(3)} كجم</strong></div>
+                <div>الكمية المقبولة: <strong style="color:#059669;">${Number(raw.acceptedQuantity || 0).toFixed(3)} كجم</strong></div>
+                <div>الكمية المرفوضة: <strong style="color:#DC2626;">${Number(raw.rejectedQuantity || 0).toFixed(3)} كجم</strong></div>
                 <div>قرار الفحص: <strong>${this.escapeHtml(raw.inspectionDecision || '-')}</strong></div>
               </div>
               ${raw.notes ? `<div style="margin-top:10px; font-size:0.85rem; color:#475569; background:#F8FAFC; padding:8px 12px; border-radius:6px;">ملاحظات المعمل: ${this.escapeHtml(raw.notes)}</div>` : ''}
@@ -2785,7 +2793,7 @@
                     <tr>
                       <td style="padding:6px 10px; border-bottom:1px solid #F1F5F9;"><strong>${this.escapeHtml(o.transactionFormattedNumber)}</strong></td>
                       <td style="padding:6px 10px; border-bottom:1px solid #F1F5F9;">${this.formatDate(o.transactionDate)}</td>
-                      <td style="padding:6px 10px; border-bottom:1px solid #F1F5F9;">${Number(o.totalQuantity).toFixed(3)} طن</td>
+                      <td style="padding:6px 10px; border-bottom:1px solid #F1F5F9;">${Number(o.totalQuantity).toFixed(3)} كجم</td>
                       <td style="padding:6px 10px; border-bottom:1px solid #F1F5F9;">${o.approvalStatus === 'APPROVED' ? 'معتمد ✅' : 'قيد المراجعة ⏳'}</td>
                     </tr>
                   `).join('')}
@@ -2808,7 +2816,7 @@
               <div style="display:flex; flex-direction:column; gap:8px;">
                 ${batches.map(b => `
                   <div style="padding:8px 12px; background:#FAF5FF; border:1px solid #E9D5FF; border-radius:8px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; font-size:0.875rem;">
-                    <div>تشغيلة: <strong>${this.escapeHtml(b.trackingNumber)}</strong> | الخام المصروف: <strong>${Number(b.materialQuantityIssued).toFixed(3)} طن</strong></div>
+                    <div>تشغيلة: <strong>${this.escapeHtml(b.trackingNumber)}</strong> | الخام المصروف: <strong>${Number(b.materialQuantityIssued).toFixed(3)} كجم</strong></div>
                     <div>الحالة: <strong>${this.escapeHtml(b.status || '-')}</strong> | تاريخ التحويل: <strong>${this.formatDate(b.transferDate)}</strong></div>
                   </div>
                 `).join('')}
@@ -2859,10 +2867,10 @@
             ${finalCert ? `
               <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:12px; font-size:0.9rem;">
                 <div>المنتج النهائي: <strong>${this.escapeHtml(finalCert.finalProductName || '-')}</strong></div>
-                <div>الكمية الفعلية المنتجة: <strong style="color:#059669;">${Number(finalCert.actualFinalProductQuantity || 0).toFixed(3)} ${this.escapeHtml(finalCert.quantityUnit || 'طن')}</strong></div>
-                <div>خام الإدخال الفعلي: <strong>${Number(finalCert.actualRawMaterialInputQuantity || 0).toFixed(3)} طن</strong></div>
-                <div>الفرق المحسوب: <strong>${Number(finalCert.calculatedDifferenceQuantity || 0).toFixed(3)} طن</strong></div>
-                <div>الهالك الفعلي المقاس: <strong style="color:#D97706;">${finalCert.actualMeasuredWasteQuantity !== null ? `${Number(finalCert.actualMeasuredWasteQuantity).toFixed(3)} طن` : '—'}</strong></div>
+                <div>الكمية الفعلية المنتجة: <strong style="color:#059669;">${Number(finalCert.actualFinalProductQuantity || 0).toFixed(3)} ${this.escapeHtml(finalCert.quantityUnit || 'كجم')}</strong></div>
+                <div>خام الإدخال الفعلي: <strong>${Number(finalCert.actualRawMaterialInputQuantity || 0).toFixed(3)} كجم</strong></div>
+                <div>الفرق المحسوب: <strong>${Number(finalCert.calculatedDifferenceQuantity || 0).toFixed(3)} كجم</strong></div>
+                <div>الهالك الفعلي المقاس: <strong style="color:#D97706;">${finalCert.actualMeasuredWasteQuantity !== null ? `${Number(finalCert.actualMeasuredWasteQuantity).toFixed(3)} كجم` : '—'}</strong></div>
                 <div>تصنيف الهالك: <strong>${this.escapeHtml(finalCert.wasteClassification || 'هالك عادي')}</strong></div>
                 <div>قرار المطابقة: <strong style="color:${isConforming ? '#059669' : '#DC2626'};">${this.escapeHtml(finalCert.conformityDecision || '-')}</strong></div>
                 <div>الإجراء للمنتج غير المطابق: <strong>${this.escapeHtml(finalCert.nonConformityAction || '—')}</strong></div>
@@ -2882,7 +2890,7 @@
             </div>
             <div style="font-size:0.9rem; color:#475569;">
               ${finalCert?.isStoragePosted
-                ? `تم إيداع كمية (${Number(finalCert.actualFinalProductQuantity).toFixed(3)} طن) من المنتج النهائي '${this.escapeHtml(finalCert.finalProductName)}' في مخزن المنتجات التامة بنجاح ومطابقتها للمواصفات.`
+                ? `تم إيداع كمية (${Number(finalCert.actualFinalProductQuantity).toFixed(3)} كجم) من المنتج النهائي '${this.escapeHtml(finalCert.finalProductName)}' في مخزن المنتجات التامة بنجاح ومطابقتها للمواصفات.`
                 : (finalCert && isConforming
                     ? `شهادة المطابقة معتمدة والكمية جاهزة لإذن الاستلام في مستودع المنتجات التامة بالرقم المرجعي #${refNo}.`
                     : `في انتظار صدور واعتماد شهادة مطابقة المنتج النهائي.`)}

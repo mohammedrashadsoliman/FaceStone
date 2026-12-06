@@ -836,7 +836,7 @@ BEGIN
         Quantity DECIMAL(18,3) NOT NULL,
         RemainingQuantity DECIMAL(18,3) NOT NULL CONSTRAINT DF_PO_RemQty DEFAULT 0,
         Destination NVARCHAR(200) NOT NULL CONSTRAINT DF_PO_Dest DEFAULT 'Cairo Factory',
-        PricePerTon DECIMAL(18,2) NOT NULL,
+        PricePerTon DECIMAL(18,4) NOT NULL,
         TotalValue DECIMAL(18,2) NOT NULL,
         InvoiceNumber NVARCHAR(100) NULL,
         Notes NVARCHAR(1000) NULL,
@@ -1084,7 +1084,7 @@ IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('PurchaseOr
 IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('PurchaseOrders') AND name = 'MaterialName')
     ALTER TABLE PurchaseOrders ADD MaterialName NVARCHAR(200) NOT NULL CONSTRAINT DF_PO_MatName DEFAULT N'مواد خرسانية / ركام';
 IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('PurchaseOrders') AND name = 'Unit')
-    ALTER TABLE PurchaseOrders ADD Unit NVARCHAR(50) NOT NULL CONSTRAINT DF_PO_Unit DEFAULT N'طن';
+    ALTER TABLE PurchaseOrders ADD Unit NVARCHAR(50) NOT NULL CONSTRAINT DF_PO_Unit DEFAULT N'كجم';
 IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('PurchaseOrders') AND name = 'DeliveredQuantity')
     ALTER TABLE PurchaseOrders ADD DeliveredQuantity DECIMAL(18, 3) NOT NULL CONSTRAINT DF_PO_DeliveredQty DEFAULT 0;
 IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('PurchaseOrders') AND name = 'ExpectedDeliveryDate')
@@ -1145,7 +1145,7 @@ BEGIN
         BatchNumber NVARCHAR(100) NULL,
         ProductionOrderNumber NVARCHAR(100) NULL,
         Quantity DECIMAL(18, 3) NOT NULL CONSTRAINT DF_InvoiceItems_Quantity DEFAULT 0,
-        Unit NVARCHAR(50) NOT NULL CONSTRAINT DF_InvoiceItems_Unit DEFAULT N'طن',
+        Unit NVARCHAR(50) NOT NULL CONSTRAINT DF_InvoiceItems_Unit DEFAULT N'كجم',
         UnitPrice DECIMAL(18, 3) NOT NULL CONSTRAINT DF_InvoiceItems_UnitPrice DEFAULT 0,
         LineTotal DECIMAL(18, 3) NOT NULL CONSTRAINT DF_InvoiceItems_LineTotal DEFAULT 0,
         Destination NVARCHAR(200) NULL,
@@ -1540,7 +1540,7 @@ BEGIN
     IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('LaboratoryRawMaterialReports') AND name = 'QuantityConfirmationFileSize')
         ALTER TABLE LaboratoryRawMaterialReports ADD QuantityConfirmationFileSize BIGINT NOT NULL CONSTRAINT DF_LabRaw_QtyConfSize DEFAULT 0;
     IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('LaboratoryRawMaterialReports') AND name = 'Unit')
-        ALTER TABLE LaboratoryRawMaterialReports ADD Unit NVARCHAR(50) NOT NULL CONSTRAINT DF_LabRaw_Unit DEFAULT N'طن';
+        ALTER TABLE LaboratoryRawMaterialReports ADD Unit NVARCHAR(50) NOT NULL CONSTRAINT DF_LabRaw_Unit DEFAULT N'كجم';
     IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('LaboratoryRawMaterialReports') AND name = 'PhysicalInspectionStatus')
         ALTER TABLE LaboratoryRawMaterialReports ADD PhysicalInspectionStatus NVARCHAR(50) NULL;
     IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('LaboratoryRawMaterialReports') AND name = 'PhysicalInspectedBy')
@@ -1618,7 +1618,7 @@ BEGIN
         LaboratorySection NVARCHAR(20) NOT NULL,
         FinalProductName NVARCHAR(200) NOT NULL,
         ActualFinalProductQuantity DECIMAL(18,3) NOT NULL,
-        QuantityUnit NVARCHAR(50) NOT NULL CONSTRAINT DF_LabCert_QtyUnit DEFAULT N'طن',
+        QuantityUnit NVARCHAR(50) NOT NULL CONSTRAINT DF_LabCert_QtyUnit DEFAULT N'كجم',
         ProductionBatchNumber NVARCHAR(100) NOT NULL,
         ProductionWorkInProcessId INT NULL CONSTRAINT FK_LabCert_WIP REFERENCES ProductionWorkInProcess(Id) ON DELETE SET NULL,
         ProductionCompletionDateTime DATETIME2 NOT NULL,
@@ -1812,7 +1812,7 @@ BEGIN
         TotalOutputQuantity DECIMAL(18,3) NOT NULL DEFAULT 0,
         TotalWasteQuantity DECIMAL(18,3) NOT NULL DEFAULT 0,
         WastePercentage DECIMAL(18,2) NOT NULL DEFAULT 0,
-        Unit NVARCHAR(50) NOT NULL DEFAULT N'طن',
+        Unit NVARCHAR(50) NOT NULL DEFAULT N'كجم',
         Status NVARCHAR(50) NOT NULL DEFAULT N'IN_PROGRESS',
         ResponsibleEmployee NVARCHAR(255) NOT NULL DEFAULT N'',
         ResponsibleUserId UNIQUEIDENTIFIER NULL,
@@ -1848,7 +1848,7 @@ BEGIN
         AvailableQuantityBefore DECIMAL(18,3) NOT NULL DEFAULT 0,
         ConsumedQuantity DECIMAL(18,3) NOT NULL,
         RemainingQuantityAfter DECIMAL(18,3) NOT NULL DEFAULT 0,
-        Unit NVARCHAR(50) NOT NULL DEFAULT N'طن',
+        Unit NVARCHAR(50) NOT NULL DEFAULT N'كجم',
         CreatedAt DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
         CONSTRAINT FK_ProductionProcessMaterials_ProductionProcesses FOREIGN KEY (ProductionProcessId) REFERENCES ProductionProcesses(Id) ON DELETE CASCADE,
         CONSTRAINT FK_ProductionProcessMaterials_WarehouseBatches FOREIGN KEY (WarehouseBatchId) REFERENCES WarehouseBatches(Id),
@@ -1871,7 +1871,7 @@ BEGIN
         FinishedProductName NVARCHAR(255) NOT NULL,
         ManufactureNumber NVARCHAR(100) NOT NULL,
         ManufacturedQuantity DECIMAL(18,3) NOT NULL,
-        Unit NVARCHAR(50) NOT NULL DEFAULT N'طن',
+        Unit NVARCHAR(50) NOT NULL DEFAULT N'كجم',
         ProductionDate DATETIME2 NOT NULL,
         Notes NVARCHAR(MAX) NULL,
         WeighbridgeAttachmentPath NVARCHAR(1000) NULL,
@@ -2019,7 +2019,7 @@ BEGIN
         TotalOutputQuantity DECIMAL(18,3) NOT NULL,
         WasteQuantity DECIMAL(18,3) NOT NULL,
         WastePercentage DECIMAL(18,2) NOT NULL,
-        Unit NVARCHAR(50) NOT NULL DEFAULT N'طن',
+        Unit NVARCHAR(50) NOT NULL DEFAULT N'كجم',
         CalculatedAt DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
         CalculatedBy NVARCHAR(255) NOT NULL DEFAULT N'',
         CONSTRAINT FK_ProductionWasteRecords_ProductionProcesses FOREIGN KEY (ProductionProcessId) REFERENCES ProductionProcesses(Id) ON DELETE CASCADE
@@ -2094,7 +2094,7 @@ BEGIN
         StorageOperationId INT NULL,
         TransferTransactionNumber NVARCHAR(100) NULL,
         TransferredQuantity DECIMAL(18,3) NOT NULL,
-        Unit NVARCHAR(50) NOT NULL DEFAULT N'طن',
+        Unit NVARCHAR(50) NOT NULL DEFAULT N'كجم',
         StorageLocationId INT NOT NULL,
         StorageLocationName NVARCHAR(255) NOT NULL,
         ConfirmedBy NVARCHAR(255) NOT NULL,
@@ -2122,7 +2122,7 @@ BEGIN
         ProductDescription NVARCHAR(1000) NULL,
         TargetOutputQuantity DECIMAL(18,3) NOT NULL,
         TotalInputQuantity DECIMAL(18,3) NOT NULL,
-        Unit NVARCHAR(50) NOT NULL DEFAULT N'طن',
+        Unit NVARCHAR(50) NOT NULL DEFAULT N'كجم',
         FormulaJson NVARCHAR(MAX) NOT NULL,
         CreatedAt DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
         CreatedBy NVARCHAR(255) NOT NULL,
@@ -2177,6 +2177,9 @@ IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = '2026
             {
                 logger.LogInformation("Database schema synchronization notice: {Msg}", ex.Message);
             }
+
+            // Standardize all units and historical quantities from Tons to Kilograms (idempotent, once per DB)
+            await EnsureKgUnitStandardizationAsync(db, logger, cts.Token);
 
             // Seed initial ProjectCodes from StorageClientDestinations if empty
             try
@@ -2741,12 +2744,12 @@ IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = '2026
             {
                 var standardMaterials = new (string Name, decimal Stock, string Type)[]
                 {
-                    ("إسمنت بورتلاندي عادي رتبة 42.5", 500.000m, MaterialProcessType.Mechanical),
-                    ("ركام خرساني متدرج (سن 1)", 450.000m, MaterialProcessType.Mechanical),
-                    ("ركام خرساني متدرج (سن 2)", 400.000m, MaterialProcessType.Mechanical),
-                    ("رمل سيليكا ناعم معتمد", 350.000m, MaterialProcessType.Mechanical),
-                    ("بودرة كربونات الكالسيوم", 200.000m, MaterialProcessType.Mechanical),
-                    ("مضافات ومخفضات مياه فائقة (Slurry)", 150.000m, MaterialProcessType.Chemical)
+                    ("إسمنت بورتلاندي عادي رتبة 42.5", 500000.000m, MaterialProcessType.Mechanical),
+                    ("ركام خرساني متدرج (سن 1)", 450000.000m, MaterialProcessType.Mechanical),
+                    ("ركام خرساني متدرج (سن 2)", 400000.000m, MaterialProcessType.Mechanical),
+                    ("رمل سيليكا ناعم معتمد", 350000.000m, MaterialProcessType.Mechanical),
+                    ("بودرة كربونات الكالسيوم", 200000.000m, MaterialProcessType.Mechanical),
+                    ("مضافات ومخفضات مياه فائقة (Slurry)", 150000.000m, MaterialProcessType.Chemical)
                 };
 
                 foreach (var matInfo in standardMaterials)
@@ -2828,12 +2831,12 @@ IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = '2026
                     TransportationTransactionNumber = trans1?.TransactionNumber ?? 1001,
                     PurchaseOrderId = po1?.Id,
                     PONumber = po1?.PONumber ?? "PO-2026-ST-001",
-                    ReceivedQuantity = 60.000m,
-                    AcceptedQuantity = 55.000m,
-                    RejectedQuantity = 5.000m,
+                    ReceivedQuantity = 60000.000m,
+                    AcceptedQuantity = 55000.000m,
+                    RejectedQuantity = 5000.000m,
                     AnalysisResultsJson = "{\"fineness\":\"3450\",\"sieveResidue90\":\"4.2\",\"moisture\":\"0.75\",\"specificGravity\":\"3.12\",\"compStrength2D\":\"22.5\",\"compStrength28D\":\"46.8\",\"soundness\":\"1.4\",\"initialSettingTime\":\"145\",\"finalSettingTime\":\"210\"}",
                     InspectionDecision = "PARTIALLY_ACCEPTED",
-                    Notes = "تم قبول 55 طن مطابقة للمواصفة القياسية المصرية، واستبعاد 5 أطنان لوجود تكتلات رطوبة جزئية أثناء النقل.",
+                    Notes = "تم قبول 55,000 كجم مطابقة للمواصفة القياسية المصرية، واستبعاد 5,000 كجم لوجود تكتلات رطوبة جزئية أثناء النقل.",
                     ResponsibleEmployee = "Eng. Tarek Mahmoud (مسؤول المعمل الفيزيائي)",
                     ApprovalStatus = "APPROVED",
                     ReviewedBy = "مراقب ومراجع العمليات (Control & Monitoring)",
@@ -2855,8 +2858,8 @@ IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = '2026
                     SourceTransportationId = null,
                     PurchaseOrderId = po1?.Id,
                     PONumber = po1?.PONumber ?? "PO-2026-ST-001",
-                    ReceivedQuantity = 30.000m,
-                    AcceptedQuantity = 30.000m,
+                    ReceivedQuantity = 30000.000m,
+                    AcceptedQuantity = 30000.000m,
                     RejectedQuantity = 0.000m,
                     AnalysisResultsJson = "{\"activeSolids\":\"38.5\",\"pH\":\"7.4\",\"density\":\"1.18\",\"chlorideContent\":\"0.02\",\"sulfateSO3\":\"0.15\",\"insolubleResidue\":\"0.05\",\"lossOnIgnition\":\"0.6\"}",
                     InspectionDecision = "ACCEPTED",
@@ -2903,13 +2906,13 @@ IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = '2026
                     RawMaterialReportId = ref1.Id,
                     LaboratorySection = "PHYSICAL",
                     FinalProductName = "خرسانة جاهزة عالية الإجهاد رتبة C35",
-                    ActualFinalProductQuantity = 52.000m,
-                    QuantityUnit = "طن",
+                    ActualFinalProductQuantity = 52000.000m,
+                    QuantityUnit = MeasurementUnit.KilogramAr,
                     ProductionBatchNumber = "BATCH-2026-C35-01",
                     ProductionCompletionDateTime = DateTime.UtcNow.AddDays(-2),
-                    ActualRawMaterialInputQuantity = 55.000m,
-                    CalculatedDifference = 3.000m,
-                    ActualMeasuredWaste = 1.500m,
+                    ActualRawMaterialInputQuantity = 55000.000m,
+                    CalculatedDifference = 3000.000m,
+                    ActualMeasuredWaste = 1500.000m,
                     WasteClassification = "RECOVERABLE_MATERIAL",
                     ConformityDecision = "CONFORMS",
                     NonConformityAction = null,
@@ -2946,8 +2949,8 @@ IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = '2026
                     OrderNumber = "ORD-2026-0001",
                     ProductionReferenceNumber = 1,
                     ProductName = "حجر صناعي واجهات بيج نخب أول",
-                    RequestedQuantity = 100.000m,
-                    Unit = "طن",
+                    RequestedQuantity = 100000.000m,
+                    Unit = MeasurementUnit.KilogramAr,
                     StorageLocationId = loc?.Id ?? 1,
                     StorageLocationName = loc?.Name ?? "مستودع الخامات الرئيسي",
                     Status = "IN_PRODUCTION",
@@ -2968,10 +2971,10 @@ IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = '2026
                     {
                         RawMaterialId = cementMat.Id,
                         MaterialName = cementMat.Name,
-                        RequestedQuantity = 75.000m,
-                        IssuedQuantity = 75.000m,
-                        ConsumedQuantity = 75.000m,
-                        Unit = "طن"
+                        RequestedQuantity = 75000.000m,
+                        IssuedQuantity = 75000.000m,
+                        ConsumedQuantity = 75000.000m,
+                        Unit = MeasurementUnit.KilogramAr
                     });
                 }
 
@@ -2981,10 +2984,10 @@ IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = '2026
                     {
                         RawMaterialId = slurryMat.Id,
                         MaterialName = slurryMat.Name,
-                        RequestedQuantity = 25.000m,
-                        IssuedQuantity = 25.000m,
-                        ConsumedQuantity = 25.000m,
-                        Unit = "طن"
+                        RequestedQuantity = 25000.000m,
+                        IssuedQuantity = 25000.000m,
+                        ConsumedQuantity = 25000.000m,
+                        Unit = MeasurementUnit.KilogramAr
                     });
                 }
 
@@ -2999,9 +3002,9 @@ IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = '2026
                     CurrentStage = "التشكيل والصب",
                     Status = "IN_PROGRESS",
                     QualityHold = false,
-                    TotalInputQuantity = 100.000m,
-                    TotalOutputQuantity = 92.000m,
-                    TotalWasteQuantity = 8.000m,
+                    TotalInputQuantity = 100000.000m,
+                    TotalOutputQuantity = 92000.000m,
+                    TotalWasteQuantity = 8000.000m,
                     StartedAt = DateTime.UtcNow.AddDays(-2),
                     ResponsibleEmployee = "Eng. Hesham Farouk (مدير الإنتاج)",
                     CreatedAt = DateTime.UtcNow.AddDays(-2),
@@ -3020,8 +3023,8 @@ IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = '2026
                     ProductionReferenceNumber = 1,
                     ProductName = "حجر واجهات بيج نخب أول - معالج نصف مصنع",
                     Classification = "SEMI_FINISHED",
-                    Quantity = 40.000m,
-                    Unit = "طن",
+                    Quantity = 40000.000m,
+                    Unit = MeasurementUnit.KilogramAr,
                     ProductionStage = "التشكيل والصب",
                     NextStage = "المعالجة الكيميائية والتجفيف",
                     DestinationStorageLocationId = loc?.Id,
@@ -3040,8 +3043,8 @@ IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = '2026
                     ProductionReferenceNumber = 1,
                     ProductName = "حجر صناعي واجهات بيج نخب أول تام الصنع",
                     Classification = "FINISHED",
-                    Quantity = 52.000m,
-                    Unit = "طن",
+                    Quantity = 52000.000m,
+                    Unit = MeasurementUnit.KilogramAr,
                     ProductionStage = "المرحلة النهائية",
                     DestinationStorageLocationId = loc?.Id,
                     DestinationStorageLocationName = loc?.Name,
@@ -3059,8 +3062,8 @@ IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = '2026
                     ProductionReferenceNumber = 1,
                     ProductName = "كسارة وركام خرساني مسترد لإعادة التدوير",
                     Classification = "RECOVERABLE_WASTE",
-                    Quantity = 8.000m,
-                    Unit = "طن",
+                    Quantity = 8000.000m,
+                    Unit = MeasurementUnit.KilogramAr,
                     ProductionStage = "المرحلة النهائية",
                     DestinationStorageLocationId = loc?.Id,
                     DestinationStorageLocationName = loc?.Name,
@@ -3097,10 +3100,10 @@ IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = '2026
                     ServiceType = "إضافة",
                     ReferenceNumber = 7001,
                     PONumber = "PO-2026-FS-101",
-                    IncomingQuantity = 150.000m,
+                    IncomingQuantity = 150000.000m,
                     OutgoingQuantity = 0.000m,
                     OpeningBalance = 0.000m,
-                    ClosingBalance = 150.000m,
+                    ClosingBalance = 150000.000m,
                     StorageLocation = "مستودع الخامات الرئيسي (صوامع وتخزين الركام)",
                     ReceivingEmployee = "Storage & Factory Operations Manager",
                     Notes = "رصيد افتتاحي وتوريد مواد خام خرسانية معتمد",
@@ -3120,9 +3123,9 @@ IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = '2026
                     ReferenceNumber = 7002,
                     PONumber = "PO-2026-FS-101",
                     IncomingQuantity = 0.000m,
-                    OutgoingQuantity = 35.500m,
-                    OpeningBalance = 150.000m,
-                    ClosingBalance = 114.500m,
+                    OutgoingQuantity = 35500.000m,
+                    OpeningBalance = 150000.000m,
+                    ClosingBalance = 114500.000m,
                     StorageLocation = "مستودع الخامات الرئيسي (صوامع وتخزين الركام)",
                     ReceivingEmployee = "Storage & Factory Operations Manager",
                     Notes = "صرف مواد لخط إنتاج الصب الجاهز",
@@ -3145,11 +3148,11 @@ IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = '2026
                     PONumber = "PO-2026-9810",
                     Supplier = "Suez Quarry Sector 4",
                     OrderDate = DateTime.UtcNow.AddDays(-10),
-                    Quantity = 200.000m,
-                    RemainingQuantity = 200.000m,
+                    Quantity = 200000.000m,
+                    RemainingQuantity = 200000.000m,
                     Destination = "Factory Sector B - Precast Yard",
-                    PricePerTon = 1450.00m,
-                    TotalValue = 200.000m * 1450.00m, // 290,000.00 EGP
+                    PricePerTon = 1.4500m,
+                    TotalValue = 200000.000m * 1.4500m, // 290,000.00 EGP
                     InvoiceNumber = "FS-2026-INV-892",
                     Notes = "توريد خرسانة مسلحة C35/45 - موقع البرج الإداري بالعاصمة الإدارية",
                     CreatedAt = DateTime.UtcNow.AddDays(-10)
@@ -3160,11 +3163,11 @@ IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = '2026
                     PONumber = "PO-2026-FS-101",
                     Supplier = "FaceStone Raw Materials & Silos",
                     OrderDate = DateTime.UtcNow.AddDays(-12),
-                    Quantity = 300.000m,
-                    RemainingQuantity = 300.000m,
+                    Quantity = 300000.000m,
+                    RemainingQuantity = 300000.000m,
                     Destination = "Cairo Factory - Main Silos",
-                    PricePerTon = 1200.00m,
-                    TotalValue = 300.000m * 1200.00m, // 360,000.00 EGP
+                    PricePerTon = 1.2000m,
+                    TotalValue = 300000.000m * 1.2000m, // 360,000.00 EGP
                     InvoiceNumber = "FS-2026-INV-750",
                     Notes = "رصيد وتوريد مواد خام خرسانية ومواد إسمنتية معتمدة للصوامع",
                     CreatedAt = DateTime.UtcNow.AddDays(-12)
@@ -3175,11 +3178,11 @@ IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = '2026
                     PONumber = "PO-2026-ST-001",
                     Supplier = "Misr Concrete Technologies",
                     OrderDate = DateTime.UtcNow.AddDays(-8),
-                    Quantity = 150.000m,
-                    RemainingQuantity = 150.000m,
+                    Quantity = 150000.000m,
+                    RemainingQuantity = 150000.000m,
                     Destination = "Cairo Factory - Chemical Additives Plant",
-                    PricePerTon = 1850.00m,
-                    TotalValue = 150.000m * 1850.00m, // 277,500.00 EGP
+                    PricePerTon = 1.8500m,
+                    TotalValue = 150000.000m * 1.8500m, // 277,500.00 EGP
                     InvoiceNumber = "FS-2026-INV-810",
                     Notes = "عقد توريد إضافات خرسانية فائقة الأداء للمشروعات التخصصية",
                     CreatedAt = DateTime.UtcNow.AddDays(-8)
@@ -3190,11 +3193,11 @@ IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = '2026
                     PONumber = "PO-2026-TR-001",
                     Supplier = "Sinai Aggregates Company",
                     OrderDate = DateTime.UtcNow.AddDays(-7),
-                    Quantity = 100.000m,
-                    RemainingQuantity = 100.000m,
+                    Quantity = 100000.000m,
+                    RemainingQuantity = 100000.000m,
                     Destination = "Ain Sokhna Port Logistics Hub",
-                    PricePerTon = 950.00m,
-                    TotalValue = 100.000m * 950.00m, // 95,000.00 EGP
+                    PricePerTon = 0.9500m,
+                    TotalValue = 100000.000m * 0.9500m, // 95,000.00 EGP
                     InvoiceNumber = "FS-2026-INV-815",
                     Notes = "ركام وسن خرساني متدرج قطاع سيناء والمنطقة الشرقية",
                     CreatedAt = DateTime.UtcNow.AddDays(-7)
@@ -3205,11 +3208,11 @@ IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = '2026
                     PONumber = "po-01",
                     Supplier = "محجر السويس",
                     OrderDate = DateTime.UtcNow.AddDays(-5),
-                    Quantity = 120.000m,
-                    RemainingQuantity = 120.000m,
+                    Quantity = 120000.000m,
+                    RemainingQuantity = 120000.000m,
                     Destination = "Factory Sector C - Silos & Aggregate Storage",
-                    PricePerTon = 1350.00m,
-                    TotalValue = 120.000m * 1350.00m, // 162,000.00 EGP
+                    PricePerTon = 1.3500m,
+                    TotalValue = 120000.000m * 1.3500m, // 162,000.00 EGP
                     InvoiceNumber = null,
                     Notes = "أمر توريد تجريبي جاري استكمال مستندات الفاتورة",
                     CreatedAt = DateTime.UtcNow.AddDays(-5)
@@ -3220,11 +3223,11 @@ IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = '2026
                     PONumber = "123",
                     Supplier = "orascom",
                     OrderDate = DateTime.UtcNow.AddDays(-3),
-                    Quantity = 50.000m,
-                    RemainingQuantity = 50.000m,
+                    Quantity = 50000.000m,
+                    RemainingQuantity = 50000.000m,
                     Destination = "Factory Sector B - Precast Yard",
-                    PricePerTon = 2100.00m,
-                    TotalValue = 50.000m * 2100.00m, // 105,000.00 EGP
+                    PricePerTon = 2.1000m,
+                    TotalValue = 50000.000m * 2.1000m, // 105,000.00 EGP
                     InvoiceNumber = null,
                     Notes = "خرسانة عالية الإجهاد HPC قيد الفحص المعملي",
                     CreatedAt = DateTime.UtcNow.AddDays(-3)
@@ -3235,11 +3238,11 @@ IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = '2026
                     PONumber = "578",
                     Supplier = "orascom",
                     OrderDate = DateTime.UtcNow.AddDays(-2),
-                    Quantity = 60.000m,
-                    RemainingQuantity = 60.000m,
+                    Quantity = 60000.000m,
+                    RemainingQuantity = 60000.000m,
                     Destination = "6th of October Industrial Complex",
-                    PricePerTon = 2050.00m,
-                    TotalValue = 60.000m * 2050.00m, // 123,000.00 EGP
+                    PricePerTon = 2.0500m,
+                    TotalValue = 60000.000m * 2.0500m, // 123,000.00 EGP
                     InvoiceNumber = "FS-2026-INV-902",
                     Notes = "إسمنت بورتلاندي 42.5N معتمد",
                     CreatedAt = DateTime.UtcNow.AddDays(-2)
@@ -3255,11 +3258,11 @@ IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = '2026
                     PONumber = "PO-100",
                     Supplier = "FaceStone Concrete Solutions",
                     OrderDate = DateTime.UtcNow.AddDays(-1),
-                    Quantity = 20000.000m,
-                    RemainingQuantity = 20000.000m,
+                    Quantity = 20000000.000m,
+                    RemainingQuantity = 20000000.000m,
                     Destination = "Cairo Factory",
-                    PricePerTon = 1200.00m,
-                    TotalValue = 20000.000m * 1200.00m,
+                    PricePerTon = 1.2000m,
+                    TotalValue = 20000000.000m * 1.2000m,
                     InvoiceNumber = "FS-PO-100-INV",
                     Notes = "أمر شراء معتمد لاختبارات النقل المتتابعة"
                 }, cts.Token);
@@ -3272,11 +3275,11 @@ IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = '2026
                     PONumber = "PO-200",
                     Supplier = "Suez Quarry Sector",
                     OrderDate = DateTime.UtcNow.AddDays(-1),
-                    Quantity = 20000.000m,
-                    RemainingQuantity = 20000.000m,
+                    Quantity = 20000000.000m,
+                    RemainingQuantity = 20000000.000m,
                     Destination = "Cairo Factory",
-                    PricePerTon = 1400.00m,
-                    TotalValue = 20000.000m * 1400.00m,
+                    PricePerTon = 1.4000m,
+                    TotalValue = 20000000.000m * 1.4000m,
                     InvoiceNumber = "FS-PO-200-INV",
                     Notes = "أمر شراء معتمد لاختبارات النقل المتتابعة"
                 }, cts.Token);
@@ -3289,11 +3292,11 @@ IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = '2026
                     PONumber = "PO-300",
                     Supplier = "FaceStone Concrete Solutions",
                     OrderDate = DateTime.UtcNow.AddDays(-1),
-                    Quantity = 50000.000m,
-                    RemainingQuantity = 50000.000m,
+                    Quantity = 50000000.000m,
+                    RemainingQuantity = 50000000.000m,
                     Destination = "Cairo Factory",
-                    PricePerTon = 1200.00m,
-                    TotalValue = 50000.000m * 1200.00m,
+                    PricePerTon = 1.2000m,
+                    TotalValue = 50000000.000m * 1.2000m,
                     InvoiceNumber = "FS-PO-300-INV",
                     Notes = "أمر شراء معتمد لاختبارات النقل المتتابعة"
                 }, cts.Token);
@@ -3306,11 +3309,11 @@ IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = '2026
                     PONumber = "PO-400",
                     Supplier = "Suez Quarry Sector",
                     OrderDate = DateTime.UtcNow.AddDays(-1),
-                    Quantity = 50000.000m,
-                    RemainingQuantity = 50000.000m,
+                    Quantity = 50000000.000m,
+                    RemainingQuantity = 50000000.000m,
                     Destination = "Cairo Factory",
-                    PricePerTon = 1400.00m,
-                    TotalValue = 50000.000m * 1400.00m,
+                    PricePerTon = 1.4000m,
+                    TotalValue = 50000000.000m * 1.4000m,
                     InvoiceNumber = "FS-PO-400-INV",
                     Notes = "أمر شراء معتمد لاختبارات النقل المتتابعة"
                 }, cts.Token);
@@ -3328,10 +3331,10 @@ IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = '2026
                     PONumber = "TEST-PO-001",
                     Supplier = "TEST-SUPPLIER-001",
                     OrderDate = DateTime.UtcNow.AddDays(-4),
-                    Quantity = 500.000m,
-                    RemainingQuantity = 320.000m,
+                    Quantity = 500000.000m,
+                    RemainingQuantity = 320000.000m,
                     Destination = "مصنع حلوان - قطاع ج",
-                    PricePerTon = 1500.00m,
+                    PricePerTon = 1.5000m,
                     TotalValue = 750000.00m,
                     PaymentStatus = "مدفوع جزئياً",
                     InvoiceNumber = "INV-TEST-001",
@@ -3344,10 +3347,10 @@ IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = '2026
                     PONumber = "TEST-PO-002",
                     Supplier = "TEST-SUPPLIER-002",
                     OrderDate = DateTime.UtcNow.AddDays(-2),
-                    Quantity = 300.000m,
-                    RemainingQuantity = 300.000m,
+                    Quantity = 300000.000m,
+                    RemainingQuantity = 300000.000m,
                     Destination = "صوامع الإسمنت الرئيسية",
-                    PricePerTon = 1800.00m,
+                    PricePerTon = 1.8000m,
                     TotalValue = 540000.00m,
                     PaymentStatus = "غير مدفوع",
                     InvoiceNumber = "INV-TEST-002",
@@ -3372,16 +3375,16 @@ IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = '2026
                     PONumber = "TEST-PO-001",
                     CompanyName = "TEST-SUPPLIER-001",
                     MaterialType = "سن وركام خرساني تدرج 1",
-                    ExpectedWeight = 100.000m,
-                    WeightBeforeLoading = 36.500m,
-                    WeightWhenEnteringFactory = 135.000m,
-                    WeightWhenExitingFactory = 36.500m,
-                    InternalWeight = 98.500m,
-                    ExternalLoadedWeight = 136.500m,
-                    ExternalEmptyWeight = 36.500m,
-                    ExternalNetWeight = 100.000m,
-                    NetWeight = 98.500m,
-                    WasteQuantity = 1.500m, // Difference example
+                    ExpectedWeight = 100000.000m,
+                    WeightBeforeLoading = 36500.000m,
+                    WeightWhenEnteringFactory = 135000.000m,
+                    WeightWhenExitingFactory = 36500.000m,
+                    InternalWeight = 98500.000m,
+                    ExternalLoadedWeight = 136500.000m,
+                    ExternalEmptyWeight = 36500.000m,
+                    ExternalNetWeight = 100000.000m,
+                    NetWeight = 98500.000m,
+                    WasteQuantity = 1500.000m, // Difference example
                     Destination = "مصنع حلوان - قطاع ج",
                     TransactionStatus = "Approved",
                     ReceivingStatus = "Approved / Accepted",
@@ -3390,7 +3393,7 @@ IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = '2026
                     ShippingDurationMinutes = 180,
                     InternalWeighbridgeCode = "WB-INT-TEST-01",
                     ExternalWeighbridgeCode = "WB-EXT-TEST-01",
-                    Notes = "حركة نقل تجريبية معتمدة توضح فرق الميزان وهالك النقل (1.5 طن)",
+                    Notes = "حركة نقل تجريبية معتمدة توضح فرق الميزان وهالك النقل (1,500 كجم)",
                     DateOfSubmit = DateTime.UtcNow.AddHours(-18)
                 };
 
@@ -3404,15 +3407,15 @@ IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = '2026
                     PONumber = "TEST-PO-001",
                     CompanyName = "TEST-SUPPLIER-001",
                     MaterialType = "سن وركام خرساني تدرج 1",
-                    ExpectedWeight = 81.500m,
-                    WeightBeforeLoading = 34.000m,
-                    WeightWhenEnteringFactory = 115.500m,
-                    WeightWhenExitingFactory = 34.000m,
-                    InternalWeight = 81.500m,
-                    ExternalLoadedWeight = 115.500m,
-                    ExternalEmptyWeight = 34.000m,
-                    ExternalNetWeight = 81.500m,
-                    NetWeight = 81.500m,
+                    ExpectedWeight = 81500.000m,
+                    WeightBeforeLoading = 34000.000m,
+                    WeightWhenEnteringFactory = 115500.000m,
+                    WeightWhenExitingFactory = 34000.000m,
+                    InternalWeight = 81500.000m,
+                    ExternalLoadedWeight = 115500.000m,
+                    ExternalEmptyWeight = 34000.000m,
+                    ExternalNetWeight = 81500.000m,
+                    NetWeight = 81500.000m,
                     WasteQuantity = 0.000m,
                     Destination = "مصنع حلوان - قطاع ج",
                     TransactionStatus = "Approved",
@@ -3436,16 +3439,16 @@ IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = '2026
                     PONumber = "TEST-PO-002",
                     CompanyName = "TEST-SUPPLIER-002",
                     MaterialType = "إسمنت بورتلاندي فائق",
-                    ExpectedWeight = 50.000m,
-                    WeightBeforeLoading = 32.800m,
-                    WeightWhenEnteringFactory = 82.000m,
-                    WeightWhenExitingFactory = 32.800m,
-                    InternalWeight = 49.200m,
-                    ExternalLoadedWeight = 82.800m,
-                    ExternalEmptyWeight = 32.800m,
-                    ExternalNetWeight = 50.000m,
-                    NetWeight = 49.200m,
-                    WasteQuantity = 0.800m,
+                    ExpectedWeight = 50000.000m,
+                    WeightBeforeLoading = 32800.000m,
+                    WeightWhenEnteringFactory = 82000.000m,
+                    WeightWhenExitingFactory = 32800.000m,
+                    InternalWeight = 49200.000m,
+                    ExternalLoadedWeight = 82800.000m,
+                    ExternalEmptyWeight = 32800.000m,
+                    ExternalNetWeight = 50000.000m,
+                    NetWeight = 49200.000m,
+                    WasteQuantity = 800.000m,
                     Destination = "صوامع الإسمنت الرئيسية",
                     TransactionStatus = "InTransit",
                     ReceivingStatus = "قيد المراجعة",
@@ -3474,21 +3477,21 @@ IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = '2026
                     ReferenceNumber = 8901,
                     PONumber = "TEST-PO-001",
                     Material = "سن وركام خرساني تدرج 1",
-                    IncomingQuantity = 180.000m,
+                    IncomingQuantity = 180000.000m,
                     OutgoingQuantity = 0.000m,
-                    OpeningBalance = 200.000m,
-                    ClosingBalance = 380.000m,
+                    OpeningBalance = 200000.000m,
+                    ClosingBalance = 380000.000m,
                     StorageLocation = "مستودع الخامات الرئيسي - قطاع C",
                     ReceivingEmployee = "أمين مخزن تجريبي - هاني شاكر",
                     InternalWeighbridgeReference = "WB-REF-TEST-01",
-                    InternalLoadedWeight = 216.500m,
-                    InternalEmptyWeight = 36.500m,
-                    InternalNetWeight = 180.000m,
+                    InternalLoadedWeight = 216500.000m,
+                    InternalEmptyWeight = 36500.000m,
+                    InternalNetWeight = 180000.000m,
                     HasExternalWeighbridge = true,
                     ExternalWeighbridgeReference = "WB-EXT-REF-01",
-                    ExternalLoadedWeight = 216.500m,
-                    ExternalEmptyWeight = 36.500m,
-                    ExternalNetWeight = 180.000m,
+                    ExternalLoadedWeight = 216500.000m,
+                    ExternalEmptyWeight = 36500.000m,
+                    ExternalNetWeight = 180000.000m,
                     IsExportRelatedToPO = false,
                     Notes = "إيداع مخزني تجريبي معتمد مرتبط بأمر الشراء TEST-PO-001",
                     CreatedAt = DateTime.UtcNow.AddHours(-16)
@@ -3504,15 +3507,15 @@ IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = '2026
                     PONumber = "TEST-PO-001",
                     Material = "سن وركام خرساني تدرج 1",
                     IncomingQuantity = 0.000m,
-                    OutgoingQuantity = 40.000m,
-                    OpeningBalance = 380.000m,
-                    ClosingBalance = 340.000m,
+                    OutgoingQuantity = 40000.000m,
+                    OpeningBalance = 380000.000m,
+                    ClosingBalance = 340000.000m,
                     StorageLocation = "مستودع الخامات الرئيسي - قطاع C",
                     ReceivingEmployee = "أمين مخزن تجريبي - هاني شاكر",
                     InternalWeighbridgeReference = "WB-REF-TEST-02",
-                    InternalLoadedWeight = 74.000m,
-                    InternalEmptyWeight = 34.000m,
-                    InternalNetWeight = 40.000m,
+                    InternalLoadedWeight = 74000.000m,
+                    InternalEmptyWeight = 34000.000m,
+                    InternalNetWeight = 40000.000m,
                     HasExternalWeighbridge = false,
                     IsExportRelatedToPO = true,
                     Notes = "صرف مخزني تجريبي لصالح خط خلط الخرسانة الجاهزة مرتبط بأمر الشراء TEST-PO-001",
@@ -3528,16 +3531,16 @@ IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = '2026
                     ReferenceNumber = 8903,
                     PONumber = null,
                     Material = "إضافات خرسانية كيميائية",
-                    IncomingQuantity = 25.000m,
+                    IncomingQuantity = 25000.000m,
                     OutgoingQuantity = 0.000m,
-                    OpeningBalance = 50.000m,
-                    ClosingBalance = 75.000m,
+                    OpeningBalance = 50000.000m,
+                    ClosingBalance = 75000.000m,
                     StorageLocation = "مستودع الكيماويات والمحسنات",
                     ReceivingEmployee = "مسؤول المستودع - خالد سالم",
                     InternalWeighbridgeReference = "WB-REF-TEST-03",
-                    InternalLoadedWeight = 55.000m,
-                    InternalEmptyWeight = 30.000m,
-                    InternalNetWeight = 25.000m,
+                    InternalLoadedWeight = 55000.000m,
+                    InternalEmptyWeight = 30000.000m,
+                    InternalNetWeight = 25000.000m,
                     HasExternalWeighbridge = false,
                     IsExportRelatedToPO = false,
                     Notes = "وارد مخزني مستقل غير مربوط بأمر شراء",
@@ -3708,10 +3711,10 @@ IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = '2026
                     PONumber = "TEST-PO-CM-001",
                     Supplier = "شركة السويس للركام والمحاجر (مورد تجريبي)",
                     OrderDate = DateTime.UtcNow.AddDays(-3),
-                    Quantity = 500.000m,
-                    RemainingQuantity = 475.000m,
+                    Quantity = 500000.000m,
+                    RemainingQuantity = 475000.000m,
                     Destination = "مصنع حلوان - قطاع ج",
-                    PricePerTon = 1600.00m,
+                    PricePerTon = 1.6000m,
                     TotalValue = 800000.00m,
                     PaymentStatus = "غير مدفوع",
                     InvoiceNumber = "INV-CM-TEST-001",
@@ -3735,15 +3738,15 @@ IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = '2026
                     PONumber = "TEST-PO-CM-001",
                     CompanyName = "شركة السويس للركام والمحاجر (مورد تجريبي)",
                     MaterialType = "سن وركام خرساني تدرج 1",
-                    ExpectedWeight = 25.000m,
-                    WeightBeforeLoading = 15.000m,
-                    WeightWhenEnteringFactory = 40.000m,
-                    WeightWhenExitingFactory = 15.000m,
-                    InternalWeight = 25.000m,
-                    ExternalLoadedWeight = 40.000m,
-                    ExternalEmptyWeight = 15.000m,
-                    ExternalNetWeight = 25.000m,
-                    NetWeight = 25.000m,
+                    ExpectedWeight = 25000.000m,
+                    WeightBeforeLoading = 15000.000m,
+                    WeightWhenEnteringFactory = 40000.000m,
+                    WeightWhenExitingFactory = 15000.000m,
+                    InternalWeight = 25000.000m,
+                    ExternalLoadedWeight = 40000.000m,
+                    ExternalEmptyWeight = 15000.000m,
+                    ExternalNetWeight = 25000.000m,
+                    NetWeight = 25000.000m,
                     WasteQuantity = 0.000m,
                     Destination = "مصنع حلوان - قطاع ج",
                     TransactionStatus = "Pending",
@@ -3789,16 +3792,16 @@ IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = '2026
                     ReferenceNumber = 9902,
                     PONumber = "TEST-PO-CM-001",
                     Material = "سن وركام خرساني تدرج 1",
-                    IncomingQuantity = 25.000m,
+                    IncomingQuantity = 25000.000m,
                     OutgoingQuantity = 0.000m,
-                    OpeningBalance = 100.000m,
-                    ClosingBalance = 125.000m,
+                    OpeningBalance = 100000.000m,
+                    ClosingBalance = 125000.000m,
                     StorageLocation = "مستودع الخامات الرئيسي - قطاع C",
                     ReceivingEmployee = "أمين المخزن التجريبي",
                     InternalWeighbridgeReference = "WB-REF-CM-02",
-                    InternalLoadedWeight = 40.000m,
-                    InternalEmptyWeight = 15.000m,
-                    InternalNetWeight = 25.000m,
+                    InternalLoadedWeight = 40000.000m,
+                    InternalEmptyWeight = 15000.000m,
+                    InternalNetWeight = 25000.000m,
                     HasExternalWeighbridge = false,
                     IsExportRelatedToPO = false,
                     ApprovalStatus = "PENDING",
@@ -3838,15 +3841,15 @@ IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = '2026
                     PONumber = "TEST-PO-CM-001",
                     CompanyName = "شركة السويس للركام والمحاجر (مورد تجريبي)",
                     MaterialType = "سن وركام خرساني تدرج 1",
-                    ExpectedWeight = 25.000m,
-                    WeightBeforeLoading = 14.500m,
-                    WeightWhenEnteringFactory = 39.500m,
-                    WeightWhenExitingFactory = 14.500m,
-                    InternalWeight = 25.000m,
-                    ExternalLoadedWeight = 39.500m,
-                    ExternalEmptyWeight = 14.500m,
-                    ExternalNetWeight = 25.000m,
-                    NetWeight = 25.000m,
+                    ExpectedWeight = 25000.000m,
+                    WeightBeforeLoading = 14500.000m,
+                    WeightWhenEnteringFactory = 39500.000m,
+                    WeightWhenExitingFactory = 14500.000m,
+                    InternalWeight = 25000.000m,
+                    ExternalLoadedWeight = 39500.000m,
+                    ExternalEmptyWeight = 14500.000m,
+                    ExternalNetWeight = 25000.000m,
+                    NetWeight = 25000.000m,
                     WasteQuantity = 0.000m,
                     Destination = "مصنع حلوان - قطاع ج",
                     TransactionStatus = "Approved",
@@ -3912,16 +3915,16 @@ IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = '2026
                     PONumber = "TEST-PO-CM-001",
                     CompanyName = "شركة السويس للركام والمحاجر (مورد تجريبي)",
                     MaterialType = "سن وركام خرساني تدرج 1",
-                    ExpectedWeight = 30.000m,
-                    WeightBeforeLoading = 16.000m,
-                    WeightWhenEnteringFactory = 47.000m,
-                    WeightWhenExitingFactory = 16.000m,
-                    InternalWeight = 31.000m,
-                    ExternalLoadedWeight = 46.000m,
-                    ExternalEmptyWeight = 16.000m,
-                    ExternalNetWeight = 30.000m,
-                    NetWeight = 31.000m,
-                    WasteQuantity = 1.000m,
+                    ExpectedWeight = 30000.000m,
+                    WeightBeforeLoading = 16000.000m,
+                    WeightWhenEnteringFactory = 47000.000m,
+                    WeightWhenExitingFactory = 16000.000m,
+                    InternalWeight = 31000.000m,
+                    ExternalLoadedWeight = 46000.000m,
+                    ExternalEmptyWeight = 16000.000m,
+                    ExternalNetWeight = 30000.000m,
+                    NetWeight = 31000.000m,
+                    WasteQuantity = 1000.000m,
                     Destination = "مصنع حلوان - قطاع ج",
                     TransactionStatus = "Rejected",
                     ReceivingStatus = "مرفوض",
@@ -4481,7 +4484,7 @@ IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = '2026
             rawLimestone = new RawMaterial
             {
                 Name = "TEST-حجر جيري نقي (Limestone Powder)",
-                InitialQuantity = 450.500m,
+                InitialQuantity = 450500.000m,
                 MaterialType = MaterialProcessType.Mechanical,
                 CreatedAt = now,
                 CreatedBy = "System Seeder"
@@ -4495,7 +4498,7 @@ IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = '2026
             rawSilica = new RawMaterial
             {
                 Name = "TEST-سيليكا ميكرو باودر (Micro Silica)",
-                InitialQuantity = 180.250m,
+                InitialQuantity = 180250.000m,
                 MaterialType = MaterialProcessType.Chemical,
                 CreatedAt = now,
                 CreatedBy = "System Seeder"
@@ -4566,10 +4569,10 @@ IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = '2026
             {
                 PONumber = "TEST-PO-2026-001",
                 Supplier = "TEST-شركة محاجر سيناء للمواد الخام",
-                Quantity = 100.000m,
-                RemainingQuantity = 65.500m,
-                PricePerTon = 1450.00m,
-                TonPrice = 1450.00m,
+                Quantity = 100000.000m,
+                RemainingQuantity = 65500.000m,
+                PricePerTon = 1.4500m,
+                TonPrice = 1.4500m,
                 TotalValue = 145000.00m,
                 OrderDate = now.AddDays(-3),
                 PaymentStatus = "غير مدفوع",
@@ -4594,15 +4597,15 @@ IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = '2026
                 Source = "محاجر السويس",
                 PONumber = "TEST-PO-2026-001",
                 MaterialType = "حجر جيري نقي",
-                WeightBeforeLoading = 13.700m,
-                WeightWhenEnteringFactory = 48.200m,
-                WeightWhenExitingFactory = 13.700m,
-                ExpectedWeight = 34.500m,
-                NetWeight = 34.500m,
-                InternalWeight = 34.500m,
-                ExternalLoadedWeight = 48.200m,
-                ExternalEmptyWeight = 13.700m,
-                ExternalNetWeight = 34.500m,
+                WeightBeforeLoading = 13700.000m,
+                WeightWhenEnteringFactory = 48200.000m,
+                WeightWhenExitingFactory = 13700.000m,
+                ExpectedWeight = 34500.000m,
+                NetWeight = 34500.000m,
+                InternalWeight = 34500.000m,
+                ExternalLoadedWeight = 48200.000m,
+                ExternalEmptyWeight = 13700.000m,
+                ExternalNetWeight = 34500.000m,
                 WasteQuantity = 0.000m,
                 CompanyName = "TEST-شركة محاجر سيناء للمواد الخام",
                 Destination = "مصنع فيستون بدر",
@@ -4629,10 +4632,10 @@ IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = '2026
                 StorageLocationName = locYard.Name,
                 ClientId = client.Id,
                 ClientName = client.Name,
-                InternalNetWeight = 34.500m,
-                InternalLoadedWeight = 48.200m,
-                InternalEmptyWeight = 13.700m,
-                ExternalReportedWeight = 34.500m,
+                InternalNetWeight = 34500.000m,
+                InternalLoadedWeight = 48200.000m,
+                InternalEmptyWeight = 13700.000m,
+                ExternalReportedWeight = 34500.000m,
                 ProductionReferenceNumber = 88001,
                 ApprovalStatus = "APPROVED",
                 IsInventoryPosted = true,
@@ -4646,7 +4649,7 @@ IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = '2026
                     {
                         RawMaterialId = rawLimestone.Id,
                         MaterialName = rawLimestone.Name,
-                        Quantity = 34.500m,
+                        Quantity = 34500.000m,
                         TrackingNumber = "TEST-TRK-88001",
                         Notes = "TEST-دفعة استلام توريد أولي"
                     }
@@ -4673,8 +4676,8 @@ IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = '2026
                 LaboratorySection = "PHYSICAL",
                 ComplyStatus = "COMPLY",
                 InspectionDecision = "ACCEPTED",
-                ReceivedQuantity = 34.500m,
-                AcceptedQuantity = 34.500m,
+                ReceivedQuantity = 34500.000m,
+                AcceptedQuantity = 34500.000m,
                 RejectedQuantity = 0.000m,
                 Notes = "TEST-مطابقة للمواصفة القياسية المصرية ES 4756-1",
                 LabManagerName = "كيميائي/ رامي إبراهيم",
@@ -4696,8 +4699,8 @@ IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = '2026
                 OrderNumber = "TEST-ORD-2026-001",
                 ProductionReferenceNumber = 88001,
                 ProductName = "انترلوك سداسي رمادي 6سم",
-                RequestedQuantity = 50.000m,
-                Unit = "طن",
+                RequestedQuantity = 50000.000m,
+                Unit = MeasurementUnit.KilogramAr,
                 StorageLocationId = locYard.Id,
                 StorageLocationName = locYard.Name,
                 Status = "COMPLETED",
@@ -4721,9 +4724,9 @@ IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = '2026
                 CurrentStage = "المرحلة النهائية",
                 Status = "COMPLETED",
                 QualityHold = false,
-                TotalInputQuantity = 34.500m,
-                TotalOutputQuantity = 34.000m,
-                TotalWasteQuantity = 0.500m,
+                TotalInputQuantity = 34500.000m,
+                TotalOutputQuantity = 34000.000m,
+                TotalWasteQuantity = 500.000m,
                 ResponsibleEmployee = "مهندس/ سامح عبد الله",
                 StartedAt = now.AddDays(-1),
                 CompletedAt = now.AddDays(-1),
@@ -4741,8 +4744,8 @@ IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = '2026
                 ProductionBatchId = prodBatch.Id,
                 ProductName = "انترلوك سداسي رمادي 6سم",
                 Classification = "FINISHED",
-                Quantity = 34.000m,
-                Unit = "طن",
+                Quantity = 34000.000m,
+                Unit = MeasurementUnit.KilogramAr,
                 ProductionStage = "المرحلة النهائية",
                 ResponsibleEmployee = "مهندس/ سامح عبد الله",
                 LaboratoryConformityStatus = "CONFORMS",
@@ -4763,12 +4766,12 @@ IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = '2026
                 CertificateNumber = "TEST-CERT-2026-01",
                 ProductionReferenceNumber = 88001,
                 FinalProductName = "انترلوك سداسي رمادي 6سم",
-                ActualFinalProductQuantity = 34.000m,
-                QuantityUnit = "طن",
+                ActualFinalProductQuantity = 34000.000m,
+                QuantityUnit = MeasurementUnit.KilogramAr,
                 ProductionBatchNumber = "TEST-BATCH-2026-01",
-                ActualRawMaterialInputQuantity = 34.500m,
-                CalculatedDifference = 0.500m,
-                ActualMeasuredWaste = 0.500m,
+                ActualRawMaterialInputQuantity = 34500.000m,
+                CalculatedDifference = 500.000m,
+                ActualMeasuredWaste = 500.000m,
                 WasteClassification = "ORDINARY_WASTE",
                 ConformityDecision = "CONFORMS",
                 LaboratorySection = "PHYSICAL",
@@ -4797,10 +4800,10 @@ IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = '2026
                 ShiftStart = now.Date.AddHours(8),
                 ShiftEnd = now.Date.AddHours(16),
                 DurationHours = 8.0m,
-                TotalGrossQuantity = 75.000m,
-                WasteQuantity = 1.250m,
-                NetProductionQuantity = 73.750m,
-                ProductionRatePerHour = 9.375m,
+                TotalGrossQuantity = 75000.000m,
+                WasteQuantity = 1250.000m,
+                NetProductionQuantity = 73750.000m,
+                ProductionRatePerHour = 9375.000m,
                 WastePercentage = 1.667m,
                 Status = "SUBMITTED",
                 Notes = "TEST-تشغيل منتظم للخطوط وسلاسة في تغذية الركام",
@@ -4812,11 +4815,11 @@ IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = '2026
                     new DailyProductionDetail
                     {
                         ProductName = "انترلوك سداسي رمادي 6سم",
-                        Quantity = 75.000m,
-                        ProductWaste = 1.250m,
-                        NetQuantity = 73.750m,
-                        ProductionRatePerHour = 9.375m,
-                        Unit = "طن",
+                        Quantity = 75000.000m,
+                        ProductWaste = 1250.000m,
+                        NetQuantity = 73750.000m,
+                        ProductionRatePerHour = 9375.000m,
+                        Unit = MeasurementUnit.KilogramAr,
                         CreatedAt = now
                     }
                 }
@@ -4965,6 +4968,458 @@ IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = '2026
 
         await db.SaveChangesAsync();
         return result;
+    }
+
+    /// <summary>
+    /// Idempotent, single-execution SQL migration that widens unit-price precision and converts
+    /// existing ton-denominated quantities and per-ton prices across all tables to Kilograms (كجم).
+    /// Protected by SystemMigrationMarkers ('STANDARDIZE_UNITS_TON_TO_KG_V1') so double conversion cannot occur.
+    /// </summary>
+    public static async Task EnsureKgUnitStandardizationAsync(FaceStoneDbContext db, ILogger logger, CancellationToken ct = default)
+    {
+        if (!db.Database.IsSqlServer()) return;
+
+        try
+        {
+            const string sql = @"
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'SystemMigrationMarkers')
+BEGIN
+    CREATE TABLE SystemMigrationMarkers (
+        MarkerKey NVARCHAR(100) NOT NULL PRIMARY KEY,
+        AppliedAt DATETIME2 NOT NULL CONSTRAINT DF_SysMigMarker_AppliedAt DEFAULT GETUTCDATE(),
+        Notes NVARCHAR(500) NULL
+    );
+END
+
+IF EXISTS (SELECT 1 FROM SystemMigrationMarkers WHERE MarkerKey = N'STANDARDIZE_UNITS_TON_TO_KG_V1')
+    RETURN;
+
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+
+-- Helper to drop existing default constraint on a column before ALTER COLUMN / updating default
+DECLARE @dropSql NVARCHAR(MAX);
+
+-- 1. Widen unit price columns to DECIMAL(18,4) so per-KG unit prices (e.g. 1.255 EGP/KG) never truncate
+IF OBJECT_ID('PurchaseOrders') IS NOT NULL
+BEGIN
+    SELECT @dropSql = N'ALTER TABLE PurchaseOrders DROP CONSTRAINT [' + dc.name + N'];'
+    FROM sys.default_constraints dc
+    JOIN sys.columns c ON dc.parent_object_id = c.object_id AND dc.parent_column_id = c.column_id
+    WHERE dc.parent_object_id = OBJECT_ID('PurchaseOrders') AND c.name = 'PricePerTon';
+    IF @dropSql IS NOT NULL BEGIN EXEC sp_executesql @dropSql; SET @dropSql = NULL; END
+
+    SELECT @dropSql = N'ALTER TABLE PurchaseOrders DROP CONSTRAINT [' + dc.name + N'];'
+    FROM sys.default_constraints dc
+    JOIN sys.columns c ON dc.parent_object_id = c.object_id AND dc.parent_column_id = c.column_id
+    WHERE dc.parent_object_id = OBJECT_ID('PurchaseOrders') AND c.name = 'TonPrice';
+    IF @dropSql IS NOT NULL BEGIN EXEC sp_executesql @dropSql; SET @dropSql = NULL; END
+
+    SELECT @dropSql = N'ALTER TABLE PurchaseOrders DROP CONSTRAINT [' + dc.name + N'];'
+    FROM sys.default_constraints dc
+    JOIN sys.columns c ON dc.parent_object_id = c.object_id AND dc.parent_column_id = c.column_id
+    WHERE dc.parent_object_id = OBJECT_ID('PurchaseOrders') AND c.name = 'Unit';
+    IF @dropSql IS NOT NULL BEGIN EXEC sp_executesql @dropSql; SET @dropSql = NULL; END
+
+    ALTER TABLE PurchaseOrders ALTER COLUMN PricePerTon DECIMAL(18,4) NOT NULL;
+    ALTER TABLE PurchaseOrders ALTER COLUMN TonPrice DECIMAL(18,4) NOT NULL;
+    ALTER TABLE PurchaseOrders ADD CONSTRAINT DF_PurchaseOrders_TonPrice DEFAULT 0 FOR TonPrice;
+    ALTER TABLE PurchaseOrders ADD CONSTRAINT DF_PurchaseOrders_Unit DEFAULT N'كجم' FOR Unit;
+
+    UPDATE PurchaseOrders
+    SET Quantity = ROUND(Quantity * 1000.0, 3),
+        RemainingQuantity = ROUND(RemainingQuantity * 1000.0, 3),
+        DeliveredQuantity = ROUND(DeliveredQuantity * 1000.0, 3),
+        PricePerTon = ROUND(PricePerTon / 1000.0, 4),
+        TonPrice = ROUND(TonPrice / 1000.0, 4),
+        Unit = N'كجم'
+    WHERE Unit IS NULL OR LTRIM(RTRIM(Unit)) IN (N'طن', N'أطنان', N'ton', N'tons', N't', N'');
+END
+
+IF OBJECT_ID('Invoices') IS NOT NULL
+BEGIN
+    ALTER TABLE Invoices ALTER COLUMN PoUnitPrice DECIMAL(18,4) NULL;
+    ALTER TABLE Invoices ALTER COLUMN InvoiceUnitPrice DECIMAL(18,4) NULL;
+
+    UPDATE Invoices
+    SET OrderedQuantity = CASE WHEN OrderedQuantity IS NOT NULL THEN ROUND(OrderedQuantity * 1000.0, 3) ELSE NULL END,
+        InvoicedQuantity = CASE WHEN InvoicedQuantity IS NOT NULL THEN ROUND(InvoicedQuantity * 1000.0, 3) ELSE NULL END,
+        PoUnitPrice = CASE WHEN PoUnitPrice IS NOT NULL THEN ROUND(PoUnitPrice / 1000.0, 4) ELSE NULL END,
+        InvoiceUnitPrice = CASE WHEN InvoiceUnitPrice IS NOT NULL THEN ROUND(InvoiceUnitPrice / 1000.0, 4) ELSE NULL END;
+END
+
+IF OBJECT_ID('InvoiceItems') IS NOT NULL
+BEGIN
+    SELECT @dropSql = N'ALTER TABLE InvoiceItems DROP CONSTRAINT [' + dc.name + N'];'
+    FROM sys.default_constraints dc
+    JOIN sys.columns c ON dc.parent_object_id = c.object_id AND dc.parent_column_id = c.column_id
+    WHERE dc.parent_object_id = OBJECT_ID('InvoiceItems') AND c.name = 'Unit';
+    IF @dropSql IS NOT NULL BEGIN EXEC sp_executesql @dropSql; SET @dropSql = NULL; END
+
+    ALTER TABLE InvoiceItems ALTER COLUMN UnitPrice DECIMAL(18,4) NOT NULL;
+    ALTER TABLE InvoiceItems ADD CONSTRAINT DF_InvoiceItems_Unit DEFAULT N'كجم' FOR Unit;
+
+    UPDATE InvoiceItems
+    SET Quantity = ROUND(Quantity * 1000.0, 3),
+        UnitPrice = ROUND(UnitPrice / 1000.0, 4),
+        Unit = N'كجم'
+    WHERE Unit IS NULL OR LTRIM(RTRIM(Unit)) IN (N'طن', N'أطنان', N'ton', N'tons', N't', N'');
+END
+
+IF OBJECT_ID('LaboratoryRawMaterialReports') IS NOT NULL
+BEGIN
+    SELECT @dropSql = N'ALTER TABLE LaboratoryRawMaterialReports DROP CONSTRAINT [' + dc.name + N'];'
+    FROM sys.default_constraints dc
+    JOIN sys.columns c ON dc.parent_object_id = c.object_id AND dc.parent_column_id = c.column_id
+    WHERE dc.parent_object_id = OBJECT_ID('LaboratoryRawMaterialReports') AND c.name = 'Unit';
+    IF @dropSql IS NOT NULL BEGIN EXEC sp_executesql @dropSql; SET @dropSql = NULL; END
+
+    ALTER TABLE LaboratoryRawMaterialReports ADD CONSTRAINT DF_LabRaw_Unit DEFAULT N'كجم' FOR Unit;
+
+    UPDATE LaboratoryRawMaterialReports
+    SET ReceivedQuantity = ROUND(ReceivedQuantity * 1000.0, 3),
+        TestedMaterialWeight = ROUND(TestedMaterialWeight * 1000.0, 3),
+        AcceptedQuantity = ROUND(AcceptedQuantity * 1000.0, 3),
+        RejectedQuantity = ROUND(RejectedQuantity * 1000.0, 3),
+        Unit = N'كجم'
+    WHERE Unit IS NULL OR LTRIM(RTRIM(Unit)) IN (N'طن', N'أطنان', N'ton', N'tons', N't', N'');
+END
+
+IF OBJECT_ID('LaboratoryFinalConformityCertificates') IS NOT NULL
+BEGIN
+    SELECT @dropSql = N'ALTER TABLE LaboratoryFinalConformityCertificates DROP CONSTRAINT [' + dc.name + N'];'
+    FROM sys.default_constraints dc
+    JOIN sys.columns c ON dc.parent_object_id = c.object_id AND dc.parent_column_id = c.column_id
+    WHERE dc.parent_object_id = OBJECT_ID('LaboratoryFinalConformityCertificates') AND c.name = 'QuantityUnit';
+    IF @dropSql IS NOT NULL BEGIN EXEC sp_executesql @dropSql; SET @dropSql = NULL; END
+
+    ALTER TABLE LaboratoryFinalConformityCertificates ADD CONSTRAINT DF_LabCert_QtyUnit DEFAULT N'كجم' FOR QuantityUnit;
+
+    UPDATE LaboratoryFinalConformityCertificates
+    SET ActualFinalProductQuantity = ROUND(ActualFinalProductQuantity * 1000.0, 3),
+        ActualRawMaterialInputQuantity = ROUND(ActualRawMaterialInputQuantity * 1000.0, 3),
+        CalculatedDifference = ROUND(CalculatedDifference * 1000.0, 3),
+        ActualMeasuredWaste = CASE WHEN ActualMeasuredWaste IS NOT NULL THEN ROUND(ActualMeasuredWaste * 1000.0, 3) ELSE NULL END,
+        TargetQuantity = ROUND(TargetQuantity * 1000.0, 3),
+        QuantityUnit = N'كجم'
+    WHERE QuantityUnit IS NULL OR LTRIM(RTRIM(QuantityUnit)) IN (N'طن', N'أطنان', N'ton', N'tons', N't', N'');
+END
+
+IF OBJECT_ID('ProductionOrders') IS NOT NULL
+BEGIN
+    SELECT @dropSql = N'ALTER TABLE ProductionOrders DROP CONSTRAINT [' + dc.name + N'];'
+    FROM sys.default_constraints dc
+    JOIN sys.columns c ON dc.parent_object_id = c.object_id AND dc.parent_column_id = c.column_id
+    WHERE dc.parent_object_id = OBJECT_ID('ProductionOrders') AND c.name = 'Unit';
+    IF @dropSql IS NOT NULL BEGIN EXEC sp_executesql @dropSql; SET @dropSql = NULL; END
+
+    ALTER TABLE ProductionOrders ADD CONSTRAINT DF_ProductionOrders_Unit DEFAULT N'كجم' FOR Unit;
+
+    UPDATE ProductionOrders
+    SET RequestedQuantity = ROUND(RequestedQuantity * 1000.0, 3),
+        TotalPlannedRawMaterialQuantity = ROUND(TotalPlannedRawMaterialQuantity * 1000.0, 3),
+        TotalTransferredQuantity = ROUND(TotalTransferredQuantity * 1000.0, 3),
+        Unit = N'كجم'
+    WHERE Unit IS NULL OR LTRIM(RTRIM(Unit)) IN (N'طن', N'أطنان', N'ton', N'tons', N't', N'');
+END
+
+IF OBJECT_ID('ProductionOrderItems') IS NOT NULL
+BEGIN
+    SELECT @dropSql = N'ALTER TABLE ProductionOrderItems DROP CONSTRAINT [' + dc.name + N'];'
+    FROM sys.default_constraints dc
+    JOIN sys.columns c ON dc.parent_object_id = c.object_id AND dc.parent_column_id = c.column_id
+    WHERE dc.parent_object_id = OBJECT_ID('ProductionOrderItems') AND c.name = 'Unit';
+    IF @dropSql IS NOT NULL BEGIN EXEC sp_executesql @dropSql; SET @dropSql = NULL; END
+
+    ALTER TABLE ProductionOrderItems ADD CONSTRAINT DF_ProductionOrderItems_Unit DEFAULT N'كجم' FOR Unit;
+
+    UPDATE ProductionOrderItems
+    SET RequestedQuantity = ROUND(RequestedQuantity * 1000.0, 3),
+        IssuedQuantity = ROUND(IssuedQuantity * 1000.0, 3),
+        ConsumedQuantity = ROUND(ConsumedQuantity * 1000.0, 3),
+        AvailableQuantityBefore = ROUND(AvailableQuantityBefore * 1000.0, 3),
+        Unit = N'كجم'
+    WHERE Unit IS NULL OR LTRIM(RTRIM(Unit)) IN (N'طن', N'أطنان', N'ton', N'tons', N't', N'');
+END
+
+IF OBJECT_ID('ProductionOrderFormulaVersions') IS NOT NULL
+BEGIN
+    SELECT @dropSql = N'ALTER TABLE ProductionOrderFormulaVersions DROP CONSTRAINT [' + dc.name + N'];'
+    FROM sys.default_constraints dc
+    JOIN sys.columns c ON dc.parent_object_id = c.object_id AND dc.parent_column_id = c.column_id
+    WHERE dc.parent_object_id = OBJECT_ID('ProductionOrderFormulaVersions') AND c.name = 'Unit';
+    IF @dropSql IS NOT NULL BEGIN EXEC sp_executesql @dropSql; SET @dropSql = NULL; END
+
+    ALTER TABLE ProductionOrderFormulaVersions ADD CONSTRAINT DF_ProdOrderFormula_Unit DEFAULT N'كجم' FOR Unit;
+
+    UPDATE ProductionOrderFormulaVersions
+    SET TargetOutputQuantity = ROUND(TargetOutputQuantity * 1000.0, 3),
+        TotalInputQuantity = ROUND(TotalInputQuantity * 1000.0, 3),
+        Unit = N'كجم'
+    WHERE Unit IS NULL OR LTRIM(RTRIM(Unit)) IN (N'طن', N'أطنان', N'ton', N'tons', N't', N'');
+END
+
+IF OBJECT_ID('ProductionOrderTransfers') IS NOT NULL
+BEGIN
+    SELECT @dropSql = N'ALTER TABLE ProductionOrderTransfers DROP CONSTRAINT [' + dc.name + N'];'
+    FROM sys.default_constraints dc
+    JOIN sys.columns c ON dc.parent_object_id = c.object_id AND dc.parent_column_id = c.column_id
+    WHERE dc.parent_object_id = OBJECT_ID('ProductionOrderTransfers') AND c.name = 'Unit';
+    IF @dropSql IS NOT NULL BEGIN EXEC sp_executesql @dropSql; SET @dropSql = NULL; END
+
+    ALTER TABLE ProductionOrderTransfers ADD CONSTRAINT DF_ProdOrderTransfers_Unit DEFAULT N'كجم' FOR Unit;
+
+    UPDATE ProductionOrderTransfers
+    SET TransferredQuantity = ROUND(TransferredQuantity * 1000.0, 3),
+        Unit = N'كجم'
+    WHERE Unit IS NULL OR LTRIM(RTRIM(Unit)) IN (N'طن', N'أطنان', N'ton', N'tons', N't', N'');
+END
+
+IF OBJECT_ID('ProductionBatches') IS NOT NULL
+BEGIN
+    UPDATE ProductionBatches
+    SET TotalInputQuantity = ROUND(TotalInputQuantity * 1000.0, 3),
+        TotalOutputQuantity = ROUND(TotalOutputQuantity * 1000.0, 3),
+        TotalWasteQuantity = ROUND(TotalWasteQuantity * 1000.0, 3);
+END
+
+IF OBJECT_ID('ProductionProcesses') IS NOT NULL
+BEGIN
+    SELECT @dropSql = N'ALTER TABLE ProductionProcesses DROP CONSTRAINT [' + dc.name + N'];'
+    FROM sys.default_constraints dc
+    JOIN sys.columns c ON dc.parent_object_id = c.object_id AND dc.parent_column_id = c.column_id
+    WHERE dc.parent_object_id = OBJECT_ID('ProductionProcesses') AND c.name = 'Unit';
+    IF @dropSql IS NOT NULL BEGIN EXEC sp_executesql @dropSql; SET @dropSql = NULL; END
+
+    ALTER TABLE ProductionProcesses ADD CONSTRAINT DF_ProdProcesses_Unit DEFAULT N'كجم' FOR Unit;
+
+    UPDATE ProductionProcesses
+    SET TotalInputQuantity = ROUND(TotalInputQuantity * 1000.0, 3),
+        TotalOutputQuantity = ROUND(TotalOutputQuantity * 1000.0, 3),
+        TotalWasteQuantity = ROUND(TotalWasteQuantity * 1000.0, 3),
+        Unit = N'كجم'
+    WHERE Unit IS NULL OR LTRIM(RTRIM(Unit)) IN (N'طن', N'أطنان', N'ton', N'tons', N't', N'');
+END
+
+IF OBJECT_ID('ProductionProcessMaterials') IS NOT NULL
+BEGIN
+    SELECT @dropSql = N'ALTER TABLE ProductionProcessMaterials DROP CONSTRAINT [' + dc.name + N'];'
+    FROM sys.default_constraints dc
+    JOIN sys.columns c ON dc.parent_object_id = c.object_id AND dc.parent_column_id = c.column_id
+    WHERE dc.parent_object_id = OBJECT_ID('ProductionProcessMaterials') AND c.name = 'Unit';
+    IF @dropSql IS NOT NULL BEGIN EXEC sp_executesql @dropSql; SET @dropSql = NULL; END
+
+    ALTER TABLE ProductionProcessMaterials ADD CONSTRAINT DF_ProdProcessMats_Unit DEFAULT N'كجم' FOR Unit;
+
+    UPDATE ProductionProcessMaterials
+    SET AvailableQuantityBefore = ROUND(AvailableQuantityBefore * 1000.0, 3),
+        ConsumedQuantity = ROUND(ConsumedQuantity * 1000.0, 3),
+        RemainingQuantityAfter = ROUND(RemainingQuantityAfter * 1000.0, 3),
+        Unit = N'كجم'
+    WHERE Unit IS NULL OR LTRIM(RTRIM(Unit)) IN (N'طن', N'أطنان', N'ton', N'tons', N't', N'');
+END
+
+IF OBJECT_ID('ProductionFinishedProducts') IS NOT NULL
+BEGIN
+    SELECT @dropSql = N'ALTER TABLE ProductionFinishedProducts DROP CONSTRAINT [' + dc.name + N'];'
+    FROM sys.default_constraints dc
+    JOIN sys.columns c ON dc.parent_object_id = c.object_id AND dc.parent_column_id = c.column_id
+    WHERE dc.parent_object_id = OBJECT_ID('ProductionFinishedProducts') AND c.name = 'Unit';
+    IF @dropSql IS NOT NULL BEGIN EXEC sp_executesql @dropSql; SET @dropSql = NULL; END
+
+    ALTER TABLE ProductionFinishedProducts ADD CONSTRAINT DF_ProdFinProd_Unit DEFAULT N'كجم' FOR Unit;
+
+    UPDATE ProductionFinishedProducts
+    SET ManufacturedQuantity = ROUND(ManufacturedQuantity * 1000.0, 3),
+        Unit = N'كجم'
+    WHERE Unit IS NULL OR LTRIM(RTRIM(Unit)) IN (N'طن', N'أطنان', N'ton', N'tons', N't', N'');
+END
+
+IF OBJECT_ID('ProductionOutputs') IS NOT NULL
+BEGIN
+    SELECT @dropSql = N'ALTER TABLE ProductionOutputs DROP CONSTRAINT [' + dc.name + N'];'
+    FROM sys.default_constraints dc
+    JOIN sys.columns c ON dc.parent_object_id = c.object_id AND dc.parent_column_id = c.column_id
+    WHERE dc.parent_object_id = OBJECT_ID('ProductionOutputs') AND c.name = 'Unit';
+    IF @dropSql IS NOT NULL BEGIN EXEC sp_executesql @dropSql; SET @dropSql = NULL; END
+
+    ALTER TABLE ProductionOutputs ADD CONSTRAINT DF_ProdOutputs_Unit DEFAULT N'كجم' FOR Unit;
+
+    UPDATE ProductionOutputs
+    SET Quantity = ROUND(Quantity * 1000.0, 3),
+        StorageReceivedQuantity = ROUND(StorageReceivedQuantity * 1000.0, 3),
+        Unit = N'كجم'
+    WHERE Unit IS NULL OR LTRIM(RTRIM(Unit)) IN (N'طن', N'أطنان', N'ton', N'tons', N't', N'');
+END
+
+IF OBJECT_ID('ProductionWasteRecords') IS NOT NULL
+BEGIN
+    SELECT @dropSql = N'ALTER TABLE ProductionWasteRecords DROP CONSTRAINT [' + dc.name + N'];'
+    FROM sys.default_constraints dc
+    JOIN sys.columns c ON dc.parent_object_id = c.object_id AND dc.parent_column_id = c.column_id
+    WHERE dc.parent_object_id = OBJECT_ID('ProductionWasteRecords') AND c.name = 'Unit';
+    IF @dropSql IS NOT NULL BEGIN EXEC sp_executesql @dropSql; SET @dropSql = NULL; END
+
+    ALTER TABLE ProductionWasteRecords ADD CONSTRAINT DF_ProdWasteRecs_Unit DEFAULT N'كجم' FOR Unit;
+
+    UPDATE ProductionWasteRecords
+    SET TotalInputQuantity = ROUND(TotalInputQuantity * 1000.0, 3),
+        TotalOutputQuantity = ROUND(TotalOutputQuantity * 1000.0, 3),
+        WasteQuantity = ROUND(WasteQuantity * 1000.0, 3),
+        Unit = N'كجم'
+    WHERE Unit IS NULL OR LTRIM(RTRIM(Unit)) IN (N'طن', N'أطنان', N'ton', N'tons', N't', N'');
+END
+
+IF OBJECT_ID('ProductionWorkInProcess') IS NOT NULL
+BEGIN
+    SELECT @dropSql = N'ALTER TABLE ProductionWorkInProcess DROP CONSTRAINT [' + dc.name + N'];'
+    FROM sys.default_constraints dc
+    JOIN sys.columns c ON dc.parent_object_id = c.object_id AND dc.parent_column_id = c.column_id
+    WHERE dc.parent_object_id = OBJECT_ID('ProductionWorkInProcess') AND c.name = 'RecoverableUnit';
+    IF @dropSql IS NOT NULL BEGIN EXEC sp_executesql @dropSql; SET @dropSql = NULL; END
+
+    ALTER TABLE ProductionWorkInProcess ADD CONSTRAINT DF_ProdWIP_RecUnit DEFAULT N'كجم' FOR RecoverableUnit;
+
+    UPDATE ProductionWorkInProcess
+    SET MaterialQuantityIssued = ROUND(MaterialQuantityIssued * 1000.0, 3),
+        FinalProductQuantity = ROUND(FinalProductQuantity * 1000.0, 3),
+        WasteQuantity = ROUND(WasteQuantity * 1000.0, 3),
+        RecoverableQuantity = CASE WHEN RecoverableQuantity IS NOT NULL AND (RecoverableUnit IS NULL OR LTRIM(RTRIM(RecoverableUnit)) IN (N'طن', N'أطنان', N'ton', N'tons', N't', N''))
+                                   THEN ROUND(RecoverableQuantity * 1000.0, 3) ELSE RecoverableQuantity END,
+        RecoverableUnit = CASE WHEN RecoverableUnit IS NOT NULL THEN N'كجم' ELSE NULL END;
+END
+
+IF OBJECT_ID('DailyProductionSubmissions') IS NOT NULL
+BEGIN
+    UPDATE DailyProductionSubmissions
+    SET TotalGrossQuantity = ROUND(TotalGrossQuantity * 1000.0, 3),
+        WasteQuantity = ROUND(WasteQuantity * 1000.0, 3),
+        NetProductionQuantity = ROUND(NetProductionQuantity * 1000.0, 3),
+        ProductionRatePerHour = ROUND(ProductionRatePerHour * 1000.0, 3);
+END
+
+IF OBJECT_ID('DailyProductionDetails') IS NOT NULL
+BEGIN
+    SELECT @dropSql = N'ALTER TABLE DailyProductionDetails DROP CONSTRAINT [' + dc.name + N'];'
+    FROM sys.default_constraints dc
+    JOIN sys.columns c ON dc.parent_object_id = c.object_id AND dc.parent_column_id = c.column_id
+    WHERE dc.parent_object_id = OBJECT_ID('DailyProductionDetails') AND c.name = 'Unit';
+    IF @dropSql IS NOT NULL BEGIN EXEC sp_executesql @dropSql; SET @dropSql = NULL; END
+
+    ALTER TABLE DailyProductionDetails ADD CONSTRAINT DF_DailyProdDetails_Unit DEFAULT N'كجم' FOR Unit;
+
+    UPDATE DailyProductionDetails
+    SET Quantity = ROUND(Quantity * 1000.0, 3),
+        ProductionRatePerHour = ROUND(ProductionRatePerHour * 1000.0, 3),
+        ProductWaste = ROUND(ProductWaste * 1000.0, 3),
+        NetQuantity = ROUND(NetQuantity * 1000.0, 3),
+        Unit = N'كجم'
+    WHERE Unit IS NULL OR LTRIM(RTRIM(Unit)) IN (N'طن', N'أطنان', N'ton', N'tons', N't', N'');
+END
+
+IF OBJECT_ID('RawMaterials') IS NOT NULL
+BEGIN
+    UPDATE RawMaterials SET InitialQuantity = ROUND(InitialQuantity * 1000.0, 3);
+END
+
+IF OBJECT_ID('WarehouseBatches') IS NOT NULL
+BEGIN
+    UPDATE WarehouseBatches
+    SET InitialQuantity = ROUND(InitialQuantity * 1000.0, 3),
+        CurrentQuantity = ROUND(CurrentQuantity * 1000.0, 3);
+END
+
+IF OBJECT_ID('StorageOperations') IS NOT NULL
+BEGIN
+    UPDATE StorageOperations
+    SET ExternalReportedWeight = CASE WHEN ExternalReportedWeight IS NOT NULL THEN ROUND(ExternalReportedWeight * 1000.0, 3) ELSE NULL END,
+        InternalLoadedWeight = CASE WHEN InternalLoadedWeight IS NOT NULL THEN ROUND(InternalLoadedWeight * 1000.0, 3) ELSE NULL END,
+        InternalEmptyWeight = CASE WHEN InternalEmptyWeight IS NOT NULL THEN ROUND(InternalEmptyWeight * 1000.0, 3) ELSE NULL END,
+        InternalNetWeight = CASE WHEN InternalNetWeight IS NOT NULL THEN ROUND(InternalNetWeight * 1000.0, 3) ELSE NULL END,
+        WeightDifference = CASE WHEN WeightDifference IS NOT NULL THEN ROUND(WeightDifference * 1000.0, 3) ELSE NULL END;
+END
+
+IF OBJECT_ID('StorageOperationItems') IS NOT NULL
+BEGIN
+    UPDATE StorageOperationItems SET Quantity = ROUND(Quantity * 1000.0, 3);
+END
+
+IF OBJECT_ID('StorageInventoryLedger') IS NOT NULL
+BEGIN
+    UPDATE StorageInventoryLedger
+    SET Quantity = ROUND(Quantity * 1000.0, 3),
+        RunningBalance = ROUND(RunningBalance * 1000.0, 3);
+END
+
+IF OBJECT_ID('StorageTransactions') IS NOT NULL
+BEGIN
+    UPDATE StorageTransactions
+    SET IncomingQuantity = ROUND(IncomingQuantity * 1000.0, 3),
+        OutgoingQuantity = ROUND(OutgoingQuantity * 1000.0, 3),
+        OpeningBalance = ROUND(OpeningBalance * 1000.0, 3),
+        ClosingBalance = ROUND(ClosingBalance * 1000.0, 3),
+        InternalLoadedWeight = ROUND(InternalLoadedWeight * 1000.0, 3),
+        InternalEmptyWeight = ROUND(InternalEmptyWeight * 1000.0, 3),
+        InternalNetWeight = ROUND(InternalNetWeight * 1000.0, 3),
+        ExternalLoadedWeight = CASE WHEN ExternalLoadedWeight IS NOT NULL THEN ROUND(ExternalLoadedWeight * 1000.0, 3) ELSE NULL END,
+        ExternalEmptyWeight = CASE WHEN ExternalEmptyWeight IS NOT NULL THEN ROUND(ExternalEmptyWeight * 1000.0, 3) ELSE NULL END,
+        ExternalNetWeight = CASE WHEN ExternalNetWeight IS NOT NULL THEN ROUND(ExternalNetWeight * 1000.0, 3) ELSE NULL END;
+END
+
+IF OBJECT_ID('StorageItemTransactions') IS NOT NULL
+BEGIN
+    UPDATE StorageItemTransactions
+    SET Quantity = ROUND(Quantity * 1000.0, 3),
+        UnitPrice = ROUND(UnitPrice / 1000.0, 4),
+        RunningQuantityBalance = ROUND(RunningQuantityBalance * 1000.0, 3);
+END
+
+IF OBJECT_ID('Transportation') IS NOT NULL
+BEGIN
+    UPDATE Transportation
+    SET WeightBeforeLoading = ROUND(WeightBeforeLoading * 1000.0, 3),
+        WeightWhenEnteringFactory = ROUND(WeightWhenEnteringFactory * 1000.0, 3),
+        WeightWhenExitingFactory = ROUND(WeightWhenExitingFactory * 1000.0, 3),
+        InternalWeight = ROUND(InternalWeight * 1000.0, 3),
+        ExternalLoadedWeight = ROUND(ExternalLoadedWeight * 1000.0, 3),
+        ExternalEmptyWeight = ROUND(ExternalEmptyWeight * 1000.0, 3),
+        ExternalNetWeight = ROUND(ExternalNetWeight * 1000.0, 3),
+        NetWeight = ROUND(NetWeight * 1000.0, 3),
+        ExpectedWeight = ROUND(ExpectedWeight * 1000.0, 3),
+        WasteQuantity = ROUND(WasteQuantity * 1000.0, 3);
+END
+
+IF OBJECT_ID('FinanceTransactions') IS NOT NULL
+BEGIN
+    UPDATE FinanceTransactions
+    SET WeightBeforeLoading = ROUND(WeightBeforeLoading * 1000.0, 3),
+        FactoryExitWeight = ROUND(FactoryExitWeight * 1000.0, 3),
+        EntryWeight = ROUND(EntryWeight * 1000.0, 3),
+        ExpectedWeight = ROUND(ExpectedWeight * 1000.0, 3),
+        ActualWeight = ROUND(ActualWeight * 1000.0, 3);
+END
+
+IF OBJECT_ID('Management') IS NOT NULL
+BEGIN
+    UPDATE Management
+    SET TotalReceivedAmount = ROUND(TotalReceivedAmount * 1000.0, 3),
+        AcceptedQuantity = ROUND(AcceptedQuantity * 1000.0, 3),
+        UnacceptedPendingQuantity = ROUND(UnacceptedPendingQuantity * 1000.0, 3);
+END
+
+INSERT INTO SystemMigrationMarkers (MarkerKey, Notes)
+VALUES (N'STANDARDIZE_UNITS_TON_TO_KG_V1', N'Converted existing ton quantities and per-ton prices to Kilograms (كجم) and EGP/KG across all tables.');
+
+COMMIT TRANSACTION;
+";
+            await db.Database.ExecuteSqlRawAsync(sql, ct);
+            logger.LogInformation("[DB] Kilogram (KG / كجم) unit standardization verified/applied cleanly.");
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "[DB] Error during EnsureKgUnitStandardizationAsync.");
+            throw;
+        }
     }
 
     /// <summary>

@@ -920,7 +920,7 @@ public class LaboratoryController : ControllerBase
                 batchNumber = sampleCode;
             }
 
-            var unit = string.IsNullOrWhiteSpace(dto.Unit) ? "طن" : dto.Unit.Trim();
+            var unit = MeasurementUnit.KilogramAr;
 
             var report = new LaboratoryRawMaterialReport
             {
@@ -1062,7 +1062,7 @@ public class LaboratoryController : ControllerBase
             SampleReceivedDate = r.SampleReceivedDate,
             ReceivedQuantity = r.ReceivedQuantity,
             TestedMaterialWeight = r.TestedMaterialWeight,
-            Unit = !string.IsNullOrWhiteSpace(r.Unit) ? r.Unit : "طن",
+            Unit = !string.IsNullOrWhiteSpace(r.Unit) ? r.Unit : "كجم",
             PhysicalNotes = r.PhysicalNotes ?? r.Notes,
             PhysicalInspectedBy = r.PhysicalInspectedBy ?? r.ResponsibleEmployee,
             PhysicalInspectedAt = r.PhysicalInspectedAt ?? r.CreatedAt,
@@ -1454,7 +1454,7 @@ public class LaboratoryController : ControllerBase
                 FinishedProductName = f.FinishedProductName,
                 ManufactureNumber = f.ManufactureNumber,
                 ManufacturedQuantity = f.ManufacturedQuantity,
-                Unit = f.Unit ?? "طن",
+                Unit = f.Unit ?? "كجم",
                 TargetQuantity = targetQty,
                 TotalInputQuantity = proc?.TotalInputQuantity ?? 0m,
                 TotalWasteQuantity = proc?.TotalWasteQuantity ?? 0m,
@@ -1576,7 +1576,7 @@ public class LaboratoryController : ControllerBase
             FinishedProductName = f.FinishedProductName,
             ManufactureNumber = f.ManufactureNumber,
             ManufacturedQuantity = f.ManufacturedQuantity,
-            Unit = f.Unit ?? "طن",
+            Unit = f.Unit ?? "كجم",
             TargetQuantity = targetQty,
             TotalInputQuantity = proc?.TotalInputQuantity ?? 0m,
             TotalWasteQuantity = proc?.TotalWasteQuantity ?? 0m,
@@ -1763,7 +1763,7 @@ public class LaboratoryController : ControllerBase
                     LaboratorySection = "PHYSICAL",
                     FinalProductName = finishedProd.FinishedProductName,
                     ActualFinalProductQuantity = finishedProd.ManufacturedQuantity,
-                    QuantityUnit = finishedProd.Unit ?? "طن",
+                    QuantityUnit = finishedProd.Unit ?? "كجم",
                     ProductionBatchNumber = finishedProd.ManufactureNumber,
                     ProductionProcessId = finishedProd.ProductionProcessId,
                     ProductionProcessNumber = finishedProd.ProductionProcess?.ProcessNumber,
@@ -2302,7 +2302,7 @@ public class LaboratoryController : ControllerBase
                 LaboratorySection = section,
                 FinalProductName = prodName,
                 ActualFinalProductQuantity = Math.Round(effectiveActualOutput, 3),
-                QuantityUnit = string.IsNullOrWhiteSpace(dto.QuantityUnit) ? "طن" : dto.QuantityUnit.Trim(),
+                QuantityUnit = string.IsNullOrWhiteSpace(dto.QuantityUnit) ? "كجم" : dto.QuantityUnit.Trim(),
                 ProductionBatchNumber = (dto.ProductionBatchNumber ?? dto.ManufactureNumber ?? $"BATCH-{effectiveRefNum}").Trim(),
                 ProductionWorkInProcessId = dto.ProductionWorkInProcessId,
                 ProductionProcessId = dto.ProductionProcessId,
@@ -2991,7 +2991,7 @@ public class LaboratoryController : ControllerBase
             var dto = new CreateFinalConformityCertificateDto
             {
                 FinalProductName = form["finalProductName"].FirstOrDefault() ?? string.Empty,
-                QuantityUnit = form["quantityUnit"].FirstOrDefault() ?? "طن",
+                QuantityUnit = form["quantityUnit"].FirstOrDefault() ?? "كجم",
                 ProductionBatchNumber = form["productionBatchNumber"].FirstOrDefault(),
                 WasteClassification = form["wasteClassification"].FirstOrDefault() ?? "ORDINARY_WASTE",
                 ConformityDecision = form["conformityDecision"].FirstOrDefault() ?? "CONFORMS",
@@ -3257,7 +3257,7 @@ public class LaboratoryController : ControllerBase
         QuantityConfirmationFileName = r.QuantityConfirmationFileName,
         QuantityConfirmationFileType = r.QuantityConfirmationFileType,
         QuantityConfirmationFileSize = r.QuantityConfirmationFileSize,
-        Unit = !string.IsNullOrWhiteSpace(r.Unit) ? r.Unit : "طن",
+        Unit = !string.IsNullOrWhiteSpace(r.Unit) ? r.Unit : "كجم",
         PhysicalInspectionStatus = r.PhysicalInspectionStatus,
         PhysicalInspectedBy = r.PhysicalInspectedBy,
         PhysicalInspectedAt = r.PhysicalInspectedAt,
@@ -3522,7 +3522,7 @@ public class LaboratoryController : ControllerBase
 
             if (item.RequestedQuantity > batch.CurrentQuantity)
             {
-                return BadRequest(ApiResponse.Fail($"الكمية المطلوبة ({item.RequestedQuantity:N3} طن) من التشغيلة {batch.BatchNumber} تتجاوز الرصيد المتاح بالمستودع ({batch.CurrentQuantity:N3} طن)."));
+                return BadRequest(ApiResponse.Fail($"الكمية المطلوبة ({item.RequestedQuantity:N3} كجم) من التشغيلة {batch.BatchNumber} تتجاوز الرصيد المتاح بالمستودع ({batch.CurrentQuantity:N3} كجم)."));
             }
         }
 
@@ -3545,7 +3545,7 @@ public class LaboratoryController : ControllerBase
                 ProductName = request.ProductName.Trim(),
                 ProductDescription = request.ProductDescription?.Trim(),
                 RequestedQuantity = request.RequiredQuantity,
-                Unit = string.IsNullOrWhiteSpace(request.Unit) ? "طن" : request.Unit.Trim(),
+                Unit = string.IsNullOrWhiteSpace(request.Unit) ? "كجم" : request.Unit.Trim(),
                 StorageLocationId = storageLocationId,
                 StorageLocationName = storageLocationName,
                 Status = "PENDING_TRANSFER",
@@ -3583,7 +3583,7 @@ public class LaboratoryController : ControllerBase
                     RequestedQuantity = item.RequestedQuantity,
                     IssuedQuantity = 0,
                     ConsumedQuantity = 0,
-                    Unit = string.IsNullOrWhiteSpace(item.Unit) ? "طن" : item.Unit.Trim()
+                    Unit = string.IsNullOrWhiteSpace(item.Unit) ? "كجم" : item.Unit.Trim()
                 };
                 _db.ProductionOrderItems.Add(orderItem);
             }

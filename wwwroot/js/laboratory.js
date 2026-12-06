@@ -918,17 +918,17 @@
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
                 <span>2. الكميات المستلمة وإجمالي الوزن المختبر والمستندات</span>
               </h4>
-              <span class="lab-section-tag">أوزان بالطن + تأكيد المستندات</span>
+              <span class="lab-section-tag">أوزان بالكيلوجرام (كجم) + تأكيد المستندات</span>
             </div>
 
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-bottom: 20px;">
               <div class="lab-field">
-                <label class="lab-label" style="font-weight: 800;">الكمية المستلمة (بالطن) <span class="req">*</span></label>
+                <label class="lab-label" style="font-weight: 800;">الكمية المستلمة (بالكيلوجرام - كجم) <span class="req">*</span></label>
                 <input type="number" step="any" min="0" class="lab-input" id="lab-in-received-qty" value="1.000" placeholder="0.000" required>
                 <span class="lab-hint">الكمية الإجمالية للمادة المستلمة بموجب إشعار التوريد / النقل</span>
               </div>
               <div class="lab-field">
-                <label class="lab-label" style="font-weight: 800; color: #1D4ED8;">إجمالي وزن المواد التي تم اختبارها (طن) <span class="req">*</span></label>
+                <label class="lab-label" style="font-weight: 800; color: #1D4ED8;">إجمالي وزن المواد التي تم اختبارها (كجم) <span class="req">*</span></label>
                 <input type="number" step="any" min="0" class="lab-input" id="lab-in-tested-weight" value="1.000" placeholder="0.000" style="border-color: #93C5FD; font-weight: 700;" required>
                 <span class="lab-hint">الوزن الفعلي للمواد التي خضعت للاختبار والتحليل المخبري بدقة عشرية</span>
               </div>
@@ -1329,10 +1329,10 @@
         error = 'تاريخ إصدار التقرير مطلوب.';
         invalidEl = document.getElementById('lab-in-issue-date');
       } else if (!receivedQtyStr || isNaN(parseFloat(receivedQtyStr)) || parseFloat(receivedQtyStr) < 0) {
-        error = 'الكمية المستلمة (بالطن) غير صالحة.';
+        error = 'الكمية المستلمة (بالكيلوجرام - كجم) غير صالحة.';
         invalidEl = document.getElementById('lab-in-received-qty');
       } else if (!testedWeightStr || isNaN(parseFloat(testedWeightStr)) || parseFloat(testedWeightStr) < 0) {
-        error = 'إجمالي وزن المواد التي تم اختبارها (طن) مطلوب ولا يمكن أن يكون سالباً.';
+        error = 'إجمالي وزن المواد التي تم اختبارها (كجم) مطلوب ولا يمكن أن يكون سالباً.';
         invalidEl = document.getElementById('lab-in-tested-weight');
       }
 
@@ -1622,10 +1622,10 @@
             <table class="lab-doc-table" style="width: 100%; border-collapse: collapse; margin-bottom: 16px; font-size: 0.85rem;">
               <tbody>
                 <tr>
-                  <td style="width: 25%; font-weight: 800; background: #F1F5F9; border: 1px solid #cbd5e1; padding: 6px 8px;">الكمية المستلمة (بالطن)</td>
-                  <td style="width: 25%; border: 1px solid #cbd5e1; padding: 6px 8px; font-weight: 800;">${this.esc(String(report.receivedQuantity ?? 1.0))} طن</td>
-                  <td style="width: 25%; font-weight: 800; background: #F1F5F9; border: 1px solid #cbd5e1; padding: 6px 8px;">إجمالي وزن المواد المختبرة (طن)</td>
-                  <td style="width: 25%; border: 1px solid #cbd5e1; padding: 6px 8px; font-weight: 900; color: #1e3a8a;">${this.esc(String(report.testedMaterialWeight ?? report.receivedQuantity ?? 1.0))} طن</td>
+                  <td style="width: 25%; font-weight: 800; background: #F1F5F9; border: 1px solid #cbd5e1; padding: 6px 8px;">الكمية المستلمة (بالكيلوجرام - كجم)</td>
+                  <td style="width: 25%; border: 1px solid #cbd5e1; padding: 6px 8px; font-weight: 800;">${this.esc(String(report.receivedQuantity ?? 1.0))} كجم</td>
+                  <td style="width: 25%; font-weight: 800; background: #F1F5F9; border: 1px solid #cbd5e1; padding: 6px 8px;">إجمالي وزن المواد المختبرة (كجم)</td>
+                  <td style="width: 25%; border: 1px solid #cbd5e1; padding: 6px 8px; font-weight: 900; color: #1e3a8a;">${this.esc(String(report.testedMaterialWeight ?? report.receivedQuantity ?? 1.0))} كجم</td>
                 </tr>
                 <tr>
                   <td style="font-weight: 800; background: #F1F5F9; border: 1px solid #cbd5e1; padding: 6px 8px;">مستند تأكيد الكمية المستلمة</td>
@@ -1952,7 +1952,7 @@
               </div>
               <div style="background: #f8fafc; padding: 0.75rem 1rem; border-radius: 8px; border: 1px solid #e2e8f0;">
                 <span style="font-size: 0.75rem; color: #64748b; display: block;">الكمية المستهدفة vs الفعلية المصنعة</span>
-                <div style="font-size: 1.05rem; font-weight: 800; color: #059669;" id="lab-ctx-qty-disp">0.000 طن</div>
+                <div style="font-size: 1.05rem; font-weight: 800; color: #059669;" id="lab-ctx-qty-disp">0.000 كجم</div>
                 <small id="lab-ctx-diff-disp" style="font-size: 0.75rem; color: #64748b;">—</small>
               </div>
               <div style="background: #f8fafc; padding: 0.75rem 1rem; border-radius: 8px; border: 1px solid #e2e8f0;">
@@ -2286,7 +2286,7 @@
                   <th style="padding: 8px 12px;">رقم التصنيع (Mfg #)</th>
                   <th style="padding: 8px 12px;">اسم المنتج النهائي</th>
                   <th style="padding: 8px 12px;">عملية الإنتاج</th>
-                  <th style="padding: 8px 12px;">الكمية (طن)</th>
+                  <th style="padding: 8px 12px;">الكمية (كجم)</th>
                   <th style="padding: 8px 12px;">الفحص الفيزيائي (م1)</th>
                   <th style="padding: 8px 12px;">التحليل الكيميائي (م2)</th>
                   <th style="padding: 8px 12px;">القرار النهائي</th>
@@ -2510,7 +2510,7 @@
         const orderTxt = p.productionOrderNumber ? ` [أمر: ${p.productionOrderNumber}]` : '';
 
         html += `<option value="${p.finishedProductId}" ${isSel ? 'selected' : ''}>
-          [عملية: ${this.esc(p.processNumber)}] [تصنيع: ${this.esc(p.manufactureNumber)}]${this.esc(orderTxt)} — ${this.esc(p.finishedProductName)} (${parseFloat(p.manufacturedQuantity).toFixed(2)} ${this.esc(p.unit || 'طن')}) [${statusBadge}]
+          [عملية: ${this.esc(p.processNumber)}] [تصنيع: ${this.esc(p.manufactureNumber)}]${this.esc(orderTxt)} — ${this.esc(p.finishedProductName)} (${parseFloat(p.manufacturedQuantity).toFixed(2)} ${this.esc(p.unit || 'كجم')}) [${statusBadge}]
         </option>`;
       });
 
@@ -2575,11 +2575,11 @@
       if (orderEl) orderEl.textContent = prod.productionOrderNumber ? `أمر إنتاج: ${prod.productionOrderNumber}` : 'بدون أمر إنتاج';
       if (mfgEl) mfgEl.textContent = prod.manufactureNumber;
       if (prodNameEl) prodNameEl.textContent = prod.finishedProductName;
-      if (qtyDisp) qtyDisp.textContent = `${parseFloat(prod.manufacturedQuantity).toFixed(3)} ${prod.unit || 'طن'} (المستهدف: ${parseFloat(prod.targetQuantity).toFixed(3)} طن)`;
+      if (qtyDisp) qtyDisp.textContent = `${parseFloat(prod.manufacturedQuantity).toFixed(3)} ${prod.unit || 'كجم'} (المستهدف: ${parseFloat(prod.targetQuantity).toFixed(3)} كجم)`;
       
       const diff = parseFloat(prod.manufacturedQuantity) - parseFloat(prod.targetQuantity);
       if (diffDisp) {
-        diffDisp.textContent = `فارق الإنتاج: ${diff >= 0 ? '+' : ''}${diff.toFixed(3)} طن | الهالك: ${parseFloat(prod.totalWasteQuantity).toFixed(3)} طن (${parseFloat(prod.wastePercentage).toFixed(2)}%)`;
+        diffDisp.textContent = `فارق الإنتاج: ${diff >= 0 ? '+' : ''}${diff.toFixed(3)} كجم | الهالك: ${parseFloat(prod.totalWasteQuantity).toFixed(3)} كجم (${parseFloat(prod.wastePercentage).toFixed(2)}%)`;
       }
       if (dateDisp) dateDisp.textContent = prod.formattedProductionDate || prod.productionDate;
       if (empDisp) empDisp.textContent = prod.responsibleEmployee || 'مسؤول الإنتاج';
@@ -2612,7 +2612,7 @@
                 <td style="padding: 6px 10px; font-weight: 700; color: #0F2A5C;">${this.esc(m.materialName)}</td>
                 <td style="padding: 6px 10px; font-weight: 600;">${this.esc(m.batchNumber)}</td>
                 <td style="padding: 6px 10px; color: #64748b;">${this.esc(m.sampleCode || '—')}</td>
-                <td style="padding: 6px 10px; font-weight: 800; color: #0284c7;">${parseFloat(m.consumedQuantity).toFixed(3)} ${this.esc(m.unit || 'طن')}</td>
+                <td style="padding: 6px 10px; font-weight: 800; color: #0284c7;">${parseFloat(m.consumedQuantity).toFixed(3)} ${this.esc(m.unit || 'كجم')}</td>
                 <td style="padding: 6px 10px; color: #64748b;">${this.esc(m.storageLocationName || 'المستودع')}</td>
               </tr>
             `;
@@ -2967,7 +2967,7 @@
       fd.append('actualFinalProductQuantity', String(p.manufacturedQuantity || 0));
       fd.append('targetQuantity', String(p.targetQuantity || p.manufacturedQuantity || 0));
       fd.append('actualRawMaterialInputQuantity', String(p.totalInputQuantity || p.manufacturedQuantity || 0));
-      fd.append('quantityUnit', p.unit || 'طن');
+      fd.append('quantityUnit', p.unit || 'كجم');
       if (p.associatedReferenceNumbers && p.associatedReferenceNumbers.length > 0) {
         fd.append('associatedReferenceNumbers', p.associatedReferenceNumbers.join(', '));
         fd.append('productionReferenceNumber', String(p.associatedReferenceNumbers[0]));
@@ -3066,7 +3066,7 @@
       fd.append('actualFinalProductQuantity', String(p.manufacturedQuantity || 0));
       fd.append('targetQuantity', String(p.targetQuantity || p.manufacturedQuantity || 0));
       fd.append('actualRawMaterialInputQuantity', String(p.totalInputQuantity || p.manufacturedQuantity || 0));
-      fd.append('quantityUnit', p.unit || 'طن');
+      fd.append('quantityUnit', p.unit || 'كجم');
       if (p.associatedReferenceNumbers && p.associatedReferenceNumbers.length > 0) {
         fd.append('associatedReferenceNumbers', p.associatedReferenceNumbers.join(', '));
         fd.append('productionReferenceNumber', String(p.associatedReferenceNumbers[0]));
@@ -3186,7 +3186,7 @@
             <td style="padding: 8px 12px; font-weight: 700; color: #1e293b;">${this.esc(mfgTxt)}</td>
             <td style="padding: 8px 12px; font-weight: 700; color: #059669;">${this.esc(c.finalProductName)}</td>
             <td style="padding: 8px 12px; color: #64748b;">${this.esc(procTxt)}</td>
-            <td style="padding: 8px 12px; font-weight: 800; color: #0284c7;">${parseFloat(c.actualFinalProductQuantity).toFixed(3)} ${this.esc(c.quantityUnit || 'طن')}</td>
+            <td style="padding: 8px 12px; font-weight: 800; color: #0284c7;">${parseFloat(c.actualFinalProductQuantity).toFixed(3)} ${this.esc(c.quantityUnit || 'كجم')}</td>
             <td style="padding: 8px 12px;">${physBadge}</td>
             <td style="padding: 8px 12px;">${chemBadge}</td>
             <td style="padding: 8px 12px;">${decBadge}</td>
@@ -3292,7 +3292,7 @@
               </tr>
               <tr>
                 <td style="padding: 4px; font-weight: bold; color: #475569;">الكمية الفعلية المصنعة:</td>
-                <td style="padding: 4px; font-weight: 800; color: #0284c7;">${parseFloat(cert.actualFinalProductQuantity).toFixed(3)} ${this.esc(cert.quantityUnit || 'طن')}</td>
+                <td style="padding: 4px; font-weight: 800; color: #0284c7;">${parseFloat(cert.actualFinalProductQuantity).toFixed(3)} ${this.esc(cert.quantityUnit || 'كجم')}</td>
                 <td style="padding: 4px; font-weight: bold; color: #475569;">الأرقام المرجعية المرتبطة:</td>
                 <td style="padding: 4px; font-weight: 700; color: #7c3aed;">#${this.esc(cert.associatedReferenceNumbers || cert.productionReferenceNumber)}</td>
               </tr>
@@ -3543,7 +3543,7 @@
               <td><span class="lab-badge" style="background: #F1F5F9; color: #0F172A;">${this.esc(matClass)}</span></td>
               <td>${secBadge}</td>
               <td><b>${this.esc(r.sampleName || r.rawMaterialDescription || '-')}</b></td>
-              <td>${r.testedMaterialWeight != null ? (r.testedMaterialWeight.toFixed(2) + ' طن') : (r.receivedQuantity + ' طن')}</td>
+              <td>${r.testedMaterialWeight != null ? (r.testedMaterialWeight.toFixed(2) + ' كجم') : (r.receivedQuantity + ' كجم')}</td>
               <td>${r.reportIssueDate ? r.reportIssueDate.slice(0, 10) : '-'}</td>
               <td>${complyBadge}</td>
               <td>${this.esc(r.labManagerName || r.responsibleEmployee || '-')}</td>
@@ -3631,16 +3631,16 @@
           <td style="padding: 8px 12px; font-weight: 800; font-family: monospace; color: #0f172a; font-size: 0.95rem;">${this.esc(b.batchNumber)}</td>
           <td style="padding: 8px 12px; color: #334155; font-weight: 600;">${this.esc(locName)}</td>
           <td style="padding: 8px 12px; font-weight: 700; color: #059669;">${this.fmtQty(b.currentQuantity)}</td>
-          <td style="padding: 8px 12px; color: #64748b; font-weight: 600;">طن</td>
+          <td style="padding: 8px 12px; color: #64748b; font-weight: 600;">كجم</td>
           <td style="padding: 8px 12px;"><span style="background: #dcfce7; color: #15803d; font-size: 0.75rem; padding: 2px 8px; border-radius: 4px; font-weight: 700;">مطابق (معتمد)</span></td>
           <td style="padding: 8px 12px;">
             <div style="display: flex; align-items: center; gap: 4px;">
               <input type="number" step="0.001" min="0" max="${b.currentQuantity}" class="lab-input lab-po-qty-input" data-batch-id="${b.warehouseBatchId}" placeholder="0.000" disabled style="width: 110px; padding: 4px 8px; font-weight: 700; text-align: left;">
-              <span style="font-size: 0.8rem; color: #64748b;">طن</span>
+              <span style="font-size: 0.8rem; color: #64748b;">كجم</span>
             </div>
           </td>
           <td style="padding: 8px 12px; font-weight: 600; color: #475569;" class="lab-po-rem-cell" data-batch-id="${b.warehouseBatchId}">
-            ${this.fmtQty(b.currentQuantity)} طن
+            ${this.fmtQty(b.currentQuantity)} كجم
           </td>
         </tr>
       `;
@@ -3690,7 +3690,7 @@
 
       const avail = batch.currentQuantity;
       if (!chk.checked) {
-        remCell.textContent = `${this.fmtQty(avail)} طن`;
+        remCell.textContent = `${this.fmtQty(avail)} كجم`;
         remCell.style.color = '#475569';
         return;
       }
@@ -3698,10 +3698,10 @@
       const req = parseFloat(inp.value) || 0;
       const rem = avail - req;
       if (rem < 0) {
-        remCell.textContent = `عجز: ${this.fmtQty(Math.abs(rem))} طن!`;
+        remCell.textContent = `عجز: ${this.fmtQty(Math.abs(rem))} كجم!`;
         remCell.style.color = '#dc2626';
       } else {
-        remCell.textContent = `${this.fmtQty(rem)} طن`;
+        remCell.textContent = `${this.fmtQty(rem)} كجم`;
         remCell.style.color = rem === 0 ? '#d97706' : '#059669';
       }
     }
@@ -3727,8 +3727,8 @@
       const targetInput = document.getElementById('lab-po-target-qty');
       const targetQty = targetInput ? (parseFloat(targetInput.value) || 0) : 0;
 
-      if (this.poTotalInput) this.poTotalInput.textContent = `${this.fmtQty(totalInput)} طن`;
-      if (this.poTargetOutput) this.poTargetOutput.textContent = `${this.fmtQty(targetQty)} طن`;
+      if (this.poTotalInput) this.poTotalInput.textContent = `${this.fmtQty(totalInput)} كجم`;
+      if (this.poTargetOutput) this.poTargetOutput.textContent = `${this.fmtQty(targetQty)} كجم`;
       if (this.poItemsCount) this.poItemsCount.textContent = `${count} مادة`;
     }
 
@@ -3771,7 +3771,7 @@
             warehouseBatchId: bId,
             requestedQuantity: reqQty,
             materialType: batch ? batch.materialClassification : '',
-            unit: 'طن'
+            unit: 'كجم'
           });
         }
       });
@@ -3790,7 +3790,7 @@
         productName: pName,
         productDescription: pDesc,
         requiredQuantity: targetQty,
-        unit: 'طن',
+        unit: 'كجم',
         productionInstructions: instructions,
         items: items
       };
@@ -3884,9 +3884,9 @@
           </td>
           <td style="padding: 10px 12px;"><span style="background: #f1f5f9; padding: 2px 6px; border-radius: 4px; font-size: 0.8rem;">الإصدار v${o.formulaVersion} (${o.itemsCount} مادة)</span></td>
           <td style="padding: 10px 12px;">
-            <div>مخطط: <strong>${this.fmtQty(o.totalPlannedRawMaterialQuantity)} طن</strong></div>
+            <div>مخطط: <strong>${this.fmtQty(o.totalPlannedRawMaterialQuantity)} كجم</strong></div>
             <div style="font-size: 0.8rem; color: ${o.totalTransferredQuantity >= o.totalPlannedRawMaterialQuantity ? '#16a34a' : '#d97706'};">
-              منقول: <strong>${this.fmtQty(o.totalTransferredQuantity)} طن</strong>
+              منقول: <strong>${this.fmtQty(o.totalTransferredQuantity)} كجم</strong>
             </div>
           </td>
           <td style="padding: 10px 12px;">${getStatusBadge(o.status)}</td>
@@ -3996,7 +3996,7 @@
                       <th style="padding: 8px 12px; border-bottom: 1px solid #e2e8f0;">رقم الدفعة (Batch #)</th>
                       <th style="padding: 8px 12px; border-bottom: 1px solid #e2e8f0;">الرقم المرجعي</th>
                       <th style="padding: 8px 12px; border-bottom: 1px solid #e2e8f0;">كود العينة</th>
-                      <th style="padding: 8px 12px; border-bottom: 1px solid #e2e8f0;">الكمية المطلوبة (طن)</th>
+                      <th style="padding: 8px 12px; border-bottom: 1px solid #e2e8f0;">الكمية المطلوبة (كجم)</th>
                       <th style="padding: 8px 12px; border-bottom: 1px solid #e2e8f0;">المنقول فعلياً</th>
                       <th style="padding: 8px 12px; border-bottom: 1px solid #e2e8f0;">المتبقي للنقل</th>
                       <th style="padding: 8px 12px; border-bottom: 1px solid #e2e8f0;">رصيد المستودع الحالي</th>
@@ -4009,10 +4009,10 @@
                         <td style="padding: 8px 12px; color: #1d4ed8; font-weight: 600;">${this.esc(it.batchNumber)}</td>
                         <td style="padding: 8px 12px;"><span style="background: #e2e8f0; padding: 2px 6px; border-radius: 4px;">${it.productionReferenceNumber}</span></td>
                         <td style="padding: 8px 12px; color: #64748b;">${this.esc(it.sampleCode || '-')}</td>
-                        <td style="padding: 8px 12px; font-weight: 700;">${this.fmtQty(it.requestedQuantity)} طن</td>
-                        <td style="padding: 8px 12px; font-weight: 700; color: #16a34a;">${this.fmtQty(it.issuedQuantity)} طن</td>
-                        <td style="padding: 8px 12px; font-weight: 700; color: ${it.remainingToTransfer > 0 ? '#d97706' : '#64748b'};">${this.fmtQty(it.remainingToTransfer)} طن</td>
-                        <td style="padding: 8px 12px; color: #475569;">${this.fmtQty(it.currentWarehouseBatchQuantity)} طن</td>
+                        <td style="padding: 8px 12px; font-weight: 700;">${this.fmtQty(it.requestedQuantity)} كجم</td>
+                        <td style="padding: 8px 12px; font-weight: 700; color: #16a34a;">${this.fmtQty(it.issuedQuantity)} كجم</td>
+                        <td style="padding: 8px 12px; font-weight: 700; color: ${it.remainingToTransfer > 0 ? '#d97706' : '#64748b'};">${this.fmtQty(it.remainingToTransfer)} كجم</td>
+                        <td style="padding: 8px 12px; color: #475569;">${this.fmtQty(it.currentWarehouseBatchQuantity)} كجم</td>
                       </tr>
                     `).join('')}
                   </tbody>
@@ -4048,7 +4048,7 @@
                           <td style="padding: 8px 12px; font-size: 0.8rem; color: #64748b;">${tr.confirmedAt ? tr.confirmedAt.slice(0, 16).replace('T', ' ') : '-'}</td>
                           <td style="padding: 8px 12px; font-weight: 600;">${this.esc(tr.materialName)}</td>
                           <td style="padding: 8px 12px; color: #1e40af;">${this.esc(tr.batchNumber)}</td>
-                          <td style="padding: 8px 12px; font-weight: 700; color: #059669;">${this.fmtQty(tr.transferredQuantity)} طن</td>
+                          <td style="padding: 8px 12px; font-weight: 700; color: #059669;">${this.fmtQty(tr.transferredQuantity)} كجم</td>
                           <td style="padding: 8px 12px; color: #64748b;">${this.esc(tr.storageLocationName)}</td>
                           <td style="padding: 8px 12px; color: #334155;">${this.esc(tr.confirmedBy)}</td>
                           <td style="padding: 8px 12px; font-size: 0.8rem; color: #64748b;">${this.esc(tr.notes || '-')}</td>
@@ -4084,15 +4084,15 @@
                   <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem;">
                     <div>
                       <span style="font-size: 0.78rem; color: #166534; display: block;">إجمالي المدخلات المستهلكة:</span>
-                      <strong style="font-size: 1.05rem; color: #15803d;">${this.fmtQty(o.linkedProcess.totalInputQuantity)} طن</strong>
+                      <strong style="font-size: 1.05rem; color: #15803d;">${this.fmtQty(o.linkedProcess.totalInputQuantity)} كجم</strong>
                     </div>
                     <div>
                       <span style="font-size: 0.78rem; color: #166534; display: block;">إجمالي المنتج المصنع:</span>
-                      <strong style="font-size: 1.05rem; color: #15803d;">${this.fmtQty(o.linkedProcess.totalOutputQuantity)} طن</strong>
+                      <strong style="font-size: 1.05rem; color: #15803d;">${this.fmtQty(o.linkedProcess.totalOutputQuantity)} كجم</strong>
                     </div>
                     <div>
                       <span style="font-size: 0.78rem; color: #166534; display: block;">كمية الهالك المحسوبة:</span>
-                      <strong style="font-size: 1.05rem; color: #dc2626;">${this.fmtQty(o.linkedProcess.totalWasteQuantity)} طن</strong>
+                      <strong style="font-size: 1.05rem; color: #dc2626;">${this.fmtQty(o.linkedProcess.totalWasteQuantity)} كجم</strong>
                     </div>
                     <div>
                       <span style="font-size: 0.78rem; color: #166534; display: block;">نسبة الهالك:</span>
@@ -4104,7 +4104,7 @@
                       <strong style="font-size: 0.85rem; color: #166534; display: block; margin-bottom: 0.35rem;">المنتجات المصنعة المسجلة:</strong>
                       <ul style="margin: 0; padding-right: 1.25rem; font-size: 0.85rem; color: #14532d;">
                         ${o.linkedProcess.finishedProducts.map(fp => `
-                          <li>${this.esc(fp.finishedProductName)} — الكمية: <strong>${this.fmtQty(fp.manufacturedQuantity)} طن</strong> (رقم التصنيع: ${this.esc(fp.manufactureNumber)})</li>
+                          <li>${this.esc(fp.finishedProductName)} — الكمية: <strong>${this.fmtQty(fp.manufacturedQuantity)} كجم</strong> (رقم التصنيع: ${this.esc(fp.manufactureNumber)})</li>
                         `).join('')}
                       </ul>
                     </div>

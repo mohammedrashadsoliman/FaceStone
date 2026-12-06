@@ -124,7 +124,7 @@ public class ProductionWorkInProcess
     /// <summary>
     /// وحدة القياس (طن)
     /// </summary>
-    public string RecoverableUnit { get; set; } = "طن";
+    public string RecoverableUnit { get; set; } = MeasurementUnit.KilogramAr;
 
     /// <summary>
     /// مكان التخزين المستقبل للمادة المستردة

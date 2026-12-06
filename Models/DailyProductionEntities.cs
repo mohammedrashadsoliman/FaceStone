@@ -154,7 +154,7 @@ public class DailyProductionDetail
     /// <summary>
     /// وحدة القياس — Unit of measure (default: طن)
     /// </summary>
-    public string Unit { get; set; } = "طن";
+    public string Unit { get; set; } = MeasurementUnit.KilogramAr;
 
     /// <summary>
     /// معدل إنتاج المنتج (طن/ساعة) — Product Production Rate = Quantity / DurationHours

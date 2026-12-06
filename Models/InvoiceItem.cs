@@ -43,9 +43,9 @@ public class InvoiceItem
 
     [Required]
     [MaxLength(50)]
-    public string Unit { get; set; } = "طن";
+    public string Unit { get; set; } = MeasurementUnit.KilogramAr;
 
-    [Column(TypeName = "decimal(18, 3)")]
+    [Column(TypeName = "decimal(18, 4)")]
     public decimal UnitPrice { get; set; }
 
     [Column(TypeName = "decimal(18, 3)")]

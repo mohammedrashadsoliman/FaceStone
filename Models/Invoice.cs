@@ -54,10 +54,10 @@ public class Invoice
     [Column(TypeName = "decimal(18, 3)")]
     public decimal? InvoicedQuantity { get; set; }
 
-    [Column(TypeName = "decimal(18, 3)")]
+    [Column(TypeName = "decimal(18, 4)")]
     public decimal? PoUnitPrice { get; set; }
 
-    [Column(TypeName = "decimal(18, 3)")]
+    [Column(TypeName = "decimal(18, 4)")]
     public decimal? InvoiceUnitPrice { get; set; }
 
     [MaxLength(150)]

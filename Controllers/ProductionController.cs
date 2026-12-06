@@ -361,7 +361,7 @@ public class ProductionController : ControllerBase
                 ProductId = p.ProductId,
                 ProductName = p.ProductName.Trim(),
                 Quantity = Math.Round(p.Quantity, 3),
-                Unit = string.IsNullOrWhiteSpace(p.Unit) ? "طن" : p.Unit.Trim(),
+                Unit = string.IsNullOrWhiteSpace(p.Unit) ? "كجم" : p.Unit.Trim(),
                 ProductionRatePerHour = pRate,
                 ProductWaste = pWaste,
                 NetQuantity = pNet,
@@ -558,7 +558,7 @@ public class ProductionController : ControllerBase
                 ProductId = p.ProductId,
                 ProductName = p.ProductName.Trim(),
                 Quantity = Math.Round(p.Quantity, 3),
-                Unit = string.IsNullOrWhiteSpace(p.Unit) ? "طن" : p.Unit.Trim(),
+                Unit = string.IsNullOrWhiteSpace(p.Unit) ? "كجم" : p.Unit.Trim(),
                 ProductionRatePerHour = pRate,
                 ProductWaste = pWaste,
                 NetQuantity = pNet,
@@ -610,7 +610,7 @@ public class ProductionController : ControllerBase
             {
                 ProductName = g.Key,
                 TotalQuantity = Math.Round(g.Sum(d => d.Quantity), 3),
-                Unit = g.FirstOrDefault()?.Unit ?? "طن",
+                Unit = g.FirstOrDefault()?.Unit ?? "كجم",
                 SubmissionsCount = g.Count()
             })
             .OrderByDescending(p => p.TotalQuantity)
@@ -765,7 +765,7 @@ public class ProductionController : ControllerBase
                 StorageLocationId = b.LocationId,
                 StorageLocationName = locName,
                 AvailableQuantity = avail,
-                Unit = "طن",
+                Unit = "كجم",
                 ReservedQuantity = reserved,
                 AvailableForNewOrders = freeToOrder,
                 ProductionReferenceNumber = labReport?.ProductionReferenceNumber,
@@ -1017,7 +1017,7 @@ public class ProductionController : ControllerBase
                 ProductionReferenceNumber = dto.ProductionReferenceNumber,
                 ProductName = dto.ProductName.Trim(),
                 RequestedQuantity = dto.RequestedQuantity,
-                Unit = string.IsNullOrWhiteSpace(dto.Unit) ? "طن" : dto.Unit.Trim(),
+                Unit = string.IsNullOrWhiteSpace(dto.Unit) ? "كجم" : dto.Unit.Trim(),
                 StorageLocationId = location.Id,
                 StorageLocationName = location.Name,
                 Status = "PENDING_STORAGE_APPROVAL",
@@ -1450,7 +1450,7 @@ public class ProductionController : ControllerBase
                 ProductName = dto.ProductName.Trim(),
                 Classification = classification,
                 Quantity = dto.Quantity,
-                Unit = string.IsNullOrWhiteSpace(dto.Unit) ? "طن" : dto.Unit.Trim(),
+                Unit = string.IsNullOrWhiteSpace(dto.Unit) ? "كجم" : dto.Unit.Trim(),
                 ProductionStage = string.IsNullOrWhiteSpace(dto.ProductionStage) ? batch.CurrentStage : dto.ProductionStage.Trim(),
                 OutputDate = DateTime.UtcNow,
                 ResponsibleEmployee = userName,
@@ -1499,7 +1499,7 @@ public class ProductionController : ControllerBase
                         FinishedProductName = dto.ProductName.Trim(),
                         ManufactureNumber = mfgNum,
                         ManufacturedQuantity = dto.Quantity,
-                        Unit = string.IsNullOrWhiteSpace(dto.Unit) ? "طن" : dto.Unit.Trim(),
+                        Unit = string.IsNullOrWhiteSpace(dto.Unit) ? "كجم" : dto.Unit.Trim(),
                         DestinationStorageLocationId = destLocation?.Id,
                         DestinationStorageLocationName = destLocation?.Name,
                         ProductionDate = DateTime.UtcNow,
@@ -1836,7 +1836,7 @@ public class ProductionController : ControllerBase
         var receiveQty = dto.ReceivedQuantity > 0 ? dto.ReceivedQuantity : output.Quantity;
         if (receiveQty > output.Quantity)
         {
-            return BadRequest(ApiResponse.Fail($"الكمية المستلمة ({receiveQty:N3} طن) لا يمكن أن تتجاوز الكمية الفعلية المنتجة ({output.Quantity:N3} طن)."));
+            return BadRequest(ApiResponse.Fail($"الكمية المستلمة ({receiveQty:N3} كجم) لا يمكن أن تتجاوز الكمية الفعلية المنتجة ({output.Quantity:N3} كجم)."));
         }
 
         using var dbTx = await _db.Database.BeginTransactionAsync();
@@ -1897,10 +1897,10 @@ public class ProductionController : ControllerBase
             await _db.SaveChangesAsync();
             await dbTx.CommitAsync();
 
-            _logger.LogInformation("Output {OutputNumber} received into Storage {Location} ({Qty} TON) by {User}.",
+            _logger.LogInformation("Output {OutputNumber} received into Storage {Location} ({Qty} KG) by {User}.",
                 output.OutputNumber, location.Name, receiveQty, userName);
 
-            return Ok(ApiResponse<ProductionOutputDto>.Ok(MapOutputToDto(output), $"تم استلام المخرجات بنجاح في {location.Name} وترحيل رصيد المخزن ({receiveQty:N3} طن)."));
+            return Ok(ApiResponse<ProductionOutputDto>.Ok(MapOutputToDto(output), $"تم استلام المخرجات بنجاح في {location.Name} وترحيل رصيد المخزن ({receiveQty:N3} كجم)."));
         }
         catch (Exception ex)
         {
@@ -2614,7 +2614,7 @@ public class ProductionController : ControllerBase
                     if (b.CurrentQuantity < m.ConsumedQuantity)
                     {
                         await transaction.RollbackAsync();
-                        return BadRequest(ApiResponse.Fail($"الكمية المطلوبة ({m.ConsumedQuantity} طن) من التشغيلة {b.BatchNumber} تتجاوز الرصيد المتاح حالياً ({b.CurrentQuantity} طن)."));
+                        return BadRequest(ApiResponse.Fail($"الكمية المطلوبة ({m.ConsumedQuantity} كجم) من التشغيلة {b.BatchNumber} تتجاوز الرصيد المتاح حالياً ({b.CurrentQuantity} كجم)."));
                     }
                 }
             }
@@ -2633,7 +2633,7 @@ public class ProductionController : ControllerBase
                     if (m.ConsumedQuantity > orderItem.IssuedQuantity)
                     {
                         await transaction.RollbackAsync();
-                        return BadRequest(ApiResponse.Fail($"الكمية المستهلكة ({m.ConsumedQuantity} طن) تتجاوز الكمية المنقولة فعلياً من المستودع ({orderItem.IssuedQuantity} طن) للتشغيلة {b.BatchNumber}."));
+                        return BadRequest(ApiResponse.Fail($"الكمية المستهلكة ({m.ConsumedQuantity} كجم) تتجاوز الكمية المنقولة فعلياً من المستودع ({orderItem.IssuedQuantity} كجم) للتشغيلة {b.BatchNumber}."));
                     }
                 }
             }
@@ -2654,7 +2654,7 @@ public class ProductionController : ControllerBase
                 TotalOutputQuantity = 0,
                 TotalWasteQuantity = 0,
                 WastePercentage = 0,
-                Unit = "طن",
+                Unit = "كجم",
                 Status = "IN_PROGRESS",
                 ResponsibleEmployee = userName,
                 ResponsibleUserId = userId,
@@ -2732,7 +2732,7 @@ public class ProductionController : ControllerBase
                     AvailableQuantityBefore = availBefore,
                     ConsumedQuantity = m.ConsumedQuantity,
                     RemainingQuantityAfter = remAfter,
-                    Unit = "طن",
+                    Unit = "كجم",
                     CreatedAt = DateTime.UtcNow
                 };
                 _db.ProductionProcessMaterials.Add(procMat);
@@ -2882,7 +2882,7 @@ public class ProductionController : ControllerBase
                 TotalInputQuantity = totalInput,
                 TotalOutputQuantity = totalOutput,
                 RemainingInputQuantity = rem,
-                Unit = p.Unit ?? "طن",
+                Unit = p.Unit ?? "كجم",
                 ProductionDate = p.ProductionDate,
                 ResponsibleEmployee = p.ResponsibleEmployee,
                 Status = p.Status,
@@ -3140,12 +3140,13 @@ public class ProductionController : ControllerBase
             return BadRequest(ApiResponse.Fail($"رقم التصنيع '{dto.ManufactureNumber}' مسجل مسبقاً في النظام. يرجى استخدام رقم تصنيع فريد."));
         }
 
-        // Unit compatibility check (tons standard)
-        var unit = string.IsNullOrWhiteSpace(dto.Unit) ? "طن" : dto.Unit.Trim();
-        if (unit != "طن" && !string.Equals(unit, "ton", StringComparison.OrdinalIgnoreCase) && !string.Equals(unit, "tons", StringComparison.OrdinalIgnoreCase))
+        // Unit compatibility check (KG standard)
+        var rawUnit = string.IsNullOrWhiteSpace(dto.Unit) ? MeasurementUnit.KilogramAr : dto.Unit.Trim();
+        if (!MeasurementUnit.IsKilogram(rawUnit))
         {
-            return BadRequest(ApiResponse.Fail("وحدة القياس المعتمدة لحسابات التوازن الكتلي للإنتاج هي 'طن'."));
+            return BadRequest(ApiResponse.Fail("وحدة القياس المعتمدة لحسابات التوازن الكتلي للإنتاج هي 'كجم (KG)'."));
         }
+        var unit = MeasurementUnit.KilogramAr;
 
         // Validate Destination Storage Location
         if (!dto.DestinationStorageLocationId.HasValue || dto.DestinationStorageLocationId.Value <= 0)
@@ -3216,7 +3217,7 @@ public class ProductionController : ControllerBase
                     TotalOutputQuantity = 0,
                     TotalWasteQuantity = 0,
                     WastePercentage = 0,
-                    Unit = "طن",
+                    Unit = "كجم",
                     Status = "IN_PROGRESS",
                     ResponsibleEmployee = userName,
                     ResponsibleUserId = userId,
@@ -3282,7 +3283,7 @@ public class ProductionController : ControllerBase
             {
                 await transaction.RollbackAsync();
                 return BadRequest(ApiResponse.Fail(
-                    $"تنبيه تدقيق الكتلة: كمية المخرجات الإجمالية ({newTotalOutput:N3} طن) تتجاوز إجمالي مدخلات المواد المنقولة في العملية ({totalInput:N3} طن). لا يمكن أن تكون كمية الهالك سالبة."));
+                    $"تنبيه تدقيق الكتلة: كمية المخرجات الإجمالية ({newTotalOutput:N3} كجم) تتجاوز إجمالي مدخلات المواد المنقولة في العملية ({totalInput:N3} كجم). لا يمكن أن تكون كمية الهالك سالبة."));
             }
 
             var wasteQuantity = totalInput - newTotalOutput;
@@ -3332,7 +3333,7 @@ public class ProductionController : ControllerBase
                     TotalOutputQuantity = newTotalOutput,
                     WasteQuantity = wasteQuantity,
                     WastePercentage = wastePercentage,
-                    Unit = "طن",
+                    Unit = "كجم",
                     CalculatedAt = DateTime.UtcNow,
                     CalculatedBy = userName
                 };
@@ -3414,7 +3415,7 @@ public class ProductionController : ControllerBase
             var orderLabel = parentOrder != null ? $"لأمر الإنتاج {parentOrder.OrderNumber}" : (process != null ? $"للعملية {process.ProcessNumber}" : string.Empty);
             return Ok(ApiResponse<ProductionProcessDetailDto>.Ok(
                 process != null ? MapProcessToDto(process) : null!,
-                $"تم تسجيل المنتج النهائي '{finishedProduct.FinishedProductName}' برقم تصنيع {finishedProduct.ManufactureNumber} {orderLabel} وحساب الهالك ({wasteQuantity:N3} طن - {wastePercentage}%) بنجاح وإرساله للمعمل للفحص الفيزيائي والكيميائي."));
+                $"تم تسجيل المنتج النهائي '{finishedProduct.FinishedProductName}' برقم تصنيع {finishedProduct.ManufactureNumber} {orderLabel} وحساب الهالك ({wasteQuantity:N3} كجم - {wastePercentage}%) بنجاح وإرساله للمعمل للفحص الفيزيائي والكيميائي."));
         }
         catch (Exception ex)
         {
@@ -3662,7 +3663,7 @@ public class ProductionController : ControllerBase
 
             if (item.ReturnQuantity > orderItem.IssuedQuantity)
             {
-                return BadRequest(ApiResponse.Fail($"الكمية المراد إرجاعها ({item.ReturnQuantity:N3} طن) تتجاوز الكمية المنقولة فعلياً لأمر الإنتاج ({orderItem.IssuedQuantity:N3} طن)."));
+                return BadRequest(ApiResponse.Fail($"الكمية المراد إرجاعها ({item.ReturnQuantity:N3} كجم) تتجاوز الكمية المنقولة فعلياً لأمر الإنتاج ({orderItem.IssuedQuantity:N3} كجم)."));
             }
         }
 
@@ -3773,7 +3774,7 @@ public class ProductionController : ControllerBase
             await _db.SaveChangesAsync();
             await dbTx.CommitAsync();
 
-            _logger.LogInformation("Returned {Total} tons across {Batches} batches from Order {Order} back to Warehouse.",
+            _logger.LogInformation("Returned {Total} kg across {Batches} batches from Order {Order} back to Warehouse.",
                 totalReturned, returnedBatchesList.Count, order.OrderNumber);
 
             // SignalR broadcast to Laboratory, Storage, and Production
@@ -3814,7 +3815,7 @@ public class ProductionController : ControllerBase
                 ReturnedBatches = returnedBatchesList
             };
 
-            return Ok(ApiResponse<ProductionReturnResultDto>.Ok(result, $"تم إرجاع {totalReturned:N3} طن إلى المستودع بنجاح وتحديث أرصدة المخزون المتاحة."));
+            return Ok(ApiResponse<ProductionReturnResultDto>.Ok(result, $"تم إرجاع {totalReturned:N3} كجم إلى المستودع بنجاح وتحديث أرصدة المخزون المتاحة."));
         }
         catch (Exception ex)
         {

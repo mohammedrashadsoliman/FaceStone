@@ -231,7 +231,7 @@ public class FinancePoSummaryDto
     public int? SupplierId { get; set; }
     public string Supplier { get; set; } = string.Empty;
     public string MaterialName { get; set; } = "مواد خرسانية / ركام";
-    public string Unit { get; set; } = "طن";
+    public string Unit { get; set; } = MeasurementUnit.KilogramAr;
     public string Destination { get; set; } = string.Empty;
     public decimal TonPrice { get; set; }
     public decimal UnitPrice => TonPrice;
@@ -375,7 +375,7 @@ public class PurchaseOrderDetailDto
     public int? SupplierId { get; set; }
     public string Supplier { get; set; } = string.Empty;
     public string MaterialName { get; set; } = "مواد خرسانية / ركام";
-    public string Unit { get; set; } = "طن";
+    public string Unit { get; set; } = MeasurementUnit.KilogramAr;
     public string Destination { get; set; } = string.Empty;
     public DateTime OrderDate { get; set; }
     public DateTime? ExpectedDeliveryDate { get; set; }

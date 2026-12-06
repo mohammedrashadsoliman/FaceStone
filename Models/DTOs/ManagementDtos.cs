@@ -561,7 +561,7 @@ public class ManagementLabReportItemDto
     public decimal ReceivedQuantity { get; set; }
     public decimal AcceptedQuantity { get; set; }
     public decimal RejectedQuantity { get; set; }
-    public string Unit { get; set; } = "طن";
+    public string Unit { get; set; } = MeasurementUnit.KilogramAr;
     public string ComplyStatus { get; set; } = "COMPLY";
     public string InspectionDecision { get; set; } = "ACCEPTED";
     public string ApprovalStatus { get; set; } = "PENDING";
@@ -633,7 +633,7 @@ public class ManagementProductionProcessItemDto
     public decimal TotalOutputQuantity { get; set; }
     public decimal TotalWasteQuantity { get; set; }
     public decimal WastePercentage { get; set; }
-    public string Unit { get; set; } = "طن";
+    public string Unit { get; set; } = MeasurementUnit.KilogramAr;
     public string Status { get; set; } = "COMPLETED";
     public string ResponsibleEmployee { get; set; } = string.Empty;
     public DateTime CreatedAt { get; set; }

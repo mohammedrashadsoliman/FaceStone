@@ -927,11 +927,11 @@ public class FaceStoneDbContext : DbContext
                   .IsRequired();
 
             entity.Property(e => e.PricePerTon)
-                  .HasPrecision(18, 2)
+                  .HasPrecision(18, 4)
                   .IsRequired();
 
             entity.Property(e => e.TonPrice)
-                  .HasPrecision(18, 3)
+                  .HasPrecision(18, 4)
                   .HasDefaultValue(0m)
                   .IsRequired();
 
@@ -1731,7 +1731,7 @@ public class FaceStoneDbContext : DbContext
             entity.Property(e => e.WasteClassification).HasMaxLength(50).HasDefaultValue("ORDINARY_WASTE").IsRequired();
             entity.Property(e => e.RecoverableProductName).HasMaxLength(200);
             entity.Property(e => e.RecoverableQuantity).HasPrecision(18, 3);
-            entity.Property(e => e.RecoverableUnit).HasMaxLength(50).HasDefaultValue("طن");
+            entity.Property(e => e.RecoverableUnit).HasMaxLength(50).HasDefaultValue("كجم");
             entity.Property(e => e.DestinationStorageLocationName).HasMaxLength(200);
             entity.Property(e => e.OutputResponsibleEmployee).HasMaxLength(150);
 
@@ -1887,7 +1887,7 @@ public class FaceStoneDbContext : DbContext
             entity.Property(e => e.SampleCode).HasMaxLength(50);
             entity.Property(e => e.LaboratorySection).HasMaxLength(20).IsRequired();
             entity.Property(e => e.FinalProductName).HasMaxLength(200).IsRequired();
-            entity.Property(e => e.QuantityUnit).HasMaxLength(50).HasDefaultValue("طن").IsRequired();
+            entity.Property(e => e.QuantityUnit).HasMaxLength(50).HasDefaultValue("كجم").IsRequired();
             entity.Property(e => e.ActualFinalProductQuantity).HasPrecision(18, 3);
             entity.Property(e => e.ActualRawMaterialInputQuantity).HasPrecision(18, 3);
             entity.Property(e => e.TargetQuantity).HasPrecision(18, 3);
@@ -1973,7 +1973,7 @@ public class FaceStoneDbContext : DbContext
             entity.Property(e => e.RequestedQuantity).HasPrecision(18, 3);
             entity.Property(e => e.TotalPlannedRawMaterialQuantity).HasPrecision(18, 3);
             entity.Property(e => e.TotalTransferredQuantity).HasPrecision(18, 3);
-            entity.Property(e => e.Unit).HasMaxLength(50).HasDefaultValue("طن").IsRequired();
+            entity.Property(e => e.Unit).HasMaxLength(50).HasDefaultValue("كجم").IsRequired();
             entity.Property(e => e.StorageLocationName).HasMaxLength(150).IsRequired();
             entity.Property(e => e.Status).HasMaxLength(50).HasDefaultValue("DRAFT").IsRequired();
             entity.Property(e => e.CurrentStage).HasMaxLength(100).HasDefaultValue("الخلط الأولي").IsRequired();
@@ -2022,7 +2022,7 @@ public class FaceStoneDbContext : DbContext
             entity.Property(e => e.IssuedQuantity).HasPrecision(18, 3);
             entity.Property(e => e.ConsumedQuantity).HasPrecision(18, 3);
             entity.Property(e => e.AvailableQuantityBefore).HasPrecision(18, 3);
-            entity.Property(e => e.Unit).HasMaxLength(50).HasDefaultValue("طن").IsRequired();
+            entity.Property(e => e.Unit).HasMaxLength(50).HasDefaultValue("كجم").IsRequired();
 
             entity.HasOne(e => e.ProductionOrder)
                   .WithMany(o => o.Items)
@@ -2056,7 +2056,7 @@ public class FaceStoneDbContext : DbContext
             entity.Property(e => e.MaterialName).HasMaxLength(255).IsRequired();
             entity.Property(e => e.TransferTransactionNumber).HasMaxLength(100);
             entity.Property(e => e.TransferredQuantity).HasPrecision(18, 3);
-            entity.Property(e => e.Unit).HasMaxLength(50).HasDefaultValue("طن").IsRequired();
+            entity.Property(e => e.Unit).HasMaxLength(50).HasDefaultValue("كجم").IsRequired();
             entity.Property(e => e.StorageLocationName).HasMaxLength(255).IsRequired();
             entity.Property(e => e.ConfirmedBy).HasMaxLength(255).IsRequired();
             entity.Property(e => e.Notes).HasMaxLength(1000);
@@ -2104,7 +2104,7 @@ public class FaceStoneDbContext : DbContext
             entity.Property(e => e.ProductDescription).HasMaxLength(1000);
             entity.Property(e => e.TargetOutputQuantity).HasPrecision(18, 3);
             entity.Property(e => e.TotalInputQuantity).HasPrecision(18, 3);
-            entity.Property(e => e.Unit).HasMaxLength(50).HasDefaultValue("طن").IsRequired();
+            entity.Property(e => e.Unit).HasMaxLength(50).HasDefaultValue("كجم").IsRequired();
             entity.Property(e => e.CreatedBy).HasMaxLength(255).IsRequired();
 
             entity.HasOne(e => e.ProductionOrder)
@@ -2161,7 +2161,7 @@ public class FaceStoneDbContext : DbContext
             entity.Property(e => e.ProductName).HasMaxLength(200).IsRequired();
             entity.Property(e => e.Classification).HasMaxLength(50).IsRequired();
             entity.Property(e => e.Quantity).HasPrecision(18, 3);
-            entity.Property(e => e.Unit).HasMaxLength(50).HasDefaultValue("طن").IsRequired();
+            entity.Property(e => e.Unit).HasMaxLength(50).HasDefaultValue("كجم").IsRequired();
             entity.Property(e => e.ProductionStage).HasMaxLength(100).IsRequired();
             entity.Property(e => e.ResponsibleEmployee).HasMaxLength(150).IsRequired();
             entity.Property(e => e.LaboratoryConformityStatus).HasMaxLength(50).HasDefaultValue("PENDING_INSPECTION").IsRequired();
@@ -2251,7 +2251,7 @@ public class FaceStoneDbContext : DbContext
             entity.HasIndex(e => e.ProductName);
 
             entity.Property(e => e.ProductName).HasMaxLength(250).IsRequired();
-            entity.Property(e => e.Unit).HasMaxLength(50).HasDefaultValue("طن").IsRequired();
+            entity.Property(e => e.Unit).HasMaxLength(50).HasDefaultValue("كجم").IsRequired();
 
             entity.Property(e => e.Quantity).HasPrecision(18, 3);
             entity.Property(e => e.ProductionRatePerHour).HasPrecision(18, 3);
@@ -2276,7 +2276,7 @@ public class FaceStoneDbContext : DbContext
             entity.Property(e => e.Status).HasMaxLength(50).HasDefaultValue("IN_PROGRESS").IsRequired();
             entity.Property(e => e.ResponsibleEmployee).HasMaxLength(255).IsRequired();
             entity.Property(e => e.CreatedBy).HasMaxLength(255).IsRequired();
-            entity.Property(e => e.Unit).HasMaxLength(50).HasDefaultValue("طن").IsRequired();
+            entity.Property(e => e.Unit).HasMaxLength(50).HasDefaultValue("كجم").IsRequired();
 
             entity.Property(e => e.TotalInputQuantity).HasPrecision(18, 3);
             entity.Property(e => e.TotalOutputQuantity).HasPrecision(18, 3);
@@ -2328,7 +2328,7 @@ public class FaceStoneDbContext : DbContext
             entity.Property(e => e.MaterialName).HasMaxLength(255).IsRequired();
             entity.Property(e => e.MaterialClassification).HasMaxLength(100).IsRequired();
             entity.Property(e => e.StorageLocationName).HasMaxLength(255).IsRequired();
-            entity.Property(e => e.Unit).HasMaxLength(50).HasDefaultValue("طن").IsRequired();
+            entity.Property(e => e.Unit).HasMaxLength(50).HasDefaultValue("كجم").IsRequired();
 
             entity.Property(e => e.AvailableQuantityBefore).HasPrecision(18, 3);
             entity.Property(e => e.ConsumedQuantity).HasPrecision(18, 3);
@@ -2367,7 +2367,7 @@ public class FaceStoneDbContext : DbContext
             entity.Property(e => e.FinishedProductName).HasMaxLength(255).IsRequired();
             entity.Property(e => e.ManufactureNumber).HasMaxLength(100).IsRequired();
             entity.Property(e => e.ProductionOrderNumber).HasMaxLength(100);
-            entity.Property(e => e.Unit).HasMaxLength(50).HasDefaultValue("طن").IsRequired();
+            entity.Property(e => e.Unit).HasMaxLength(50).HasDefaultValue("كجم").IsRequired();
             entity.Property(e => e.CreatedBy).HasMaxLength(255).IsRequired();
 
             entity.Property(e => e.ManufacturedQuantity).HasPrecision(18, 3);
@@ -2436,7 +2436,7 @@ public class FaceStoneDbContext : DbContext
 
             entity.HasIndex(e => e.ProductionProcessId);
 
-            entity.Property(e => e.Unit).HasMaxLength(50).HasDefaultValue("طن").IsRequired();
+            entity.Property(e => e.Unit).HasMaxLength(50).HasDefaultValue("كجم").IsRequired();
             entity.Property(e => e.CalculatedBy).HasMaxLength(255).IsRequired();
 
             entity.Property(e => e.TotalInputQuantity).HasPrecision(18, 3);
@@ -2482,8 +2482,8 @@ public class FaceStoneDbContext : DbContext
             entity.Property(e => e.TotalAmount).HasPrecision(18, 3);
             entity.Property(e => e.OrderedQuantity).HasPrecision(18, 3);
             entity.Property(e => e.InvoicedQuantity).HasPrecision(18, 3);
-            entity.Property(e => e.PoUnitPrice).HasPrecision(18, 3);
-            entity.Property(e => e.InvoiceUnitPrice).HasPrecision(18, 3);
+            entity.Property(e => e.PoUnitPrice).HasPrecision(18, 4);
+            entity.Property(e => e.InvoiceUnitPrice).HasPrecision(18, 4);
 
             entity.HasIndex(e => e.SupplierId);
 
@@ -2528,11 +2528,11 @@ public class FaceStoneDbContext : DbContext
             entity.Property(e => e.BatchNumber).HasMaxLength(100);
             entity.Property(e => e.ProductionOrderNumber).HasMaxLength(100);
             entity.Property(e => e.PONumber).HasMaxLength(100);
-            entity.Property(e => e.Unit).HasMaxLength(50).HasDefaultValue("طن").IsRequired();
+            entity.Property(e => e.Unit).HasMaxLength(50).HasDefaultValue("كجم").IsRequired();
             entity.Property(e => e.Destination).HasMaxLength(200);
 
             entity.Property(e => e.Quantity).HasPrecision(18, 3);
-            entity.Property(e => e.UnitPrice).HasPrecision(18, 3);
+            entity.Property(e => e.UnitPrice).HasPrecision(18, 4);
             entity.Property(e => e.LineTotal).HasPrecision(18, 3);
 
             entity.HasOne(e => e.Transportation)

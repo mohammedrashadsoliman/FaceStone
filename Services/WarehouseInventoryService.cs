@@ -90,7 +90,7 @@ public class WarehouseInventoryService : IWarehouseInventoryService
             StorageLocationName = b.StorageLocation != null ? b.StorageLocation.Name : string.Empty,
             InitialQuantity = b.InitialQuantity,
             AvailableQuantity = b.CurrentQuantity,
-            Unit = "طن",
+            Unit = MeasurementUnit.KilogramAr,
             ComplyStatus = "COMPLY",
             Status = b.Status,
             ImportDate = b.ImportDate

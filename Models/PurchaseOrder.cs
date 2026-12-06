@@ -29,12 +29,12 @@ public class PurchaseOrder
     public string MaterialName { get; set; } = "مواد خرسانية / ركام";
 
     /// <summary>
-    /// وحدة القياس (Unit)
+    /// وحدة القياس (Unit) - القياسي: كجم
     /// </summary>
-    public string Unit { get; set; } = "طن";
+    public string Unit { get; set; } = MeasurementUnit.KilogramAr;
 
     /// <summary>
-    /// الكمية المسلمة المسترجعة آلياً من الفواتير المعتمدة فقط
+    /// الكمية المسلمة المسترجعة آلياً من الفواتير المعتمدة فقط (كجم)
     /// </summary>
     public decimal DeliveredQuantity { get; set; } = 0m;
 
@@ -49,22 +49,22 @@ public class PurchaseOrder
     public DateTime OrderDate { get; set; }
 
     /// <summary>
-    /// كمية أمر الشراء (بالطن) - Total ordered quantity in tons
+    /// كمية أمر الشراء (بالكيلوجرام - كجم)
     /// </summary>
     public decimal Quantity { get; set; }
 
     /// <summary>
-    /// سعر الطن (ج.م) - Agreed ton price in Egyptian Pounds
+    /// سعر الكيلوجرام (ج.م/كجم) - Agreed price per KG in Egyptian Pounds
     /// </summary>
     public decimal PricePerTon { get; set; }
 
     /// <summary>
-    /// سعر الطن (ج.م) - Canonical PO Ton Price
+    /// سعر الكيلوجرام (ج.م/كجم) - Canonical PO Unit Price per KG
     /// </summary>
     public decimal TonPrice { get; set; }
 
     /// <summary>
-    /// قيمة أمر الشراء = كمية أمر الشراء × سعر الطن
+    /// قيمة أمر الشراء = كمية أمر الشراء (كجم) × سعر الكيلوجرام
     /// </summary>
     public decimal TotalValue { get; set; }
 

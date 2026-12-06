@@ -457,7 +457,7 @@
               <option value="">-- جاري تحميل أذونات الصرف المعتمدة والمتاحة للنقل... --</option>
             </select>
             <span class="trans-field-hint" style="margin-top: 6px; display: block; color: #64748B;">
-              ✓ يعرض فقط أذونات الصرف المعتمدة من المستودع (مواد خام أو منتجات تامة) التي تحتوي على رصيد متبقي للنقل.
+              ✓ يعرض فقط أذونات الصرف المعتمدة من المستودع التي لم يتم نقلها بعد. يتم نقل كامل الكمية المصروفة تلقائياً.
             </span>
 
             <!-- Export Details Live Preview Card -->
@@ -469,13 +469,11 @@
               <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0.85rem; font-size: 0.88rem;">
                 <div><span style="color: #64748B;">رقم إذن الصرف:</span> <strong id="trans-card-exp-num" style="color: #1E40AF; font-family: monospace; font-size: 1rem;">-</strong></div>
                 <div><span style="color: #64748B;">نوع الصرف:</span> <strong id="trans-card-exp-type" style="color: #059669;">-</strong></div>
-                <div><span style="color: #64748B;">اسم الصنف / المادة:</span> <strong id="trans-card-material" style="color: #0F172A;">-</strong></div>
+                <div><span style="color: #64748B;">اسم الصنف / المنتج:</span> <strong id="trans-card-material" style="color: #0F172A;">-</strong></div>
                 <div><span style="color: #64748B;">العميل:</span> <strong id="trans-card-client">-</strong></div>
                 <div><span style="color: #64748B;">الوجهة:</span> <strong id="trans-card-dest">-</strong></div>
                 <div><span style="color: #64748B;">مستودع المصدر:</span> <strong id="trans-card-location">-</strong></div>
-                <div><span style="color: #64748B;">الكمية المصروفة:</span> <strong id="trans-card-total-qty" style="color: #1E40AF; font-family: monospace;">-</strong></div>
-                <div><span style="color: #64748B;">الكمية المنقولة سابقاً:</span> <strong id="trans-card-alloc-qty" style="color: #D97706; font-family: monospace;">-</strong></div>
-                <div><span style="color: #64748B;">الرصيد المتبقي للنقل:</span> <strong id="trans-card-rem-qty" style="color: #059669; font-weight: 800; font-size: 1.05rem; font-family: monospace;">-</strong></div>
+                <div><span style="color: #64748B;">الكمية المصروفة الكاملة:</span> <strong id="trans-card-total-qty" style="color: #059669; font-weight: 800; font-size: 1.05rem; font-family: monospace;">-</strong></div>
                 <div id="trans-card-ref-wrap"><span style="color: #64748B;">الرقم المرجعي / العينة:</span> <strong id="trans-card-ref" style="color: #475569;">-</strong></div>
                 <div id="trans-card-batch-wrap"><span style="color: #64748B;">رقم الدفعة / التشغيلة:</span> <strong id="trans-card-batch" style="color: #475569;">-</strong></div>
                 <div id="trans-card-po-wrap"><span style="color: #64748B;">أمر الإنتاج / التصنيع:</span> <strong id="trans-card-po-info" style="color: #475569;">-</strong></div>
@@ -500,14 +498,14 @@
       <section class="trans-step-container" id="trans-step-form" style="display: none;">
         <div class="trans-dashboard-wrapper">
           
-          <!-- SECTION 1: Warehouse Export Information Box (Read-only, Multi-field) -->
+          <!-- SECTION A: Warehouse Export Information Box (Read-only, Auto-populated) -->
           <div class="trans-po-info-box" id="trans-po-info-box" style="border: 2px solid #2563EB; border-radius: 14px; margin-bottom: 1.5rem; overflow: hidden; box-shadow: 0 4px 14px rgba(37,99,235,0.08);">
             <div class="trans-po-info-header" style="background: #1E3A8A; color: #FFFFFF; border-bottom: 2.5px solid #3B82F6; padding: 0.9rem 1.25rem;">
               <div class="trans-po-info-title-group">
                 <span class="trans-po-info-icon" style="font-size: 1.3rem;">📦</span>
                 <div>
-                  <span class="trans-po-info-title" style="color: #93C5FD; font-size: 1.05rem; font-weight: 800;">بيانات إذن صرف المستودع (Warehouse Export Details)</span>
-                  <div style="font-size: 0.78rem; color: #DBEAFE; margin-top: 2px;">المصدر المعتمد لحركة النقل والشحن — مستخرج مباشرة من قاعدة البيانات SQL Server</div>
+                  <span class="trans-po-info-title" style="color: #93C5FD; font-size: 1.05rem; font-weight: 800;">أ. بيانات إذن صرف المستودع (Warehouse Export Information)</span>
+                  <div style="font-size: 0.78rem; color: #DBEAFE; margin-top: 2px;">يتم استرجاع كامل الكمية المصروفة تلقائياً من قاعدة البيانات دون السماح بتعديلها يدوياً</div>
                 </div>
               </div>
               <button type="button" class="trans-btn-change-po" id="trans-btn-change-po" title="العودة وتغيير إذن الصرف" style="background: #2563EB; color: #fff; font-weight: 700;">
@@ -516,47 +514,35 @@
               </button>
             </div>
 
-            <!-- Prominent 3-Metric Quantities Balance Card -->
+            <!-- Prominent Full Export Quantity Card (Read-only) -->
             <div style="background: linear-gradient(135deg, #F8FAFC 0%, #EFF6FF 100%); padding: 1.25rem; border-bottom: 1.5px solid #E2E8F0;">
               <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem;">
-                
-                <!-- 1. الكمية المصروفة من المستودع -->
-                <div style="background: #FFFFFF; border: 2px solid #93C5FD; border-radius: 12px; padding: 1rem; box-shadow: 0 2px 6px rgba(37,99,235,0.05); text-align: center;">
-                  <div style="display: flex; align-items: center; justify-content: center; gap: 6px; margin-bottom: 6px;">
-                    <span style="font-size: 1.1rem;">📊</span>
-                    <span style="font-size: 0.85rem; font-weight: 700; color: #1E40AF;">الكمية المصروفة من المستودع</span>
+                <!-- Exported Quantity (Read-only, Full Quantity) -->
+                <div style="background: #FFFFFF; border: 2px solid #2563EB; border-radius: 12px; padding: 1rem; box-shadow: 0 2px 6px rgba(37,99,235,0.06); text-align: center;">
+                  <div style="display: flex; align-items: center; justify-content: center; gap: 6px; margin-bottom: 4px;">
+                    <span style="font-size: 1.1rem;">📦</span>
+                    <span style="font-size: 0.88rem; font-weight: 800; color: #1E40AF;">الكمية المصروفة الكاملة (Exported Quantity) 🔒</span>
                   </div>
-                  <div style="font-size: 0.75rem; color: #64748B; margin-bottom: 6px;">Original Exported Quantity</div>
-                  <div style="font-size: 1.6rem; font-weight: 900; color: #1E3A8A; font-family: monospace;" id="trans-summary-total-qty">0.000 طن</div>
+                  <div style="font-size: 0.75rem; color: #64748B; margin-bottom: 6px;">يتم نقل كامل كمية إذن الصرف تلقائياً (للقراءة فقط)</div>
+                  <div style="font-size: 1.7rem; font-weight: 900; color: #1E3A8A; font-family: monospace;" id="trans-summary-total-qty">0.000 كجم</div>
                 </div>
 
-                <!-- 2. الكمية المنقولة سابقاً -->
-                <div style="background: #FFFFFF; border: 2px solid #FCD34D; border-radius: 12px; padding: 1rem; box-shadow: 0 2px 6px rgba(217,119,6,0.05); text-align: center;">
-                  <div style="display: flex; align-items: center; justify-content: center; gap: 6px; margin-bottom: 6px;">
-                    <span style="font-size: 1.1rem;">🚚</span>
-                    <span style="font-size: 0.85rem; font-weight: 700; color: #B45309;">الكمية المنقولة سابقاً</span>
+                <!-- Unit (Read-only) -->
+                <div style="background: #FFFFFF; border: 2px solid #10B981; border-radius: 12px; padding: 1rem; box-shadow: 0 2px 6px rgba(16,185,129,0.06); text-align: center;">
+                  <div style="display: flex; align-items: center; justify-content: center; gap: 6px; margin-bottom: 4px;">
+                    <span style="font-size: 1.1rem;">📏</span>
+                    <span style="font-size: 0.88rem; font-weight: 800; color: #047857;">وحدة القياس (Unit) 🔒</span>
                   </div>
-                  <div style="font-size: 0.75rem; color: #64748B; margin-bottom: 6px;">Previously Transported</div>
-                  <div style="font-size: 1.6rem; font-weight: 900; color: #D97706; font-family: monospace;" id="trans-summary-alloc-qty">0.000 طن</div>
+                  <div style="font-size: 0.75rem; color: #64748B; margin-bottom: 6px;">الوحدة المعتمدة من إذن الصرف بالمستودع</div>
+                  <div style="font-size: 1.55rem; font-weight: 900; color: #059669;" id="trans-summary-unit">كجم</div>
                 </div>
-
-                <!-- 3. الرصيد المتبقي للنقل -->
-                <div style="background: #FFFFFF; border: 2.5px solid #10B981; border-radius: 12px; padding: 1rem; box-shadow: 0 2px 6px rgba(16,185,129,0.08); text-align: center;">
-                  <div style="display: flex; align-items: center; justify-content: center; gap: 6px; margin-bottom: 6px;">
-                    <span style="font-size: 1.1rem;">✨</span>
-                    <span style="font-size: 0.85rem; font-weight: 800; color: #047857;">الرصيد المتبقي للنقل</span>
-                  </div>
-                  <div style="font-size: 0.75rem; color: #64748B; margin-bottom: 6px;">Remaining Transportable Balance</div>
-                  <div style="font-size: 1.7rem; font-weight: 900; color: #059669; font-family: monospace;" id="trans-summary-rem-qty">0.000 طن</div>
-                </div>
-
               </div>
             </div>
 
             <!-- Metadata Details Grid -->
             <div class="trans-po-info-grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); padding: 1rem 1.25rem;">
               <div class="trans-po-info-cell">
-                <span class="info-cell-label">رقم إذن الصرف (Export #)</span>
+                <span class="info-cell-label">رقم إذن الصرف (Warehouse Export #)</span>
                 <span class="info-cell-val font-numeric highlight-po" id="trans-summary-po" dir="ltr" style="color: #1E40AF; font-size: 1.05rem;">—</span>
               </div>
               <div class="trans-po-info-cell">
@@ -564,7 +550,7 @@
                 <span class="info-cell-val" id="trans-summary-export-type" style="color: #059669; font-weight: 700;">—</span>
               </div>
               <div class="trans-po-info-cell">
-                <span class="info-cell-label">الصنف / المادة (Material)</span>
+                <span class="info-cell-label">اسم المادة / المنتج النهائي</span>
                 <span class="info-cell-val" id="trans-summary-material" style="font-weight: 700;">—</span>
               </div>
               <div class="trans-po-info-cell">
@@ -581,27 +567,25 @@
               </div>
             </div>
 
-            <!-- Multi-line Export Items Selection (Visible if export has items) -->
+            <!-- Read-only Export Items Breakdown (No manual selection) -->
             <div id="trans-export-items-section" style="display: none; padding: 1rem 1.25rem; border-top: 1.5px solid #E2E8F0; background: #FFFFFF;">
               <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.75rem;">
-                <span style="font-weight: 800; color: #1E3A8A; font-size: 0.92rem;">📋 بنود وأصناف إذن الصرف (اختر البند المراد نقله في هذه الشحنة):</span>
-                <span style="font-size: 0.75rem; background: #DBEAFE; color: #1E40AF; padding: 2px 8px; border-radius: 9999px;">تتبع منفصل لكل بند</span>
+                <span style="font-weight: 800; color: #1E3A8A; font-size: 0.92rem;">📋 تفاصيل أصناف إذن الصرف (يتم نقل كامل الكمية):</span>
+                <span style="font-size: 0.75rem; background: #DBEAFE; color: #1E40AF; padding: 2px 8px; border-radius: 9999px;">للقراءة فقط — نقل كامل</span>
               </div>
               <div class="table-responsive" style="overflow-x: auto;">
                 <table class="trans-table" id="trans-export-items-table" style="width: 100%; border-collapse: collapse; font-size: 0.86rem; text-align: center;">
                   <thead>
                     <tr style="background: #F1F5F9; color: #334155;">
-                      <th style="padding: 8px 10px; border: 1px solid #CBD5E1;">تحديد</th>
                       <th style="padding: 8px 10px; border: 1px solid #CBD5E1;">#</th>
-                      <th style="padding: 8px 10px; border: 1px solid #CBD5E1;">اسم الصنف / الخامة</th>
+                      <th style="padding: 8px 10px; border: 1px solid #CBD5E1;">اسم الصنف / المنتج</th>
                       <th style="padding: 8px 10px; border: 1px solid #CBD5E1;">رقم التشغيلة / العينة</th>
                       <th style="padding: 8px 10px; border: 1px solid #CBD5E1;">الكمية المصروفة</th>
-                      <th style="padding: 8px 10px; border: 1px solid #CBD5E1;">المنقول سابقاً</th>
-                      <th style="padding: 8px 10px; border: 1px solid #CBD5E1; color: #047857;">الرصيد المتاح للنقل</th>
+                      <th style="padding: 8px 10px; border: 1px solid #CBD5E1;">الوحدة</th>
                     </tr>
                   </thead>
                   <tbody id="trans-export-items-tbody">
-                    <!-- Populated dynamically via JS -->
+                    <!-- Populated dynamically via JS (read-only) -->
                   </tbody>
                 </table>
               </div>
@@ -668,231 +652,116 @@
             </div>
 
             <!-- ==============================================================
-                 3. SECTION 3 — بيانات النقل والميزان (Transportation & Weighbridge Info)
+                 B & C — الميزان الداخلي وميزان الوجهة (Internal & Destination Weighbridge)
                  ============================================================== -->
             <div class="trans-form-section" id="section-trans-weighbridge">
               <div class="trans-section-header">
-                <div class="trans-section-num">3</div>
+                <div class="trans-section-num">ب</div>
                 <div>
-                  <h2 class="trans-section-title">الميزان وبيانات النقل</h2>
-                  <p class="trans-section-desc">المصدر الوحيد لإدخال قياسات الأوزان وتواريخ الحركة، مع حساب الوزن الصافي ووقت الشحن آلياً، ورفع مرفق الميزان الإلزامي.</p>
+                  <h2 class="trans-section-title">بيانات الميزان الداخلي وميزان الوجهة</h2>
+                  <p class="trans-section-desc">استرجاع قياسات الميزان الداخلي من المستودع، وتأكيد الكمية الفعلية في ميزان الوجهة (الافتراضي = الوزن الصافي الداخلي).</p>
                 </div>
               </div>
 
               <!-- Weighbridge Cards Container -->
               <div class="trans-weighbridge-container">
-                <!-- 1.1 الميزان الداخلي -->
+                <!-- B. الميزان الداخلي (Internal Weighbridge) -->
                 <div class="trans-wb-card internal-wb-card">
                   <div class="trans-wb-header">
-                    <div class="trans-wb-badge">⚖️ الميزان الداخلي (بالمصنع)</div>
+                    <div class="trans-wb-badge">⚖️ ب. الميزان الداخلي (Internal Weighbridge)</div>
                   </div>
 
                   <div class="trans-grid-2">
-                    <!-- رقم المرجع للميزان الداخلي (Manual Entry by Employee - Required) -->
+                    <!-- رقم المرجع للميزان الداخلي -->
                     <div class="trans-form-group full-width" id="group-trans-wb-int-code">
                       <label class="trans-label" for="trans-wb-internal-code">
-                        رقم المرجع (الميزان الداخلي بالمصنع) <span class="trans-req">*</span>
+                        رقم مرجع الميزان الداخلي <span class="trans-lock-badge" id="trans-wb-int-code-lock">🔒 من المستودع</span>
                       </label>
                       <div class="trans-input-wrap">
                         <span class="trans-input-prefix">🔖</span>
-                        <input type="text" id="trans-wb-internal-code" class="trans-input" placeholder="أدخل رقم المرجع الصادر من ميزان المصنع (مثال: WB-001)" required autocomplete="off" />
+                        <input type="text" id="trans-wb-internal-code" class="trans-input" placeholder="رقم المرجع الصادر من ميزان المصنع" autocomplete="off" />
                       </div>
-                      <span class="trans-field-hint">يدخل يدوياً من قبل الموظف وفقاً لإشعار وزن المصنع.</span>
+                      <span class="trans-field-hint">مسترجع تلقائياً من سجل الميزان الداخلي بإذن الصرف.</span>
                       <span class="trans-field-error" id="trans-wb-internal-code-error"></span>
                     </div>
-                    <!-- الوزن القائم (Internal Loaded) -->
+
+                    <!-- الوزن القائم (Gross Weight) -->
                     <div class="trans-form-group" id="group-trans-internal-loaded">
                       <label class="trans-label" for="trans-wb-int-loaded">
-                        الوزن القائم (داخلي) <span class="trans-req">*</span>
+                        الوزن القائم (Gross Weight) <span class="trans-req">*</span>
                       </label>
                       <div class="trans-input-wrap">
                         <input type="number" id="trans-wb-int-loaded" class="trans-input trans-num-input" placeholder="0.000" step="0.001" min="0.001" required />
-                        <span class="trans-unit-suffix">طن</span>
+                        <span class="trans-unit-suffix">كجم</span>
                       </div>
-                      <span class="trans-field-hint">وزن الشاحنة بعد تحميل الخامة بالمصنع.</span>
+                      <span class="trans-field-hint">وزن الشاحنة محملة بالمصنع (من الميزان الداخلي).</span>
                       <span class="trans-field-error" id="trans-internal-loaded-error"></span>
                     </div>
 
-                    <!-- الوزن الفارغ (Internal Empty) -->
+                    <!-- الوزن الفارغ (Tare Weight) -->
                     <div class="trans-form-group" id="group-trans-internal-empty">
                       <label class="trans-label" for="trans-wb-int-empty">
-                        الوزن الفارغ (داخلي) <span class="trans-req">*</span>
+                        الوزن الفارغ (Tare Weight) <span class="trans-req">*</span>
                       </label>
                       <div class="trans-input-wrap">
                         <input type="number" id="trans-wb-int-empty" class="trans-input trans-num-input" placeholder="0.000" step="0.001" min="0.001" required />
-                        <span class="trans-unit-suffix">طن</span>
+                        <span class="trans-unit-suffix">كجم</span>
                       </div>
-                      <span class="trans-field-hint">وزن الشاحنة قبل تحميل الخامة بالمصنع.</span>
+                      <span class="trans-field-hint">وزن الشاحنة فارغة بالمصنع (من الميزان الداخلي).</span>
                       <span class="trans-field-error" id="trans-internal-empty-error"></span>
                     </div>
 
-                    <!-- الوزن الصافي الداخلي (Auto-calculated, Read-only) -->
+                    <!-- الوزن الصافي الداخلي (Net Weight - Read-only) -->
                     <div class="trans-form-group full-width">
                       <label class="trans-label" for="trans-wb-int-net">
-                        الوزن الداخلي الصافي <span class="trans-lock-badge">🔒 تلقائي</span>
+                        الوزن الصافي (Net Weight) <span class="trans-lock-badge">🔒 تلقائي</span>
                       </label>
                       <div class="trans-input-wrap">
                         <input type="text" id="trans-wb-int-net" class="trans-input trans-readonly" readonly value="0.000" />
-                        <span class="trans-unit-suffix">طن</span>
+                        <span class="trans-unit-suffix">كجم</span>
                       </div>
-                      <span class="trans-field-hint">الوزن الداخلي القائم − الوزن الداخلي الفارغ (حساب تلقائي مقفل).</span>
+                      <span class="trans-field-hint">الوزن الداخلي الصافي = القائم − الفارغ (يُستخدم كقيمة افتراضية لميزان الوجهة).</span>
                     </div>
 
-                    <!-- تاريخ ووقت الوزن الفارغ الداخلي -->
-                    <div class="trans-form-group">
-                      <label class="trans-label" for="trans-wb-int-empty-time">
-                        تاريخ ووقت الوزن الفارغ
-                      </label>
-                      <div class="trans-input-wrap">
-                        <input type="datetime-local" id="trans-wb-int-empty-time" class="trans-input" />
-                      </div>
-                      <span class="trans-field-hint">توقيت تسجيل وزن الشاحنة فارغة داخلياً.</span>
-                    </div>
-
-                    <!-- تاريخ ووقت الوزن القائم الداخلي (Start of Shipping Time) -->
-                    <div class="trans-form-group">
+                    <!-- تاريخ ووقت المغادرة محملاً (Loaded Departure Date and Time) -->
+                    <div class="trans-form-group full-width" id="group-trans-wb-int-loaded-time">
                       <label class="trans-label" for="trans-wb-int-loaded-time">
-                        تاريخ ووقت الوزن القائم <span class="trans-info-badge">بداية وقت الشحن</span>
+                        تاريخ ووقت المغادرة محملاً (Loaded Departure Date & Time) <span class="trans-lock-badge" id="trans-wb-int-time-lock">🔒 من الميزان الداخلي</span>
                       </label>
                       <div class="trans-input-wrap">
-                        <input type="datetime-local" id="trans-wb-int-loaded-time" class="trans-input" />
+                        <input type="datetime-local" id="trans-wb-int-loaded-time" class="trans-input" required />
                       </div>
-                      <span class="trans-field-hint">نقطة انطلاق حساب وقت الشحن (START).</span>
+                      <span class="trans-field-hint">توقيت مغادرة الشاحنة محملة من الميزان الداخلي (نقطة البداية لحساب مدة الشحن).</span>
+                      <span class="trans-field-error" id="trans-wb-int-loaded-time-error"></span>
                     </div>
                   </div>
                 </div>
 
-                <!-- 1.2 الميزان الخارجي -->
+                <!-- C. ميزان الوجهة (Destination Weighbridge — Single Quantity Input ONLY) -->
                 <div class="trans-wb-card external-wb-card">
                   <div class="trans-wb-header">
-                    <div class="trans-wb-badge external">🏢 الميزان الخارجي (ميزان الوجهة)</div>
+                    <div class="trans-wb-badge external">🏢 ج. ميزان الوجهة (Destination Weighbridge)</div>
                   </div>
 
                   <div class="trans-grid-2">
-                    <!-- رقم المرجع للميزان الخارجي (Manual Entry by Employee - Required) -->
-                    <div class="trans-form-group full-width" id="group-trans-wb-ext-code">
-                      <label class="trans-label" for="trans-wb-external-code">
-                        رقم المرجع (الميزان الخارجي بالوجهة) <span class="trans-req">*</span>
+                    <div class="trans-form-group full-width" id="group-trans-dest-quantity">
+                      <label class="trans-label" for="trans-wb-dest-quantity">
+                        الكمية (Quantity) <span class="trans-req">*</span>
                       </label>
                       <div class="trans-input-wrap">
-                        <span class="trans-input-prefix">🔖</span>
-                        <input type="text" id="trans-wb-external-code" class="trans-input" placeholder="أدخل رقم المرجع الصادر من ميزان الوجهة (مثال: EXT-555)" required autocomplete="off" />
+                        <input type="number" id="trans-wb-dest-quantity" class="trans-input trans-num-input" placeholder="0.000" step="0.001" min="0.001" required />
+                        <span class="trans-unit-suffix" id="trans-wb-dest-unit">كجم</span>
                       </div>
-                      <span class="trans-field-hint">يدخل يدوياً من قبل الموظف وفقاً لبوليصة/إشعار ميزان الوجهة.</span>
-                      <span class="trans-field-error" id="trans-wb-external-code-error"></span>
-                    </div>
-                    <!-- الوزن القائم (External Loaded) -->
-                    <div class="trans-form-group" id="group-trans-external-loaded">
-                      <label class="trans-label" for="trans-wb-ext-loaded">
-                        الوزن الخارجي قائم <span class="trans-req">*</span>
-                      </label>
-                      <div class="trans-input-wrap">
-                        <input type="number" id="trans-wb-ext-loaded" class="trans-input trans-num-input" placeholder="0.000" step="0.001" min="0.001" required />
-                        <span class="trans-unit-suffix">طن</span>
-                      </div>
-                      <span class="trans-field-hint">وزن الشاحنة محملة عند الوصول إلى ميزان الوجهة.</span>
-                      <span class="trans-field-error" id="trans-external-loaded-error"></span>
-                    </div>
-
-                    <!-- الوزن الفارغ (External Empty) -->
-                    <div class="trans-form-group" id="group-trans-external-empty">
-                      <label class="trans-label" for="trans-wb-ext-empty">
-                        الوزن الخارجي فارغ <span class="trans-req">*</span>
-                      </label>
-                      <div class="trans-input-wrap">
-                        <input type="number" id="trans-wb-ext-empty" class="trans-input trans-num-input" placeholder="0.000" step="0.001" min="0.001" required />
-                        <span class="trans-unit-suffix">طن</span>
-                      </div>
-                      <span class="trans-field-hint">وزن الشاحنة بعد تفريغ الشحنة بالكامل في الوجهة.</span>
-                      <span class="trans-field-error" id="trans-external-empty-error"></span>
-                    </div>
-
-                    <!-- الوزن الصافي الخارجي (Auto-calculated, Read-only) -->
-                    <div class="trans-form-group full-width">
-                      <label class="trans-label" for="trans-wb-ext-net">
-                        الوزن الخارجي الصافي <span class="trans-lock-badge">🔒 تلقائي</span>
-                      </label>
-                      <div class="trans-input-wrap">
-                        <input type="text" id="trans-wb-ext-net" class="trans-input trans-readonly" readonly value="0.000" />
-                        <span class="trans-unit-suffix">طن</span>
-                      </div>
-                      <span class="trans-field-hint">الوزن الخارجي القائم − الوزن الخارجي الفارغ (حساب تلقائي مقفل).</span>
-                    </div>
-
-                    <!-- تاريخ ووقت الوزن الفارغ الخارجي -->
-                    <div class="trans-form-group">
-                      <label class="trans-label" for="trans-wb-ext-empty-time">
-                        تاريخ ووقت الوزن الفارغ
-                      </label>
-                      <div class="trans-input-wrap">
-                        <input type="datetime-local" id="trans-wb-ext-empty-time" class="trans-input" />
-                      </div>
-                      <span class="trans-field-hint">توقيت تسجيل وزن الشاحنة فارغة بعد التفريغ بميزان الوجهة.</span>
-                    </div>
-
-                    <!-- تاريخ ووقت الوزن القائم الخارجي (End of Shipping Time) -->
-                    <div class="trans-form-group">
-                      <label class="trans-label" for="trans-wb-ext-loaded-time">
-                        تاريخ ووقت الوزن القائم <span class="trans-info-badge">نهاية وقت الشحن</span>
-                      </label>
-                      <div class="trans-input-wrap">
-                        <input type="datetime-local" id="trans-wb-ext-loaded-time" class="trans-input" />
-                      </div>
-                      <span class="trans-field-hint">نقطة اكتمال حساب وقت الشحن (END) وتوقيت الوصول.</span>
+                      <span class="trans-field-hint">
+                        ✓ القيمة الافتراضية مأخوذة تلقائياً من <strong>الوزن الصافي للميزان الداخلي</strong> (وليس القائم أو الفارغ). يمكنك مراجعتها وتعديلها حسب الوزن الفعلي بميزان الوجهة.
+                      </span>
+                      <span class="trans-field-error" id="trans-dest-quantity-error"></span>
                     </div>
                   </div>
                 </div>
               </div>
 
-              <!-- Movement Dates (Derived automatically from Weighbridge Timestamps - Requirements 2, 3, 4, 12) -->
-              <div class="trans-grid-3" style="margin-top: 1rem;">
-                <!-- تاريخ الشحنة -->
-                <div class="trans-form-group" id="group-trans-date">
-                  <label class="trans-label" for="trans-date-input">
-                    تاريخ الشحنة <span class="trans-req">*</span>
-                  </label>
-                  <div class="trans-input-wrap">
-                    <input type="datetime-local" id="trans-date-input" class="trans-input" required />
-                  </div>
-                  <span class="trans-field-hint">تاريخ وتوقيت الشحنة (ينعكس تلقائياً في الأقسام الأخرى).</span>
-                  <span class="trans-field-error" id="trans-date-error"></span>
-                </div>
-
-                <!-- تاريخ المغادرة (Automatic from Internal Loaded Timestamp) -->
-                <div class="trans-form-group" id="group-trans-departure">
-                  <label class="trans-label" for="trans-departure-display">
-                    تاريخ المغادرة <span class="trans-lock-badge">🔒 تلقائي من الوزن القائم الداخلي</span>
-                  </label>
-                  <div class="trans-input-wrap">
-                    <input type="text" id="trans-departure-display" class="trans-input trans-readonly" readonly placeholder="ينعكس تلقائياً من الوزن القائم بالمصنع" />
-                  </div>
-                  <span class="trans-field-hint">تاريخ المغادرة = تاريخ ووقت الوزن القائم الداخلي (مشتق آلياً).</span>
-                </div>
-
-                <!-- تاريخ الوصول (Automatic from External Loaded Timestamp) -->
-                <div class="trans-form-group" id="group-trans-arrival">
-                  <label class="trans-label" for="trans-arrival-display">
-                    تاريخ الوصول <span class="trans-lock-badge">🔒 تلقائي من الوزن القائم الخارجي</span>
-                  </label>
-                  <div class="trans-input-wrap">
-                    <input type="text" id="trans-arrival-display" class="trans-input trans-readonly" readonly placeholder="ينعكس تلقائياً من الوزن القائم بالوجهة" />
-                  </div>
-                  <span class="trans-field-hint">تاريخ الوصول = تاريخ ووقت الوزن القائم الخارجي (مشتق آلياً).</span>
-                </div>
-              </div>
-
-              <!-- Dedicated Calculated Shipping Time Box (Requirement 24) -->
-              <div class="trans-shipping-time-box" id="trans-shipping-time-box">
-                <div class="shipping-time-icon">⏱️</div>
-                <div class="shipping-time-content">
-                  <div class="shipping-time-label">وقت الشحن (Shipping Time)</div>
-                  <div class="shipping-time-val font-numeric" id="trans-shipping-time-display">—</div>
-                  <div class="shipping-time-formula">المعادلة: تاريخ ووقت الوزن القائم الخارجي − تاريخ ووقت الوزن القائم الداخلي</div>
-                </div>
-                <span class="trans-field-error" id="trans-shipping-time-error" style="display: none;"></span>
-              </div>
-
-              <!-- Attachment at the END of Section 1: الميزان (Mandatory) -->
+              <!-- Attachment at the END of Weighbridge Section (Mandatory) -->
               <div class="trans-attachment-section">
                 <div class="trans-attachment-header">
                   <span class="attachment-title">📎 مرفق قسم الميزان <span class="trans-req">*</span></span>
@@ -923,43 +792,55 @@
             </div>
 
             <!-- ==============================================================
-                 2. SECTION 2 — يومية التوريد
+                 SECTION D1 — يومية التوريد وملخص الأوزان (Daily Supply & Weights Summary)
                  ============================================================== -->
             <div class="trans-form-section" id="section-trans-daily">
               <div class="trans-section-header">
-                <div class="trans-section-num">2</div>
+                <div class="trans-section-num">د1</div>
                 <div>
-                  <h2 class="trans-section-title">يومية التوريد</h2>
-                  <p class="trans-section-desc">بيانات التوريد المعتمدة والأوزان الصافية المنقولة تلقائياً من الميزان (للقراءة فقط) وبيانات السائق والمصدر المعتمد.</p>
+                  <h2 class="trans-section-title">يومية التوريد وملخص الكميات</h2>
+                  <p class="trans-section-desc">الكمية المصروفة الكاملة والأوزان الصافية المحسوبة تلقائياً وبيانات المصدر وإذن الصرف.</p>
                 </div>
               </div>
 
-              <div class="trans-grid-2">
-                <!-- رقم الحركة (Sequential PER PO, Generated by Backend, Read-only) -->
+              <div class="trans-grid-3">
+                <!-- رقم الحركة -->
                 <div class="trans-form-group" id="group-trans-number">
                   <label class="trans-label" for="trans-number-input">
-                    رقم الحركة (تلقائي لكل أمر شراء) <span class="trans-lock-badge">🔒 تلقائي ومقفل</span>
+                    رقم الحركة <span class="trans-lock-badge">🔒 تلقائي ومقفل</span>
                   </label>
                   <div class="trans-input-wrap">
                     <span class="trans-input-prefix">#</span>
-                    <input type="text" id="trans-number-input" class="trans-input trans-readonly" readonly placeholder="يتم التوليد تلقائياً per PO" />
+                    <input type="text" id="trans-number-input" class="trans-input trans-readonly" readonly placeholder="يتم التوليد تلقائياً" />
                   </div>
-                  <span class="trans-field-hint">يبدأ من 1 لكل أمر شراء ويتسلسل تلقائياً تحت حماية قاعدة البيانات.</span>
+                  <span class="trans-field-hint">يتسلسل تلقائياً تحت حماية قاعدة البيانات.</span>
                 </div>
 
-                <!-- تاريخ الشحنة (Read-only, Populated from Section 1) -->
-                <div class="trans-form-group" id="group-trans-daily-ship-date">
-                  <label class="trans-label" for="trans-daily-ship-date-display">
-                    تاريخ الشحنة <span class="trans-lock-badge">🔒 من قسم الميزان</span>
+                <!-- تاريخ الشحنة -->
+                <div class="trans-form-group" id="group-trans-date">
+                  <label class="trans-label" for="trans-date-input">
+                    تاريخ الشحنة <span class="trans-req">*</span>
                   </label>
                   <div class="trans-input-wrap">
-                    <input type="text" id="trans-daily-ship-date-display" class="trans-input trans-readonly" readonly placeholder="تاريخ الشحنة" />
+                    <input type="datetime-local" id="trans-date-input" class="trans-input" required />
                   </div>
-                  <span class="trans-field-hint">مأخوذ تلقائياً من تاريخ الشحنة المدخل في قسم الميزان.</span>
+                  <span class="trans-field-hint">تاريخ وتوقيت الشحنة الرسمي.</span>
+                  <span class="trans-field-error" id="trans-date-error"></span>
+                </div>
+
+                <!-- رقم إذن الصرف (Read-only) -->
+                <div class="trans-form-group" id="group-trans-daily-po">
+                  <label class="trans-label" for="trans-daily-po-display">
+                    رقم إذن الصرف <span class="trans-lock-badge">🔒 معتمد</span>
+                  </label>
+                  <div class="trans-input-wrap">
+                    <input type="text" id="trans-daily-po-display" class="trans-input trans-readonly" readonly dir="ltr" placeholder="Export #" />
+                  </div>
+                  <span class="trans-field-hint">رقم إذن الصرف المرتبط بالحركة الحالية.</span>
                 </div>
               </div>
 
-              <!-- Read-only Net Weights & Waste Display (Strictly NO Editing Here - Driven ONLY from Section 1) -->
+              <!-- Read-only Net Weights & Export Quantity Display -->
               <div class="trans-calc-grid">
                 <!-- الوزن الداخلي الصافي -->
                 <div class="trans-calc-card expected-card">
@@ -970,94 +851,58 @@
                   <label class="trans-calc-label" for="trans-internal-net-display">الوزن الداخلي الصافي</label>
                   <div class="trans-calc-value-wrap">
                     <input type="text" id="trans-internal-net-display" class="trans-calc-input" readonly value="0.000" />
-                    <span class="trans-calc-unit">طن</span>
+                    <span class="trans-calc-unit">كجم</span>
                   </div>
-                  <p class="trans-calc-subtext">محسوب تلقائياً من قياسات الميزان الداخلي.</p>
+                  <p class="trans-calc-subtext">مسترجع من قياسات الميزان الداخلي بالمستودع.</p>
                 </div>
 
-                <!-- الوزن الخارجي الصافي -->
+                <!-- كمية ميزان الوجهة -->
                 <div class="trans-calc-card expected-card">
                   <div class="trans-calc-header">
                     <span class="trans-calc-badge">من ميزان الوجهة</span>
-                    <span class="trans-calc-formula">القائم − الفارغ</span>
+                    <span class="trans-calc-formula">الكمية الموزونة</span>
                   </div>
-                  <label class="trans-calc-label" for="trans-external-net-display">الوزن الخارجي الصافي</label>
+                  <label class="trans-calc-label" for="trans-external-net-display">كمية ميزان الوجهة</label>
                   <div class="trans-calc-value-wrap">
                     <input type="text" id="trans-external-net-display" class="trans-calc-input" readonly value="0.000" />
-                    <span class="trans-calc-unit">طن</span>
+                    <span class="trans-calc-unit">كجم</span>
                   </div>
-                  <p class="trans-calc-subtext">محسوب تلقائياً من قياسات الميزان الخارجي.</p>
+                  <p class="trans-calc-subtext">الكمية المسجلة في قسم ميزان الوجهة.</p>
                 </div>
 
-                <!-- الوزن الصافي = MIN(الداخلي, الخارجي) -->
+                <!-- الكمية المنقولة الكاملة = كامل كمية إذن الصرف -->
                 <div class="trans-calc-card net-card">
                   <div class="trans-calc-header">
-                    <span class="trans-calc-badge primary">الوزن الصافي المعتمد</span>
-                    <span class="trans-calc-formula">MIN(الداخلي, الخارجي)</span>
+                    <span class="trans-calc-badge primary">كامل كمية إذن الصرف 🔒</span>
+                    <span class="trans-calc-formula">تلقائي من المستودع</span>
                   </div>
-                  <label class="trans-calc-label" for="trans-net-weight-display">الوزن الصافي (الكمية)</label>
+                  <label class="trans-calc-label" for="trans-net-weight-display">الكمية المنقولة (إذن الصرف)</label>
                   <div class="trans-calc-value-wrap">
                     <input type="text" id="trans-net-weight-display" class="trans-calc-input" readonly value="0.000" />
-                    <span class="trans-calc-unit">طن</span>
+                    <span class="trans-calc-unit" id="trans-net-weight-unit">كجم</span>
                   </div>
-                  <p class="trans-calc-subtext">القيمة الأقل وتخصم تلقائياً من كمية أمر الشراء (PO).</p>
+                  <p class="trans-calc-subtext">تساوي كامل الكمية المصروفة من إذن الصرف ولا يمكن تعديلها.</p>
                 </div>
 
-                <!-- كمية هالك = ABS(الداخلي - الخارجي) -->
+                <!-- فرق الوزن = ABS(الداخلي - الوجهة) -->
                 <div class="trans-calc-card waste-card">
                   <div class="trans-calc-header">
                     <span class="trans-calc-badge" id="trans-waste-badge">فرق الوزن / الهالك</span>
-                    <span class="trans-calc-formula">|الداخلي − الخارجي|</span>
+                    <span class="trans-calc-formula">|الداخلي − الوجهة|</span>
                   </div>
-                  <label class="trans-calc-label" for="trans-waste-display">كمية هالك</label>
+                  <label class="trans-calc-label" for="trans-waste-display">كمية هالك / فرق الميزان</label>
                   <div class="trans-calc-value-wrap">
                     <input type="text" id="trans-waste-display" class="trans-calc-input" readonly value="0.000" />
-                    <span class="trans-calc-unit">طن</span>
+                    <span class="trans-calc-unit">كجم</span>
                   </div>
                   <p class="trans-calc-subtext">تساوي صفراً إذا تساوى الوزنان، أو الفرق المطلق بينهما.</p>
                 </div>
               </div>
 
-              <!-- Driver Phone & Read-only Movement Dates -->
-              <div class="trans-grid-3" style="margin-top: 1.25rem;">
-                <!-- رقم هاتف السائق -->
-                <div class="trans-form-group" id="group-trans-driver-phone">
-                  <label class="trans-label" for="trans-driver-phone-input">
-                    رقم هاتف السائق <span class="trans-opt">(اختياري)</span>
-                  </label>
-                  <div class="trans-input-wrap">
-                    <input type="tel" id="trans-driver-phone-input" class="trans-input" placeholder="مثال: 01012345678" dir="ltr" />
-                  </div>
-                  <span class="trans-field-hint">رقم هاتف السائق للتواصل والمتابعة.</span>
-                </div>
-
-                <!-- تاريخ المغادرة (Read-only, from Section 1) -->
-                <div class="trans-form-group" id="group-trans-daily-departure">
-                  <label class="trans-label" for="trans-daily-departure-display">
-                    تاريخ المغادرة <span class="trans-lock-badge">🔒 من قسم الميزان</span>
-                  </label>
-                  <div class="trans-input-wrap">
-                    <input type="text" id="trans-daily-departure-display" class="trans-input trans-readonly" readonly placeholder="—" />
-                  </div>
-                  <span class="trans-field-hint">ينعكس آلياً من قسم الميزان.</span>
-                </div>
-
-                <!-- تاريخ الوصول (Read-only, from Section 1) -->
-                <div class="trans-form-group" id="group-trans-daily-arrival">
-                  <label class="trans-label" for="trans-daily-arrival-display">
-                    تاريخ الوصول <span class="trans-lock-badge">🔒 من قسم الميزان</span>
-                  </label>
-                  <div class="trans-input-wrap">
-                    <input type="text" id="trans-daily-arrival-display" class="trans-input trans-readonly" readonly placeholder="—" />
-                  </div>
-                  <span class="trans-field-hint">ينعكس آلياً من قسم الميزان.</span>
-                </div>
-              </div>
-
-              <!-- Source & PO Verification Info -->
-              <div class="trans-grid-2">
+              <!-- Source Verification Info -->
+              <div class="trans-grid-2" style="margin-top: 1.25rem;">
                 <!-- Source (Fixed and Read-only) -->
-                <div class="trans-form-group" id="group-trans-source">
+                <div class="trans-form-group full-width" id="group-trans-source">
                   <label class="trans-label" for="trans-source-display">
                     المصدر (Source) <span class="trans-lock-badge">🔒 ثابت ومحدد آلياً</span>
                   </label>
@@ -1065,17 +910,6 @@
                     <input type="text" id="trans-source-display" class="trans-input trans-readonly" readonly value="Face stone (Full Concrete Solutions)" />
                   </div>
                   <span class="trans-field-hint">قيمة ثابتة معتمدة تلقائياً من قبل النظام.</span>
-                </div>
-
-                <!-- PO -->
-                <div class="trans-form-group" id="group-trans-daily-po">
-                  <label class="trans-label" for="trans-daily-po-display">
-                    أمر الشراء (PO) <span class="trans-lock-badge">🔒 معتمد</span>
-                  </label>
-                  <div class="trans-input-wrap">
-                    <input type="text" id="trans-daily-po-display" class="trans-input trans-readonly" readonly dir="ltr" placeholder="PO Number" />
-                  </div>
-                  <span class="trans-field-hint">رقم أمر الشراء المرتبط بالحركة الحالية.</span>
                 </div>
               </div>
 
@@ -1110,67 +944,61 @@
             </div>
 
             <!-- ==============================================================
-                 3. SECTION 3 — بوليصة الشحن
+                 SECTION D2 — بيانات النقل وبوليصة الشحن (Transportation Information & Bill of Lading)
                  ============================================================== -->
             <div class="trans-form-section" id="section-trans-bill">
               <div class="trans-section-header">
-                <div class="trans-section-num">3</div>
+                <div class="trans-section-num">د2</div>
                 <div>
-                  <h2 class="trans-section-title">بوليصة الشحن</h2>
-                  <p class="trans-section-desc">البيانات الرسمية لبوليصة الشحن: أمر الشراء، الأطراف المسؤولة، وسيلة النقل، والكمية الصافية، وقائمة التحقق للاستلام.</p>
+                  <h2 class="trans-section-title">د. بيانات النقل وبوليصة الشحن (Transportation Information)</h2>
+                  <p class="trans-section-desc">بيانات السائق والسيارة والوجهة، إدخال وقت الوصول يدوياً لحساب مدة الشحن تلقائياً، وبوليصة الشحن.</p>
                 </div>
               </div>
 
               <div class="trans-grid-2">
-                <!-- اسم الشركة (Automatic from PO, Read-only) -->
+                <!-- اسم الشركة (Automatic from Export, Read-only) -->
                 <div class="trans-form-group" id="group-trans-company">
                   <label class="trans-label" for="trans-company-input">
-                    اسم الشركة <span class="trans-lock-badge">🔒 من أمر الشراء</span>
+                    اسم الشركة / العميل <span class="trans-lock-badge">🔒 من إذن الصرف</span>
                   </label>
                   <div class="trans-input-wrap">
-                    <input type="text" id="trans-company-input" class="trans-input trans-readonly" readonly placeholder="اسم الشركة / المورد" />
+                    <input type="text" id="trans-company-input" class="trans-input trans-readonly" readonly placeholder="اسم الشركة / العميل" />
                   </div>
-                  <span class="trans-field-hint">مسترجع تلقائياً من أمر الشراء ولا يمكن تعديله.</span>
+                  <span class="trans-field-hint">مسترجع تلقائياً من إذن الصرف ولا يمكن تعديله.</span>
                 </div>
 
-                <!-- الوجهة (Automatic from PO, Read-only) -->
+                <!-- الوجهة (Automatic from Export, Read-only) -->
                 <div class="trans-form-group" id="group-trans-destination">
                   <label class="trans-label" for="trans-destination-input">
-                    الوجهة <span class="trans-lock-badge">🔒 من أمر الشراء</span>
+                    الوجهة (Destination) <span class="trans-lock-badge">🔒 من إذن الصرف</span>
                   </label>
                   <div class="trans-input-wrap">
                     <input type="text" id="trans-destination-input" class="trans-input trans-readonly" readonly placeholder="الوجهة المحددة" />
                   </div>
-                  <span class="trans-field-hint">محددة تلقائياً من أمر الشراء ولا يمكن تعديلها.</span>
+                  <span class="trans-field-hint">محددة تلقائياً من إذن الصرف ولا يمكن تعديلها.</span>
                 </div>
 
-                <!-- تاريخ الشحن (Automatic from Section 1 تاريخ الشحنة, Read-only) -->
+                <!-- تاريخ الشحن (Automatic from Shipment Date, Read-only) -->
                 <div class="trans-form-group" id="group-trans-ship-date">
                   <label class="trans-label" for="trans-ship-date-display">
-                    تاريخ الشحن <span class="trans-lock-badge">🔒 من قسم الميزان</span>
+                    تاريخ الشحن <span class="trans-lock-badge">🔒 تلقائي</span>
                   </label>
                   <div class="trans-input-wrap">
                     <input type="text" id="trans-ship-date-display" class="trans-input trans-readonly" readonly placeholder="تاريخ الشحن" />
                   </div>
-                  <span class="trans-field-hint">مأخوذ تلقائياً من تاريخ الشحنة في قسم الميزان.</span>
+                  <span class="trans-field-hint">مأخوذ تلقائياً من تاريخ الشحنة.</span>
                 </div>
 
-                <!-- الكمية المنقولة في هذه الشحنة (Current Shipment Quantity) -->
+                <!-- الكمية المنقولة (Full Exported Quantity, Read-only) -->
                 <div class="trans-form-group" id="group-trans-quantity">
                   <label class="trans-label" for="trans-quantity-display">
-                    الكمية المنقولة في هذه الشحنة <span class="trans-lock-badge">🔒 مساوية للوزن الصافي المعتمد</span>
+                    الكمية المنقولة (Exported Quantity) <span class="trans-lock-badge">🔒 كامل كمية إذن الصرف</span>
                   </label>
                   <div class="trans-input-wrap">
                     <input type="text" id="trans-quantity-display" class="trans-input trans-readonly" readonly value="0.000" />
-                    <span class="trans-unit-suffix">طن</span>
+                    <span class="trans-unit-suffix" id="trans-quantity-unit-display">كجم</span>
                   </div>
-                  <div id="trans-remaining-preview-box" style="margin-top: 6px; padding: 6px 10px; background: #EFF6FF; border: 1px solid #BFDBFE; border-radius: 6px; font-size: 0.88rem; font-weight: 700; color: #1E40AF;">
-                    الرصيد المتبقي بعد هذه الشحنة: <span id="trans-remaining-after-display" style="font-family: monospace; font-size: 1rem; color: #059669;">—</span> طن
-                  </div>
-                  <div id="trans-quantity-limit-warning" style="display: none; margin-top: 6px; padding: 6px 10px; background: #FEF2F2; border: 1.5px solid #F87171; border-radius: 6px; font-size: 0.88rem; font-weight: 700; color: #991B1B;">
-                    ⚠️ تنبيه: الكمية المنقولة تتجاوز الرصيد المتبقي لإذن الصرف!
-                  </div>
-                  <span class="trans-field-hint">الكمية المنقولة = الوزن الصافي المحسوب من الميزان تلقائياً (طن).</span>
+                  <span class="trans-field-hint">مساوية تماماً للكمية المصروفة من إذن الصرف بالمستودع (للقراءة فقط).</span>
                 </div>
 
                 <!-- نوع الخامة (Enum: powder / slurry ONLY) -->
@@ -1189,36 +1017,10 @@
                   <span class="trans-field-error" id="trans-material-error"></span>
                 </div>
 
-                <!-- المسؤول عن الشحن (Enum: محمد ناجح ONLY) -->
-                <div class="trans-form-group" id="group-trans-ship-sup">
-                  <label class="trans-label" for="trans-ship-sup-select">
-                    المسؤول عن الشحن <span class="trans-req">*</span>
-                  </label>
-                  <div class="trans-input-wrap">
-                    <select id="trans-ship-sup-select" class="trans-input trans-select" required>
-                      <option value="محمد ناجح" selected>محمد ناجح</option>
-                    </select>
-                  </div>
-                  <span class="trans-field-hint">المسؤول المصرح له عن الشحن (خيار وحيد معتمد).</span>
-                </div>
-
-                <!-- مسؤول القسم (Enum: ازهر محمد ONLY) -->
-                <div class="trans-form-group" id="group-trans-dept-sup">
-                  <label class="trans-label" for="trans-dept-sup-select">
-                    مسؤول القسم <span class="trans-req">*</span>
-                  </label>
-                  <div class="trans-input-wrap">
-                    <select id="trans-dept-sup-select" class="trans-input trans-select" required>
-                      <option value="ازهر محمد" selected>ازهر محمد</option>
-                    </select>
-                  </div>
-                  <span class="trans-field-hint">مسؤول قسم النقل (خيار وحيد معتمد).</span>
-                </div>
-
-                <!-- رقم السيارة (Plate Number) -->
+                <!-- رقم السيارة (Vehicle Information) -->
                 <div class="trans-form-group" id="group-trans-car">
                   <label class="trans-label" for="trans-car-input">
-                    رقم السيارة <span class="trans-req">*</span>
+                    رقم السيارة (Vehicle Plate) <span class="trans-req">*</span>
                   </label>
                   <div class="trans-input-wrap">
                     <input type="text" id="trans-car-input" class="trans-input" placeholder="مثال: م ص ر 777" required autocomplete="off" />
@@ -1227,10 +1029,10 @@
                   <span class="trans-field-error" id="trans-car-error"></span>
                 </div>
 
-                <!-- اسم السائق (Predefined Test Drivers & Searchable Dropdown) -->
+                <!-- اسم السائق (Driver) -->
                 <div class="trans-form-group" id="group-trans-driver">
                   <label class="trans-label" for="trans-driver-combo-trigger">
-                    اسم السائق <span class="trans-req">*</span>
+                    اسم السائق (Driver) <span class="trans-req">*</span>
                   </label>
                   <div class="trans-input-wrap trans-driver-combo-wrap" id="trans-driver-combo" style="position: relative;">
                     <button type="button" id="trans-driver-combo-trigger" class="trans-input trans-select" style="width: 100%; text-align: right; display: flex; justify-content: space-between; align-items: center; cursor: pointer;">
@@ -1247,7 +1049,6 @@
                       </div>
                     </div>
 
-                    <!-- Hidden native select for full backward compatibility with validation and submission -->
                     <select id="trans-driver-select" class="trans-input trans-select" required style="display: none;">
                       <option value="" disabled selected>-- اختر السائق من السجلات المعتمدة --</option>
                     </select>
@@ -1265,6 +1066,77 @@
                     <input type="text" id="trans-shipping-responsible-input" class="trans-input" readonly placeholder="يتم تحديده تلقائياً بناءً على اسم السائق" style="background: #F1F5F9; font-weight: 700; color: #1E3A8A;" />
                   </div>
                   <span class="trans-field-hint">مالك/مسؤول شركة الشحن المشغلة للسائق المختار (تلقائي).</span>
+                </div>
+
+                <!-- رقم هاتف السائق -->
+                <div class="trans-form-group" id="group-trans-driver-phone">
+                  <label class="trans-label" for="trans-driver-phone-input">
+                    رقم هاتف السائق <span class="trans-opt">(اختياري)</span>
+                  </label>
+                  <div class="trans-input-wrap">
+                    <input type="tel" id="trans-driver-phone-input" class="trans-input" placeholder="مثال: 01012345678" dir="ltr" />
+                  </div>
+                  <span class="trans-field-hint">رقم هاتف السائق للتواصل والمتابعة.</span>
+                </div>
+
+                <!-- وقت المغادرة محملاً (Read-only from Internal Weighbridge) -->
+                <div class="trans-form-group" id="group-trans-departure">
+                  <label class="trans-label" for="trans-departure-display">
+                    وقت المغادرة (Departure Time) <span class="trans-lock-badge">🔒 من الميزان الداخلي</span>
+                  </label>
+                  <div class="trans-input-wrap">
+                    <input type="text" id="trans-departure-display" class="trans-input trans-readonly" readonly placeholder="ينعكس تلقائياً من الميزان الداخلي" />
+                  </div>
+                  <span class="trans-field-hint">وقت مغادرة الشاحنة محملة المسجل بالميزان الداخلي.</span>
+                </div>
+
+                <!-- وقت الوصول (NEW Separate Manual Input — Independent of Weighbridge!) -->
+                <div class="trans-form-group" id="group-trans-arrival">
+                  <label class="trans-label" for="trans-arrival-input">
+                    وقت الوصول (Arrival Time) <span class="trans-req">*</span>
+                  </label>
+                  <div class="trans-input-wrap">
+                    <input type="datetime-local" id="trans-arrival-input" class="trans-input" required />
+                  </div>
+                  <span class="trans-field-hint">يُدخل يدوياً من قبل مسؤول النقل عند وصول الشحنة (مستقل تماماً عن أوقات الميزان).</span>
+                  <span class="trans-field-error" id="trans-arrival-error"></span>
+                </div>
+
+                <!-- مدة الشحن (Auto-calculated Read-only in Hours & Minutes) -->
+                <div class="trans-form-group" id="group-trans-bol-shipping-time">
+                  <label class="trans-label" for="trans-bol-shipping-time-display">
+                    مدة الشحن (Shipping Duration) <span class="trans-lock-badge">🔒 تلقائي (ساعة : دقيقة)</span>
+                  </label>
+                  <div class="trans-input-wrap">
+                    <input type="text" id="trans-bol-shipping-time-display" class="trans-input trans-readonly" readonly placeholder="يُحسب تلقائياً عند إدخال وقت الوصول" />
+                  </div>
+                  <span class="trans-field-hint">مدة الشحن = وقت الوصول − وقت المغادرة من الميزان الداخلي.</span>
+                </div>
+
+                <!-- المسؤول عن الشحن -->
+                <div class="trans-form-group" id="group-trans-ship-sup">
+                  <label class="trans-label" for="trans-ship-sup-select">
+                    المسؤول عن الشحن <span class="trans-req">*</span>
+                  </label>
+                  <div class="trans-input-wrap">
+                    <select id="trans-ship-sup-select" class="trans-input trans-select" required>
+                      <option value="محمد ناجح" selected>محمد ناجح</option>
+                    </select>
+                  </div>
+                  <span class="trans-field-hint">المسؤول المصرح له عن الشحن (خيار وحيد معتمد).</span>
+                </div>
+
+                <!-- مسؤول القسم -->
+                <div class="trans-form-group" id="group-trans-dept-sup">
+                  <label class="trans-label" for="trans-dept-sup-select">
+                    مسؤول القسم <span class="trans-req">*</span>
+                  </label>
+                  <div class="trans-input-wrap">
+                    <select id="trans-dept-sup-select" class="trans-input trans-select" required>
+                      <option value="ازهر محمد" selected>ازهر محمد</option>
+                    </select>
+                  </div>
+                  <span class="trans-field-hint">مسؤول قسم النقل (خيار وحيد معتمد).</span>
                 </div>
 
                 <!-- اسم مستلم الشحنة (Free text) -->
@@ -1296,7 +1168,7 @@
                   <span class="trans-field-hint">اختيار من المسميات الوظيفية المعتمدة للمستلمين.</span>
                 </div>
 
-                <!-- حالة الاستلام (Checklist: safe, intact - NOT an enum! Requirement 37) -->
+                <!-- حالة الاستلام (Checklist: safe, intact) -->
                 <div class="trans-form-group" id="group-trans-rec-status">
                   <label class="trans-label">
                     حالة الاستلام (قائمة التحقق - Checklist) <span class="trans-req">*</span>
@@ -1325,17 +1197,17 @@
                   </div>
                   <span class="trans-field-hint">تاريخ وتوقيت استلام الشحنة وتوقيع البوليصة.</span>
                 </div>
+              </div>
 
-                <!-- وقت الشحن في بوليصة الشحن (Read-only, from Section 1) -->
-                <div class="trans-form-group" id="group-trans-bol-shipping-time">
-                  <label class="trans-label" for="trans-bol-shipping-time-display">
-                    وقت الشحن <span class="trans-lock-badge">🔒 من قسم الميزان</span>
-                  </label>
-                  <div class="trans-input-wrap">
-                    <input type="text" id="trans-bol-shipping-time-display" class="trans-input trans-readonly" readonly placeholder="00:00" />
-                  </div>
-                  <span class="trans-field-hint">محسوب تلقائياً من توقيتات أوزان الميزان.</span>
+              <!-- Dedicated Calculated Shipping Duration Box -->
+              <div class="trans-shipping-time-box" id="trans-shipping-time-box" style="margin-top: 1rem;">
+                <div class="shipping-time-icon">⏱️</div>
+                <div class="shipping-time-content">
+                  <div class="shipping-time-label">مدة الشحن المحسوبة (Shipping Duration) 🔒</div>
+                  <div class="shipping-time-val font-numeric" id="trans-shipping-time-display">—</div>
+                  <div class="shipping-time-formula">المعادلة: وقت الوصول المدخل يدوياً − وقت مغادرة الميزان الداخلي محملاً</div>
                 </div>
+                <span class="trans-field-error" id="trans-shipping-time-error" style="display: none;"></span>
               </div>
 
               <!-- Attachment at the END of Section 3: بوليصة الشحن (Mandatory) -->
@@ -1571,13 +1443,15 @@
                 <th>مسؤول شركة الشحن</th>
                 <th>الوجهة</th>
                 <th>تاريخ الشحنة</th>
+                <th>وقت الوصول</th>
+                <th>مدة الشحن</th>
                 <th>حالة الاعتماد</th>
                 <th>الإجراءات</th>
               </tr>
             </thead>
             <tbody id="trans-recent-tbody">
               <tr>
-                <td colspan="15" class="trans-empty-row">جاري تحميل سجل الحركات...</td>
+                <td colspan="17" class="trans-empty-row">جاري تحميل سجل الحركات...</td>
               </tr>
             </tbody>
           </table>
@@ -1663,7 +1537,7 @@
             <div class="storage-nav-card-body">
               <h3 class="storage-nav-card-title">وارد</h3>
               <span class="storage-nav-card-subtitle">IMPORT MATERIALS</span>
-              <p class="storage-nav-card-desc">تسجيل أذونات استلام وإضافة المواد الخام والمستلزمات إلى المخزن، اختيار المورد، والأصناف والكميات بالطن.</p>
+              <p class="storage-nav-card-desc">تسجيل أذونات استلام وإضافة المواد الخام والمستلزمات إلى المخزن، اختيار المورد، والأصناف والكميات بالكيلوجرام (كجم).</p>
             </div>
             <div class="storage-nav-card-footer">
               <span class="storage-nav-card-action">
@@ -1720,24 +1594,24 @@
         <div class="storage-kpi-grid">
           <div class="storage-kpi-card kpi-emerald">
             <div class="storage-kpi-header">
-              <span class="storage-kpi-label">إجمالي الوارد (طن)</span>
+              <span class="storage-kpi-label">إجمالي الوارد (كجم)</span>
               <div class="storage-kpi-icon">📥</div>
             </div>
-            <div class="storage-kpi-val" id="kpi-hub-import-total"><span>0.000</span> <span class="storage-kpi-unit">طن</span></div>
+            <div class="storage-kpi-val" id="kpi-hub-import-total"><span>0.000</span> <span class="storage-kpi-unit">كجم</span></div>
           </div>
           <div class="storage-kpi-card kpi-amber">
             <div class="storage-kpi-header">
-              <span class="storage-kpi-label">إجمالي الصادر (طن)</span>
+              <span class="storage-kpi-label">إجمالي الصادر (كجم)</span>
               <div class="storage-kpi-icon">📤</div>
             </div>
-            <div class="storage-kpi-val" id="kpi-hub-export-total"><span>0.000</span> <span class="storage-kpi-unit">طن</span></div>
+            <div class="storage-kpi-val" id="kpi-hub-export-total"><span>0.000</span> <span class="storage-kpi-unit">كجم</span></div>
           </div>
           <div class="storage-kpi-card kpi-blue">
             <div class="storage-kpi-header">
-              <span class="storage-kpi-label">المحول للإنتاج (طن)</span>
+              <span class="storage-kpi-label">المحول للإنتاج (كجم)</span>
               <div class="storage-kpi-icon">⚙️</div>
             </div>
-            <div class="storage-kpi-val" id="kpi-hub-transfer-total"><span>0.000</span> <span class="storage-kpi-unit">طن</span></div>
+            <div class="storage-kpi-val" id="kpi-hub-transfer-total"><span>0.000</span> <span class="storage-kpi-unit">كجم</span></div>
           </div>
           <div class="storage-kpi-card kpi-purple">
             <div class="storage-kpi-header">
@@ -1837,12 +1711,12 @@
                     <th>رقم تتبع التحويل</th>
                     <th>تاريخ التحويل</th>
                     <th>المادة الخام المحولة</th>
-                    <th>الكمية المحولة (طن)</th>
+                    <th>الكمية المحولة (كجم)</th>
                     <th>مستودع المصدر</th>
                     <th>حالة الدفعة</th>
                     <th>المنتج النهائي</th>
                     <th>كمية المنتج النهائي</th>
-                    <th>الهالك (طن / %)</th>
+                    <th>الهالك (كجم / %)</th>
                     <th>إجراء</th>
                   </tr>
                 </thead>
@@ -1888,8 +1762,8 @@
                     <th>رقم العينة / المرجع</th>
                     <th>المادة / الصنف</th>
                     <th>النوع</th>
-                    <th>الكمية المستلمة (طن)</th>
-                    <th>الرصيد المتاح حالياً (طن)</th>
+                    <th>الكمية المستلمة (كجم)</th>
+                    <th>الرصيد المتاح حالياً (كجم)</th>
                     <th>الحالة</th>
                     <th>تاريخ الاستلام</th>
                   </tr>
@@ -2058,7 +1932,7 @@
                     <tr>
                       <th style="width: 22%;">رقم الدفعة الفريد</th>
                       <th style="width: 28%;">رقم العينة / المرجع المعملي</th>
-                      <th style="width: 25%;">كمية الدفعة (طن) <span class="required">*</span></th>
+                      <th style="width: 25%;">كمية الدفعة (كجم) <span class="required">*</span></th>
                       <th style="width: 25%;">ملاحظات الدفعة (اختياري)</th>
                     </tr>
                   </thead>
@@ -2077,11 +1951,11 @@
                 <div style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap; font-size: 0.875rem;">
                   <div>
                     <span style="color: #64748B;">إجمالي كمية الدفعات: </span>
-                    <strong id="import-batches-sum" style="color: #059669; font-size: 1.05rem;">0.000 طن</strong>
+                    <strong id="import-batches-sum" style="color: #059669; font-size: 1.05rem;">0.000 كجم</strong>
                   </div>
                   <div>
                     <span style="color: #64748B;">الكمية المتاحة للتخصيص: </span>
-                    <strong id="import-batches-available" style="color: #0F172A; font-size: 1.05rem;">0.000 طن</strong>
+                    <strong id="import-batches-available" style="color: #0F172A; font-size: 1.05rem;">0.000 كجم</strong>
                   </div>
                 </div>
                 <div id="import-batches-balance-container">
@@ -2105,7 +1979,7 @@
                 <input type="radio" name="import-material-type" id="import-type-mechanical" value="MECHANICAL" checked />
                 <input type="radio" name="import-material-type" id="import-type-chemical" value="CHEMICAL" />
                 <strong id="import-total-items-badge">0</strong>
-                <strong id="import-total-qty-badge">0.000 طن</strong>
+                <strong id="import-total-qty-badge">0.000 كجم</strong>
               </div>
             </div>
 
@@ -2118,20 +1992,20 @@
               <div class="storage-form-grid-3">
                 <div class="storage-field">
                   <label class="storage-field-label" for="import-ext-weight">
-                    <span>وزن المورد المُبلَّغ عنه (طن)</span>
+                    <span>وزن المورد المُبلَّغ عنه (كجم)</span>
                   </label>
                   <input type="number" id="import-ext-weight" class="storage-input" step="0.001" min="0" placeholder="0.000" />
                   <span class="storage-field-hint">الكمية المدونة في فاتورة أو وثيقة المورد</span>
                 </div>
                 <div class="storage-field">
                   <label class="storage-field-label" for="import-loaded-weight">
-                    <span>وزن المركبة محملة (طن)</span>
+                    <span>وزن المركبة محملة (كجم)</span>
                   </label>
                   <input type="number" id="import-loaded-weight" class="storage-input" step="0.001" min="0" placeholder="0.000" />
                 </div>
                 <div class="storage-field">
                   <label class="storage-field-label" for="import-empty-weight">
-                    <span>وزن المركبة فارغة (طن)</span>
+                    <span>وزن المركبة فارغة (كجم)</span>
                   </label>
                   <input type="number" id="import-empty-weight" class="storage-input" step="0.001" min="0" placeholder="0.000" />
                 </div>
@@ -2140,11 +2014,11 @@
               <div id="import-weighing-result" style="display:none; margin-top:0.75rem; background:#DBEAFE; border:1px solid #93C5FD; border-radius:8px; padding:0.75rem;">
                 <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
                   <span style="font-size:0.82rem; color:#1E40AF;">الوزن الصافي الداخلي (محمل − فارغ):</span>
-                  <strong id="import-net-weight-display" style="color:#1D4ED8;">0.000 طن</strong>
+                  <strong id="import-net-weight-display" style="color:#1D4ED8;">0.000 كجم</strong>
                 </div>
                 <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
                   <span style="font-size:0.82rem; color:#1E40AF;">الفرق مقارنة بوزن المورد:</span>
-                  <strong id="import-weight-diff-display" style="color:#1D4ED8;">0.000 طن</strong>
+                  <strong id="import-weight-diff-display" style="color:#1D4ED8;">0.000 كجم</strong>
                 </div>
                 <div style="display:flex; justify-content:space-between;">
                   <span style="font-size:0.82rem; color:#1E40AF;">نسبة الفرق:</span>
@@ -2419,8 +2293,8 @@
                         <tr>
                           <th style="width: 20%;">رقم الدفعة</th>
                           <th style="width: 25%;">اسم الصنف</th>
-                          <th style="width: 20%;">الرصيد المتاح (طن)</th>
-                          <th style="width: 20%;">كمية الصرف (طن) <span class="required">*</span></th>
+                          <th style="width: 20%;">الرصيد المتاح (كجم)</th>
+                          <th style="width: 20%;">كمية الصرف (كجم) <span class="required">*</span></th>
                           <th style="width: 15%; text-align: center;">حالة الرصيد</th>
                         </tr>
                       </thead>
@@ -2448,8 +2322,8 @@
                         <th style="width: 18%;">رقم الدفعة</th>
                         <th style="width: 18%;">رقم العينة / المرجع</th>
                         <th style="width: 22%;">اسم الصنف</th>
-                        <th style="width: 16%;">الرصيد المتاح (طن)</th>
-                        <th style="width: 18%;">كمية الصرف (طن)</th>
+                        <th style="width: 16%;">الرصيد المتاح (كجم)</th>
+                        <th style="width: 18%;">كمية الصرف (كجم)</th>
                       </tr>
                     </thead>
                     <tbody id="export-all-batches-tbody">
@@ -2467,7 +2341,7 @@
               <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-top: 1rem; background: #FFFFFF; border: 1px solid #FCD34D; border-radius: 8px; padding: 10px 16px;">
                 <div style="display: flex; align-items: center; gap: 16px; font-size: 0.85rem;">
                   <span>الدفعات المحددة: <strong id="export-total-items-badge" style="color: #D97706;">0</strong></span>
-                  <span>إجمالي الصادر: <strong id="export-total-qty-badge" style="color: #D97706; font-size: 1.05rem;">0.000 طن</strong></span>
+                  <span>إجمالي الصادر: <strong id="export-total-qty-badge" style="color: #D97706; font-size: 1.05rem;">0.000 كجم</strong></span>
                 </div>
                 <div id="export-balance-status-badge">
                   <span style="font-size: 0.8rem; color: #64748B;">لم يتم إدخال كميات</span>
@@ -2524,7 +2398,7 @@
                       <th style="width: 14%;">أمر الإنتاج</th>
                       <th style="width: 14%;">عملية الإنتاج</th>
                       <th style="width: 14%;">الرصيد المتاح</th>
-                      <th style="width: 18%;">كمية الصرف (طن) *</th>
+                      <th style="width: 18%;">كمية الصرف (كجم) *</th>
                     </tr>
                   </thead>
                   <tbody id="export-finished-products-tbody">
@@ -2541,7 +2415,7 @@
               <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-top: 1rem; background: #FFFFFF; border: 1px solid #86EFAC; border-radius: 8px; padding: 10px 16px;">
                 <div style="display: flex; align-items: center; gap: 16px; font-size: 0.85rem;">
                   <span>المنتجات المحددة: <strong id="export-fin-total-items-badge" style="color: #15803D;">0</strong></span>
-                  <span>إجمالي الصادر: <strong id="export-fin-total-qty-badge" style="color: #15803D; font-size: 1.05rem;">0.000 طن</strong></span>
+                  <span>إجمالي الصادر: <strong id="export-fin-total-qty-badge" style="color: #15803D; font-size: 1.05rem;">0.000 كجم</strong></span>
                 </div>
                 <div id="export-fin-balance-status-badge">
                   <span style="font-size: 0.8rem; color: #64748B;">لم يتم إدخال كميات</span>
@@ -2558,20 +2432,20 @@
               <div class="storage-form-grid-3">
                 <div class="storage-field">
                   <label class="storage-field-label" for="export-ext-weight">
-                    <span>وزن العميل المُبلَّغ عنه (طن)</span>
+                    <span>وزن العميل المُبلَّغ عنه (كجم)</span>
                   </label>
                   <input type="number" id="export-ext-weight" class="storage-input" step="0.001" min="0" placeholder="0.000" />
                   <span class="storage-field-hint">الكمية التي أكد استلامها العميل (اختياري)</span>
                 </div>
                 <div class="storage-field">
                   <label class="storage-field-label" for="export-loaded-weight">
-                    <span>وزن المركبة محملة (طن)</span>
+                    <span>وزن المركبة محملة (كجم)</span>
                   </label>
                   <input type="number" id="export-loaded-weight" class="storage-input" step="0.001" min="0" placeholder="0.000" />
                 </div>
                 <div class="storage-field">
                   <label class="storage-field-label" for="export-empty-weight">
-                    <span>وزن المركبة فارغة (طن)</span>
+                    <span>وزن المركبة فارغة (كجم)</span>
                   </label>
                   <input type="number" id="export-empty-weight" class="storage-input" step="0.001" min="0" placeholder="0.000" />
                 </div>
@@ -2580,11 +2454,11 @@
               <div id="export-weighing-result" style="display:none; margin-top:0.75rem; background:#FEF3C7; border:1px solid #FCD34D; border-radius:8px; padding:0.75rem;">
                 <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
                   <span style="font-size:0.82rem; color:#92400E;">الوزن الصافي الداخلي (محمل − فارغ):</span>
-                  <strong id="export-net-weight-display" style="color:#B45309;">0.000 طن</strong>
+                  <strong id="export-net-weight-display" style="color:#B45309;">0.000 كجم</strong>
                 </div>
                 <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
                   <span style="font-size:0.82rem; color:#92400E;">الفرق مقارنة بوزن العميل:</span>
-                  <strong id="export-weight-diff-display" style="color:#B45309;">0.000 طن</strong>
+                  <strong id="export-weight-diff-display" style="color:#B45309;">0.000 كجم</strong>
                 </div>
                 <div style="display:flex; justify-content:space-between;">
                   <span style="font-size:0.82rem; color:#92400E;">نسبة الفرق:</span>
@@ -2717,11 +2591,11 @@
                   <th style="padding: 10px 12px; border-bottom: 1px solid #e2e8f0;">المادة الخام</th>
                   <th style="padding: 10px 12px; border-bottom: 1px solid #e2e8f0;">رقم الدفعة</th>
                   <th style="padding: 10px 12px; border-bottom: 1px solid #e2e8f0;">الرقم المرجعي</th>
-                  <th style="padding: 10px 12px; border-bottom: 1px solid #e2e8f0;">المطلوب (طن)</th>
+                  <th style="padding: 10px 12px; border-bottom: 1px solid #e2e8f0;">المطلوب (كجم)</th>
                   <th style="padding: 10px 12px; border-bottom: 1px solid #e2e8f0;">المنقول سابقاً</th>
                   <th style="padding: 10px 12px; border-bottom: 1px solid #e2e8f0;">المتبقي للنقل</th>
                   <th style="padding: 10px 12px; border-bottom: 1px solid #e2e8f0;">رصيد المستودع الحالي</th>
-                  <th style="padding: 10px 12px; border-bottom: 1px solid #e2e8f0; width: 170px;">الكمية المنقولة الآن (طن)</th>
+                  <th style="padding: 10px 12px; border-bottom: 1px solid #e2e8f0; width: 170px;">الكمية المنقولة الآن (كجم)</th>
                 </tr>
               </thead>
               <tbody id="storage-transfer-items-tbody">
@@ -2771,7 +2645,7 @@
                 </div>
                 <div style="display: flex; justify-content: space-between;">
                   <span style="font-size: 0.8rem; color: #64748B;">الكمية المستلمة للتشغيل:</span>
-                  <strong id="wip-modal-raw-qty" style="color: #059669;">0.000 طن</strong>
+                  <strong id="wip-modal-raw-qty" style="color: #059669;">0.000 كجم</strong>
                 </div>
               </div>
 
@@ -2785,7 +2659,7 @@
 
               <div class="storage-field" style="margin-bottom: 1rem;">
                 <label class="storage-field-label" for="wip-modal-product-qty">
-                  <span>كمية المنتج النهائي الصالحة (طن)</span>
+                  <span>كمية المنتج النهائي الصالحة (كجم)</span>
                   <span class="required">*</span>
                 </label>
                 <input type="number" id="wip-modal-product-qty" class="storage-input" step="0.001" min="0.001" placeholder="0.000" required />
@@ -2798,7 +2672,7 @@
                 <div style="font-size: 0.85rem; font-weight: 800; color: #92400E; margin-bottom: 8px;">احتساب الهالك الفعلي (Mass Balance):</div>
                 <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
                   <span style="font-size: 0.8rem; color: #78350F;">كمية الهالك المحسوبة:</span>
-                  <strong id="wip-modal-waste-qty" style="color: #B45309;">0.000 طن</strong>
+                  <strong id="wip-modal-waste-qty" style="color: #B45309;">0.000 كجم</strong>
                 </div>
                 <div style="display: flex; justify-content: space-between;">
                   <span style="font-size: 0.8rem; color: #78350F;">نسبة الهالك:</span>
@@ -2839,7 +2713,7 @@
                 <div style="display:flex; gap:0.75rem; flex-wrap:wrap;">
                   <div class="storage-field" style="flex:1; min-width:120px; margin-bottom:0;">
                     <label class="storage-field-label" for="wip-recoverable-qty">
-                      <span>الكمية (طن)</span>
+                      <span>الكمية (كجم)</span>
                       <span class="required">*</span>
                     </label>
                     <input type="number" id="wip-recoverable-qty" class="storage-input" step="0.001" min="0.001" placeholder="0.000" />
@@ -2971,7 +2845,7 @@
             </div>
             <div class="storage-picker-meta-item">
               <span>الرصيد المتاح: </span>
-              <strong id="storage-material-badge-balance">0.000 طن</strong>
+              <strong id="storage-material-badge-balance">0.000 كجم</strong>
             </div>
           </div>
         </div>
@@ -3001,7 +2875,7 @@
               </div>
               <div class="storage-kpi-val" id="kpi-storage-qty-balance">
                 <span>0.000</span>
-                <span class="storage-kpi-unit">طن</span>
+                <span class="storage-kpi-unit">كجم</span>
               </div>
             </div>
 
@@ -3025,7 +2899,7 @@
               </div>
               <div class="storage-kpi-val" id="kpi-storage-unit-cost">
                 <span>0.00</span>
-                <span class="storage-kpi-unit">ج.م / طن</span>
+                <span class="storage-kpi-unit">ج.م / كجم</span>
               </div>
             </div>
           </div>
@@ -3127,7 +3001,7 @@
                 <div class="storage-form-grid-3">
                   <div class="storage-field">
                     <label class="storage-field-label" for="storage-incoming-qty">
-                      <span>الكمية الواردة (طن)</span>
+                      <span>الكمية الواردة (كجم)</span>
                       <span class="required">*</span>
                     </label>
                     <input type="number" id="storage-incoming-qty" class="storage-input" step="0.001" min="0.001" placeholder="0.000" />
@@ -3137,10 +3011,10 @@
 
                   <div class="storage-field">
                     <label class="storage-field-label" for="storage-incoming-price">
-                      <span>سعر الوحدة (ج.م / طن)</span>
+                      <span>سعر الوحدة (ج.م / كجم)</span>
                       <span class="required">*</span>
                     </label>
-                    <input type="number" id="storage-incoming-price" class="storage-input" step="0.01" min="0" placeholder="0.00" />
+                    <input type="number" id="storage-incoming-price" class="storage-input" step="0.001" min="0" placeholder="0.000" />
                     <span class="storage-field-hint">السعر الفعلي بالجنيه</span>
                     <span class="storage-field-error" id="err-storage-incoming-price"></span>
                   </div>
@@ -3161,7 +3035,7 @@
                 <div class="storage-form-grid-3">
                   <div class="storage-field">
                     <label class="storage-field-label" for="storage-outgoing-qty">
-                      <span>الكمية المنصرفة (طن)</span>
+                      <span>الكمية المنصرفة (كجم)</span>
                       <span class="required">*</span>
                     </label>
                     <input type="number" id="storage-outgoing-qty" class="storage-input" step="0.001" min="0.001" placeholder="0.000" />
@@ -3171,10 +3045,10 @@
 
                   <div class="storage-field">
                     <label class="storage-field-label" for="storage-outgoing-price">
-                      <span>سعر الوحدة (ج.م / طن)</span>
+                      <span>سعر الوحدة (ج.م / كجم)</span>
                       <span class="required">*</span>
                     </label>
-                    <input type="number" id="storage-outgoing-price" class="storage-input" step="0.01" min="0" placeholder="0.00" />
+                    <input type="number" id="storage-outgoing-price" class="storage-input" step="0.001" min="0" placeholder="0.000" />
                     <span class="storage-field-hint">يمكن اعتماد المتوسط المرجح الحالي</span>
                     <span class="storage-field-error" id="err-storage-outgoing-price"></span>
                   </div>
@@ -3216,15 +3090,15 @@
               <div class="storage-balance-preview-card">
                 <div class="storage-preview-item">
                   <span class="storage-preview-label">الرصيد الحالي</span>
-                  <span class="storage-preview-val" id="preview-current-qty">0.000 طن</span>
+                  <span class="storage-preview-val" id="preview-current-qty">0.000 كجم</span>
                 </div>
                 <div class="storage-preview-item">
                   <span class="storage-preview-label">حركة الكمية</span>
-                  <span class="storage-preview-val" id="preview-delta-qty">0.000 طن</span>
+                  <span class="storage-preview-val" id="preview-delta-qty">0.000 كجم</span>
                 </div>
                 <div class="storage-preview-item">
                   <span class="storage-preview-label">رصيد الكمية المتوقع بعد الحركة</span>
-                  <span class="storage-preview-val highlight" id="preview-final-qty">0.000 طن</span>
+                  <span class="storage-preview-val highlight" id="preview-final-qty">0.000 كجم</span>
                 </div>
                 <div class="storage-preview-item">
                   <span class="storage-preview-label">قيمة الرصيد المتوقعة</span>
@@ -3339,7 +3213,7 @@
             <!-- 2. الكمية -->
             <div class="storage-field" style="margin-bottom: 1.75rem;">
               <label class="storage-field-label" for="add-item-quantity">
-                <span>الكمية الافتتاحية (طن)</span>
+                <span>الكمية الافتتاحية (كجم)</span>
                 <span class="required">*</span>
               </label>
               <input type="number" id="add-item-quantity" class="storage-input" step="0.001" min="0" value="0" placeholder="0.000" required />
@@ -3387,7 +3261,7 @@
                   <th>تاريخ الحركة</th>
                   <th>رقم السيارة / السائق</th>
                   <th>أمر الشراء PO</th>
-                  <th>الوزن الصافي (طن)</th>
+                  <th>الوزن الصافي (كجم)</th>
                   <th>حالة الربط</th>
                   <th>الإجراء</th>
                 </tr>
@@ -3647,9 +3521,9 @@
               <span class="mgmt-today-tag">الإنتاج اليوم</span>
               <span class="mgmt-today-badge" id="today-prod-status">نشط</span>
             </div>
-            <div class="mgmt-today-val" id="today-prod-output">- طن</div>
+            <div class="mgmt-today-val" id="today-prod-output">- كجم</div>
             <div class="mgmt-today-meta">
-              <span>مدخلات: <b id="today-prod-input">-</b> طن</span> | 
+              <span>مدخلات: <b id="today-prod-input">-</b> كجم</span> | 
               <span style="color:#ef4444;">هالك: <b id="today-prod-waste">-</b> (<span id="today-prod-wastepct">-%</span>)</span>
             </div>
           </div>
@@ -3659,10 +3533,10 @@
               <span class="mgmt-today-tag">رصيد المستودعات</span>
               <span class="mgmt-today-badge badge-blue" id="today-storage-batches">- دفعات</span>
             </div>
-            <div class="mgmt-today-val" id="today-storage-stock">- طن</div>
+            <div class="mgmt-today-val" id="today-storage-stock">- كجم</div>
             <div class="mgmt-today-meta">
-              <span>وارد اليوم: <b id="today-storage-deposit">-</b> طن</span> | 
-              <span>صرف: <b id="today-storage-issue">-</b> طن</span>
+              <span>وارد اليوم: <b id="today-storage-deposit">-</b> كجم</span> | 
+              <span>صرف: <b id="today-storage-issue">-</b> كجم</span>
             </div>
           </div>
 
@@ -3671,10 +3545,10 @@
               <span class="mgmt-today-tag">شحنات النقل اليوم</span>
               <span class="mgmt-today-badge badge-green" id="today-trans-trucks">- شاحنة</span>
             </div>
-            <div class="mgmt-today-val" id="today-trans-net">- طن</div>
+            <div class="mgmt-today-val" id="today-trans-net">- كجم</div>
             <div class="mgmt-today-meta">
               <span>الرحلات: <b id="today-trans-trips">-</b> نقلة</span> | 
-              <span>الهالك: <b id="today-trans-waste">-</b> طن</span>
+              <span>الهالك: <b id="today-trans-waste">-</b> كجم</span>
             </div>
           </div>
 
@@ -4046,28 +3920,28 @@
 
           <div class="finance-kpi-card">
             <div class="finance-kpi-top">
-              <span class="finance-kpi-label">الكمية الإجمالية (طن)</span>
+              <span class="finance-kpi-label">الكمية الإجمالية (كجم)</span>
               <div class="finance-kpi-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
             </div>
-            <span class="finance-kpi-val" id="mgmt-kpi-trans-qty">0.000 طن</span>
+            <span class="finance-kpi-val" id="mgmt-kpi-trans-qty">0.000 كجم</span>
             <span class="finance-kpi-hint">الوزن الكلي قبل استبعاد الهالك</span>
           </div>
 
           <div class="finance-kpi-card">
             <div class="finance-kpi-top">
-              <span class="finance-kpi-label">الكمية الصافية (طن)</span>
+              <span class="finance-kpi-label">الكمية الصافية (كجم)</span>
               <div class="finance-kpi-icon" style="background: #ECFDF5; color: #059669;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="20 6 9 17 4 12"/></svg></div>
             </div>
-            <span class="finance-kpi-val" id="mgmt-kpi-trans-net" style="color: #059669;">0.000 طن</span>
+            <span class="finance-kpi-val" id="mgmt-kpi-trans-net" style="color: #059669;">0.000 كجم</span>
             <span class="finance-kpi-hint">صافي الوزن المعتمد للإنتاج</span>
           </div>
 
           <div class="finance-kpi-card">
             <div class="finance-kpi-top">
-              <span class="finance-kpi-label">إجمالي الهالك (طن)</span>
+              <span class="finance-kpi-label">إجمالي الهالك (كجم)</span>
               <div class="finance-kpi-icon" style="background: #FEF2F2; color: #DC2626;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div>
             </div>
-            <span class="finance-kpi-val" id="mgmt-kpi-trans-waste" style="color: #DC2626;">0.000 طن</span>
+            <span class="finance-kpi-val" id="mgmt-kpi-trans-waste" style="color: #DC2626;">0.000 كجم</span>
             <span class="finance-kpi-hint">فرق الميزان الداخلي والخارجي</span>
           </div>
 
@@ -4231,7 +4105,7 @@
               <span class="finance-kpi-label">إجمالي الإيداع (وارد)</span>
               <div class="finance-kpi-icon" style="background: #ECFDF5; color: #059669;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="20 6 9 17 4 12"/></svg></div>
             </div>
-            <span class="finance-kpi-val" id="mgmt-kpi-storage-deposit" style="color: #059669;">0.000 طن</span>
+            <span class="finance-kpi-val" id="mgmt-kpi-storage-deposit" style="color: #059669;">0.000 كجم</span>
             <span class="finance-kpi-hint">كميات تم إدخالها للصوامع</span>
           </div>
 
@@ -4240,7 +4114,7 @@
               <span class="finance-kpi-label">إجمالي الصرف (صادر)</span>
               <div class="finance-kpi-icon" style="background: #FEF2F2; color: #DC2626;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="5" y1="12" x2="19" y2="12"/></svg></div>
             </div>
-            <span class="finance-kpi-val" id="mgmt-kpi-storage-issue" style="color: #DC2626;">0.000 طن</span>
+            <span class="finance-kpi-val" id="mgmt-kpi-storage-issue" style="color: #DC2626;">0.000 كجم</span>
             <span class="finance-kpi-hint">كميات تم صرفها لخطوط الإنتاج</span>
           </div>
 
@@ -4249,7 +4123,7 @@
               <span class="finance-kpi-label">الرصيد الفعلي المتوفر</span>
               <div class="finance-kpi-icon" style="background: #EFF6FF; color: #2563EB;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg></div>
             </div>
-            <span class="finance-kpi-val" id="mgmt-kpi-storage-balance" style="color: #2563EB;">0.000 طن</span>
+            <span class="finance-kpi-val" id="mgmt-kpi-storage-balance" style="color: #2563EB;">0.000 كجم</span>
             <span class="finance-kpi-hint">الرصيد التراكمي المتبقي</span>
           </div>
 
@@ -4258,7 +4132,7 @@
               <span class="finance-kpi-label">هالك التخزين</span>
               <div class="finance-kpi-icon" style="background: #FFFBEB; color: #D97706;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div>
             </div>
-            <span class="finance-kpi-val" id="mgmt-kpi-storage-waste" style="color: #D97706;">0.000 طن</span>
+            <span class="finance-kpi-val" id="mgmt-kpi-storage-waste" style="color: #D97706;">0.000 كجم</span>
             <span class="finance-kpi-hint">فروق الموازين بالمستودع</span>
           </div>
 
@@ -4538,7 +4412,7 @@
                   <th style="min-width: 110px;">الكمية المتعاقدة</th>
                   <th style="min-width: 110px;">الكمية المسلمة</th>
                   <th style="min-width: 110px;">الكمية المتبقية</th>
-                  <th style="min-width: 110px;">سعر الطن</th>
+                  <th style="min-width: 110px;">سعر الكيلوجرام</th>
                   <th style="min-width: 120px;">إجمالي القيمة</th>
                   <th style="min-width: 120px;">القيمة المسلمة</th>
                   <th style="min-width: 120px;">القيمة المتبقية</th>
@@ -4798,7 +4672,7 @@
               <span class="finance-kpi-label">الكمية التعاقدية الكلية</span>
               <div class="finance-kpi-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
             </div>
-            <span class="finance-kpi-val" id="mgmt-kpi-sup-origqty">0.000 طن</span>
+            <span class="finance-kpi-val" id="mgmt-kpi-sup-origqty">0.000 كجم</span>
             <span class="finance-kpi-hint">مجموع الكميات في عقود الـ POs</span>
           </div>
 
@@ -4807,7 +4681,7 @@
               <span class="finance-kpi-label">الكمية المسلمة فعلياً</span>
               <div class="finance-kpi-icon" style="background: #ECFDF5; color: #059669;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="20 6 9 17 4 12"/></svg></div>
             </div>
-            <span class="finance-kpi-val" id="mgmt-kpi-sup-delqty" style="color: #059669;">0.000 طن</span>
+            <span class="finance-kpi-val" id="mgmt-kpi-sup-delqty" style="color: #059669;">0.000 كجم</span>
             <span class="finance-kpi-hint">صافي ما تم توريده واستلامه</span>
           </div>
 
@@ -4816,7 +4690,7 @@
               <span class="finance-kpi-label">الكمية المتبقية للتوريد</span>
               <div class="finance-kpi-icon" style="background: #EFF6FF; color: #2563EB;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/></svg></div>
             </div>
-            <span class="finance-kpi-val" id="mgmt-kpi-sup-remqty" style="color: #2563EB;">0.000 طن</span>
+            <span class="finance-kpi-val" id="mgmt-kpi-sup-remqty" style="color: #2563EB;">0.000 كجم</span>
             <span class="finance-kpi-hint">متبقي لاستيفاء كامل العقود</span>
           </div>
         </div>
@@ -4882,7 +4756,7 @@
                   <th style="min-width: 110px;">الكمية المتعاقدة</th>
                   <th style="min-width: 110px;">الكمية المسلمة</th>
                   <th style="min-width: 110px;">الكمية المتبقية</th>
-                  <th style="min-width: 100px;">متوسط سعر الطن</th>
+                  <th style="min-width: 100px;">متوسط سعر الكيلوجرام</th>
                   <th style="min-width: 120px;">القيمة المتوقعة</th>
                   <th style="min-width: 120px;">القيمة المسلمة</th>
                   <th style="min-width: 120px;">القيمة المتبقية</th>
@@ -4924,7 +4798,7 @@
                 <div class="finance-po-hero-sub">
                   <span>الخامات: <strong id="sup-detail-materials">-</strong></span>
                   <span class="sep">•</span>
-                  <span>متوسط سعر الطن: <strong id="sup-detail-ton-price">0.00 ج.م</strong></span>
+                  <span>متوسط سعر الكيلوجرام: <strong id="sup-detail-ton-price">0.00 ج.م</strong></span>
                 </div>
               </div>
             </div>
@@ -4938,25 +4812,25 @@
         <div class="finance-po-summary-grid">
           <div class="finance-summary-tile tile-accent">
             <span class="finance-summary-tile-label">إجمالي الكمية المتعاقدة</span>
-            <span class="finance-summary-tile-val" id="sup-detail-contract-qty">0.000 طن</span>
+            <span class="finance-summary-tile-val" id="sup-detail-contract-qty">0.000 كجم</span>
             <span class="finance-summary-tile-sub">مجموع كميات العقود</span>
           </div>
 
           <div class="finance-summary-tile tile-highlight">
             <span class="finance-summary-tile-label">الكمية المسلمة (صافي)</span>
-            <span class="finance-summary-tile-val" id="sup-detail-delivered-qty" style="color: #059669;">0.000 طن</span>
+            <span class="finance-summary-tile-val" id="sup-detail-delivered-qty" style="color: #059669;">0.000 كجم</span>
             <span class="finance-summary-tile-sub">مستلم فعلياً بالمصنع</span>
           </div>
 
           <div class="finance-summary-tile">
             <span class="finance-summary-tile-label">الكمية المتبقية</span>
-            <span class="finance-summary-tile-val" id="sup-detail-remaining-qty">0.000 طن</span>
+            <span class="finance-summary-tile-val" id="sup-detail-remaining-qty">0.000 كجم</span>
             <span class="finance-summary-tile-sub">قيد التوريد والتنفيذ</span>
           </div>
 
           <div class="finance-summary-tile tile-waste">
             <span class="finance-summary-tile-label">إجمالي الهالك المسجل</span>
-            <span class="finance-summary-tile-val" id="sup-detail-waste-qty" style="color: #DC2626;">0.000 طن</span>
+            <span class="finance-summary-tile-val" id="sup-detail-waste-qty" style="color: #DC2626;">0.000 كجم</span>
             <span class="finance-summary-tile-sub">هالك النقل للشحنات</span>
           </div>
 
@@ -5005,7 +4879,7 @@
                     <th>الكمية المتعاقدة</th>
                     <th>الكمية المسلمة</th>
                     <th>المتبقي</th>
-                    <th>سعر الطن</th>
+                    <th>سعر الكيلوجرام</th>
                     <th>القيمة الإجمالية</th>
                     <th>حالة السداد</th>
                     <th>نسبة الإنجاز</th>
@@ -5196,7 +5070,7 @@
             <span class="finance-kpi-label">إجمالي الخام المقبول</span>
             <div class="finance-kpi-icon" style="background:#EFF6FF; color:#2563EB;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg></div>
           </div>
-          <span class="finance-kpi-val" id="mgmt-kpi-lab-accepted">0.00 طن</span>
+          <span class="finance-kpi-val" id="mgmt-kpi-lab-accepted">0.00 كجم</span>
           <span class="finance-kpi-hint">متاح لصرف الإنتاج</span>
         </div>
 
@@ -5240,9 +5114,9 @@
                 <th>اسم الخامة</th>
                 <th>المورد</th>
                 <th>رقم الدفعة</th>
-                <th>المستلم (طن)</th>
-                <th>المقبول (طن)</th>
-                <th>المرفوض (طن)</th>
+                <th>المستلم (كجم)</th>
+                <th>المقبول (كجم)</th>
+                <th>المرفوض (كجم)</th>
                 <th>المطابقة</th>
                 <th>قرار الفحص</th>
                 <th>حالة الاعتماد</th>
@@ -5270,8 +5144,8 @@
                 <th>رقم الشهادة</th>
                 <th>الرقم المرجعي</th>
                 <th>اسم المنتج النهائي</th>
-                <th>الكمية المصنعة (طن)</th>
-                <th>الخام المستخدم (طن)</th>
+                <th>الكمية المصنعة (كجم)</th>
+                <th>الخام المستخدم (كجم)</th>
                 <th>فارق الوزن</th>
                 <th>قرار المطابقة</th>
                 <th>حالة الاعتماد</th>
@@ -5330,7 +5204,7 @@
             <span class="finance-kpi-label">إجمالي الناتج المصنع</span>
             <div class="finance-kpi-icon" style="background:#ECFDF5; color:#059669;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="20 6 9 17 4 12"/></svg></div>
           </div>
-          <span class="finance-kpi-val" id="mgmt-kpi-prod-output" style="color:#059669;">0.00 طن</span>
+          <span class="finance-kpi-val" id="mgmt-kpi-prod-output" style="color:#059669;">0.00 كجم</span>
           <span class="finance-kpi-hint">صافي الإنتاج التام</span>
         </div>
 
@@ -5340,7 +5214,7 @@
             <div class="finance-kpi-icon" style="background:#FEF2F2; color:#DC2626;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/></svg></div>
           </div>
           <span class="finance-kpi-val" id="mgmt-kpi-prod-waste" style="color:#DC2626;">0.00%</span>
-          <span class="finance-kpi-hint">إجمالي الهالك: <b id="mgmt-kpi-prod-wasteqty">0.00</b> طن</span>
+          <span class="finance-kpi-hint">إجمالي الهالك: <b id="mgmt-kpi-prod-wasteqty">0.00</b> كجم</span>
         </div>
       </div>
 
@@ -5358,9 +5232,9 @@
                 <th>أمر الإنتاج المرتبط</th>
                 <th>تاريخ التشغيل</th>
                 <th>المستودع</th>
-                <th>المدخلات (طن)</th>
-                <th>الناتج المصنع (طن)</th>
-                <th>الهالك (طن)</th>
+                <th>المدخلات (كجم)</th>
+                <th>الناتج المصنع (كجم)</th>
+                <th>الهالك (كجم)</th>
                 <th>نسبة الهالك</th>
                 <th>الحالة</th>
                 <th>المسؤول</th>
@@ -5385,10 +5259,10 @@
               <tr>
                 <th>رقم الأمر</th>
                 <th>المنتج المستهدف</th>
-                <th>الكمية المستهدفة (طن)</th>
-                <th>المنتج الفعلي (طن)</th>
-                <th>الخام المخطط (طن)</th>
-                <th>الخام المنصرف (طن)</th>
+                <th>الكمية المستهدفة (كجم)</th>
+                <th>المنتج الفعلي (كجم)</th>
+                <th>الخام المخطط (كجم)</th>
+                <th>الخام المنصرف (كجم)</th>
                 <th>نسبة الإنجاز</th>
                 <th>الحالة</th>
                 <th>تاريخ البدء</th>
@@ -5717,7 +5591,7 @@
             <div class="finance-nav-card-body">
               <h3 class="finance-nav-card-title">أوامر الشراء (PO)</h3>
               <span class="finance-nav-card-subtitle">PURCHASE ORDERS</span>
-              <p class="finance-nav-card-desc">كافة أوامر الشراء، الكميات التعاقدية، المسلم، المتبقي، أسعار الطن، ونسب الهالك وتحديث موقف السداد.</p>
+              <p class="finance-nav-card-desc">كافة أوامر الشراء، الكميات التعاقدية، المسلم، المتبقي، أسعار الكيلوجرام، ونسب الهالك وتحديث موقف السداد.</p>
             </div>
             <div class="finance-nav-card-footer">
               <span class="finance-nav-card-action">
@@ -5822,7 +5696,7 @@
             <div class="finance-nav-card-body">
               <h3 class="finance-nav-card-title">الفواتير</h3>
               <span class="finance-nav-card-subtitle">INVOICES & BILLING</span>
-              <p class="finance-nav-card-desc">إدارة وإصدار الفواتير المرتبطة بمعاملات النقل وأكواد المشاريع، تحديد أسعار الطن، وربطها بأوامر الشراء أو الشركات والطباعة.</p>
+              <p class="finance-nav-card-desc">إدارة وإصدار الفواتير المرتبطة بمعاملات النقل وأكواد المشاريع، تحديد أسعار الكيلوجرام، وربطها بأوامر الشراء أو الشركات والطباعة.</p>
               
               <!-- Quick Actions / Status Pills -->
               <div class="finance-card-quick-links" style="margin-top: 0.75rem; display: flex; flex-wrap: wrap; gap: 6px;">
@@ -6169,7 +6043,7 @@
                   <th>أمر الشراء</th>
                   <th>المادة</th>
                   <th>الكمية المتعاقدة</th>
-                  <th>سعر الطن</th>
+                  <th>سعر الكيلوجرام</th>
                   <th>القيمة المتوقعة</th>
                   <th>الكمية المسلمة</th>
                   <th>الكمية المتبقية</th>
@@ -6813,7 +6687,7 @@
             </div>
           </div>
           <span class="finance-daily-card-val" id="finance-daily-trans-count">0</span>
-          <span class="finance-daily-card-sub" id="finance-daily-trans-net">0.000 طن صافي</span>
+          <span class="finance-daily-card-sub" id="finance-daily-trans-net">0.000 كجم صافي</span>
         </div>
 
         <!-- 2. هالك النقل اليومي -->
@@ -6824,7 +6698,7 @@
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
             </div>
           </div>
-          <span class="finance-daily-card-val" id="finance-daily-trans-waste">0.000 طن</span>
+          <span class="finance-daily-card-val" id="finance-daily-trans-waste">0.000 كجم</span>
           <span class="finance-daily-card-sub" id="finance-daily-trans-waste-price">0.00 ج.م</span>
         </div>
 
@@ -6836,7 +6710,7 @@
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18M6 8l6-5 6 5M6 8l-4 8h8l-4-8zM18 8l-4 8h8l-4-8z"/></svg>
             </div>
           </div>
-          <span class="finance-daily-card-val" id="finance-daily-storage-import-qty">0.000 طن</span>
+          <span class="finance-daily-card-val" id="finance-daily-storage-import-qty">0.000 كجم</span>
           <span class="finance-daily-card-sub" style="color: #059669;">إيداع مخزني مستقل</span>
         </div>
 
@@ -6860,7 +6734,7 @@
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
             </div>
           </div>
-          <span class="finance-daily-card-val" id="finance-daily-storage-waste">0.000 طن</span>
+          <span class="finance-daily-card-val" id="finance-daily-storage-waste">0.000 كجم</span>
           <span class="finance-daily-card-sub" id="finance-daily-storage-waste-price">0.00 ج.م</span>
         </div>
 
@@ -6872,7 +6746,7 @@
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
             </div>
           </div>
-          <span class="finance-daily-card-val" id="finance-daily-total-waste" style="color: #991B1B;">0.000 طن</span>
+          <span class="finance-daily-card-val" id="finance-daily-total-waste" style="color: #991B1B;">0.000 كجم</span>
           <span class="finance-daily-card-sub" id="finance-daily-total-waste-price">0.00 ج.م</span>
         </div>
       </section>
@@ -6898,7 +6772,7 @@
                 <th style="min-width: 100px;">تاريخ الإنشاء</th>
                 <th style="min-width: 130px;">المورد</th>
                 <th style="min-width: 100px;">الكمية المتعاقدة</th>
-                <th style="min-width: 90px;">سعر الطن</th>
+                <th style="min-width: 90px;">سعر الكيلوجرام</th>
                 <th style="min-width: 100px;">الكمية المسلمة</th>
                 <th style="min-width: 100px;">الكمية المتبقية</th>
                 <th style="min-width: 90px;">إجمالي الهالك</th>
@@ -6951,25 +6825,25 @@
           <div class="finance-perf-grid">
             <div class="finance-perf-stat-box">
               <span class="finance-perf-stat-label">الكمية المتوقعة (العقد)</span>
-              <span class="finance-perf-stat-qty" id="finance-perf-expected-qty">0.000 طن</span>
+              <span class="finance-perf-stat-qty" id="finance-perf-expected-qty">0.000 كجم</span>
               <span class="finance-perf-stat-price" id="finance-perf-expected-price">0.00 ج.م</span>
             </div>
 
             <div class="finance-perf-stat-box highlight">
               <span class="finance-perf-stat-label">الكمية المسلمة (الفعلية)</span>
-              <span class="finance-perf-stat-qty" id="finance-perf-actual-qty">0.000 طن</span>
+              <span class="finance-perf-stat-qty" id="finance-perf-actual-qty">0.000 كجم</span>
               <span class="finance-perf-stat-price" id="finance-perf-actual-price">0.00 ج.م</span>
             </div>
 
             <div class="finance-perf-stat-box waste">
               <span class="finance-perf-stat-label">إجمالي الهالك (النقل + التخزين)</span>
-              <span class="finance-perf-stat-qty" id="finance-perf-waste-qty">0.000 طن</span>
+              <span class="finance-perf-stat-qty" id="finance-perf-waste-qty">0.000 كجم</span>
               <span class="finance-perf-stat-price" id="finance-perf-waste-price">0.00 ج.م</span>
             </div>
 
             <div class="finance-perf-stat-box">
               <span class="finance-perf-stat-label">الكمية المتبقية</span>
-              <span class="finance-perf-stat-qty" id="finance-perf-remaining-qty">0.000 طن</span>
+              <span class="finance-perf-stat-qty" id="finance-perf-remaining-qty">0.000 كجم</span>
               <span class="finance-perf-stat-price" id="finance-perf-remaining-price">0.00 ج.م</span>
             </div>
           </div>
@@ -7004,7 +6878,7 @@
                 <th>تاريخ أمر الشراء</th>
                 <th>كمية أمر الشراء</th>
                 <th>قيمة أمر الشراء</th>
-                <th>سعر الطن</th>
+                <th>سعر الكيلوجرام</th>
                 <th>الكمية التي تم توريدها</th>
                 <th>قيمة الكمية التي تم توريدها</th>
                 <th>الكمية المتبقية</th>
@@ -7107,36 +6981,36 @@
         <div class="finance-po-summary-grid">
           <div class="finance-summary-tile tile-accent">
             <span class="finance-summary-tile-label">الكمية التعاقدية (المتوقعة)</span>
-            <span class="finance-summary-tile-val" id="po-detail-expected-qty">0.000 طن</span>
+            <span class="finance-summary-tile-val" id="po-detail-expected-qty">0.000 كجم</span>
             <span class="finance-summary-tile-sub" id="po-detail-expected-val">القيمة المتوقعة: 0.00 ج.م</span>
           </div>
           <div class="finance-summary-tile tile-highlight">
             <span class="finance-summary-tile-label">الكمية المسلمة (صافي بعد الهالك)</span>
-            <span class="finance-summary-tile-val" id="po-detail-delivered-qty" style="color: #059669;">0.000 طن</span>
+            <span class="finance-summary-tile-val" id="po-detail-delivered-qty" style="color: #059669;">0.000 كجم</span>
             <span class="finance-summary-tile-sub" id="po-detail-delivered-val">القيمة المسلمة: 0.00 ج.م</span>
           </div>
           <div class="finance-summary-tile">
             <span class="finance-summary-tile-label">الكمية المتبقية</span>
-            <span class="finance-summary-tile-val" id="po-detail-remaining-qty">0.000 طن</span>
+            <span class="finance-summary-tile-val" id="po-detail-remaining-qty">0.000 كجم</span>
             <span class="finance-summary-tile-sub" id="po-detail-remaining-val">القيمة المتبقية: 0.00 ج.م</span>
           </div>
           <div class="finance-summary-tile tile-waste">
             <span class="finance-summary-tile-label">إجمالي الهالك (نقل + تخزين)</span>
-            <span class="finance-summary-tile-val" id="po-detail-total-waste" style="color: #DC2626;">0.000 طن</span>
+            <span class="finance-summary-tile-val" id="po-detail-total-waste" style="color: #DC2626;">0.000 كجم</span>
             <span class="finance-summary-tile-sub" id="po-detail-waste-val">قيمة الهالك: 0.00 ج.م</span>
           </div>
           <div class="finance-summary-tile">
             <span class="finance-summary-tile-label">هالك النقل وحركاته</span>
-            <span class="finance-summary-tile-val" id="po-detail-trans-waste">0.000 طن</span>
+            <span class="finance-summary-tile-val" id="po-detail-trans-waste">0.000 كجم</span>
             <span class="finance-summary-tile-sub" id="po-detail-trans-moves">عدد النقلات: 0</span>
           </div>
           <div class="finance-summary-tile">
             <span class="finance-summary-tile-label">هالك التخزين</span>
-            <span class="finance-summary-tile-val" id="po-detail-storage-waste">0.000 طن</span>
-            <span class="finance-summary-tile-sub" id="po-detail-storage-qty">إجمالي التخزين: 0.000 طن</span>
+            <span class="finance-summary-tile-val" id="po-detail-storage-waste">0.000 كجم</span>
+            <span class="finance-summary-tile-sub" id="po-detail-storage-qty">إجمالي التخزين: 0.000 كجم</span>
           </div>
           <div class="finance-summary-tile">
-            <span class="finance-summary-tile-label">سعر الطن المتفق عليه</span>
+            <span class="finance-summary-tile-label">سعر الكيلوجرام المتفق عليه</span>
             <span class="finance-summary-tile-val" id="po-detail-ton-price" style="color: #D97706;">0.00 ج.م</span>
             <span class="finance-summary-tile-sub">سعر تعاقدي رسمي</span>
           </div>
@@ -7339,22 +7213,22 @@
           <div class="finance-perf-grid">
             <div class="finance-perf-stat-box">
               <span class="finance-perf-stat-label">إجمالي الكمية المتوقعة (العقود)</span>
-              <span class="finance-perf-stat-qty" id="perf-detail-expected-qty">0.000 طن</span>
+              <span class="finance-perf-stat-qty" id="perf-detail-expected-qty">0.000 كجم</span>
               <span class="finance-perf-stat-price" id="perf-detail-expected-price">0.00 ج.م</span>
             </div>
             <div class="finance-perf-stat-box highlight">
               <span class="finance-perf-stat-label">إجمالي الكمية الفعلية المسلمة</span>
-              <span class="finance-perf-stat-qty" id="perf-detail-actual-qty">0.000 طن</span>
+              <span class="finance-perf-stat-qty" id="perf-detail-actual-qty">0.000 كجم</span>
               <span class="finance-perf-stat-price" id="perf-detail-actual-price">0.00 ج.م</span>
             </div>
             <div class="finance-perf-stat-box waste">
               <span class="finance-perf-stat-label">إجمالي الهالك (نقل + تخزين)</span>
-              <span class="finance-perf-stat-qty" id="perf-detail-total-waste">0.000 طن</span>
+              <span class="finance-perf-stat-qty" id="perf-detail-total-waste">0.000 كجم</span>
               <span class="finance-perf-stat-price" id="perf-detail-waste-price">0.00 ج.م</span>
             </div>
             <div class="finance-perf-stat-box">
               <span class="finance-perf-stat-label">إجمالي الكمية المتبقية</span>
-              <span class="finance-perf-stat-qty" id="perf-detail-remaining-qty">0.000 طن</span>
+              <span class="finance-perf-stat-qty" id="perf-detail-remaining-qty">0.000 كجم</span>
               <span class="finance-perf-stat-price" id="perf-detail-remaining-price">0.00 ج.م</span>
             </div>
           </div>
@@ -7483,17 +7357,17 @@
           <div class="finance-forecast-kpi-grid">
             <div class="finance-forecast-tile">
               <span class="finance-forecast-label">الكمية المتوقع استكمالها</span>
-              <span class="finance-forecast-val" id="perf-forecast-rem-qty">0.000 طن</span>
+              <span class="finance-forecast-val" id="perf-forecast-rem-qty">0.000 كجم</span>
               <span class="finance-forecast-sub">مجموع المتبقي الفعلي بأوامر الشراء</span>
             </div>
             <div class="finance-forecast-tile">
               <span class="finance-forecast-label">القيمة التعاقدية للمتبقي</span>
               <span class="finance-forecast-val" id="perf-forecast-rem-val">0.00 ج.م</span>
-              <span class="finance-forecast-sub">المتبقي × سعر الطن</span>
+              <span class="finance-forecast-sub">المتبقي × سعر الكيلوجرام</span>
             </div>
             <div class="finance-forecast-tile highlight">
               <span class="finance-forecast-label">متوسط وتيرة التوريد اليومي</span>
-              <span class="finance-forecast-val" id="perf-forecast-daily-pace">0.000 طن/يوم</span>
+              <span class="finance-forecast-val" id="perf-forecast-daily-pace">0.000 كجم/يوم</span>
               <span class="finance-forecast-sub">محسوب من حركات النقل الفعلية</span>
             </div>
             <div class="finance-forecast-tile">
@@ -7534,7 +7408,7 @@
         <div class="finance-mgmt-title-card" style="margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
           <div class="finance-mgmt-title-content">
             <h1>إدارة الفواتير والفوترة (Invoices & Billing)</h1>
-            <p>إصدار الفواتير الرسمية المعتمدة بناءً على معاملات النقل الحقيقية وكود المشروع، مع تحديد سعر الطن، وربطها بأوامر الشراء أو الشركات والطباعة.</p>
+            <p>إصدار الفواتير الرسمية المعتمدة بناءً على معاملات النقل الحقيقية وكود المشروع، مع تحديد سعر الكيلوجرام، وربطها بأوامر الشراء أو الشركات والطباعة.</p>
           </div>
           <div>
             <button type="button" class="finance-btn-filter-action finance-btn-apply" id="fin-inv-btn-create-new" style="background: #0284C7; color: #FFFFFF; font-weight: 700; padding: 12px 22px; border-radius: 12px; font-size: 0.95rem; box-shadow: 0 4px 14px rgba(2, 132, 199, 0.35);">
@@ -7769,7 +7643,7 @@
                 </div>
                 <div>
                   <span style="font-size: 0.75rem; color: #1E40AF; font-weight: 700; display: block;">عدد البنود وإجمالي الكمية</span>
-                  <strong id="fin-disp-proj-summary" style="color: #059669;">0 شحنات — 0.000 طن</strong>
+                  <strong id="fin-disp-proj-summary" style="color: #059669;">0 شحنات — 0.000 كجم</strong>
                 </div>
               </div>
             </div>
@@ -7802,8 +7676,8 @@
               <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 0.85rem;">
                 <h4 style="margin: 0; color: #0F172A; font-weight: 800; font-size: 0.95rem;">معاملات النقل والسجلات المرتبطة بالمشروع والتسعير</h4>
                 <div style="display: flex; align-items: center; gap: 8px; background: #F1F5F9; padding: 6px 10px; border-radius: 8px;">
-                  <label for="fin-uniform-price-input" style="font-size: 0.8rem; font-weight: 700; color: #334155;">سعر موحد (ج.م/طن):</label>
-                  <input type="number" id="fin-uniform-price-input" class="finance-input" step="0.01" min="0.01" placeholder="0.00" style="width: 110px; height: 32px; padding: 2px 8px;" />
+                  <label for="fin-uniform-price-input" style="font-size: 0.8rem; font-weight: 700; color: #334155;">سعر موحد (ج.م/كجم):</label>
+                  <input type="number" id="fin-uniform-price-input" class="finance-input" step="0.001" min="0.001" placeholder="0.000" style="width: 110px; height: 32px; padding: 2px 8px;" />
                   <button type="button" id="fin-btn-apply-uniform-price" class="finance-btn-table-action" style="background: #0284C7; color: #FFF; padding: 5px 12px;">تطبيق</button>
                 </div>
               </div>
@@ -7816,7 +7690,7 @@
                       <th>إذن الصرف</th>
                       <th>الصنف / المادة</th>
                       <th>التاريخ</th>
-                      <th>الكمية (طن)</th>
+                      <th>الكمية (كجم)</th>
                       <th style="width: 150px;">سعر الوحدة (ج.م) <span style="color: #DC2626;">*</span></th>
                       <th>إجمالي البند (ج.م)</th>
                     </tr>
@@ -8110,22 +7984,19 @@
             <input type="text" id="po-form-material" class="finance-input" placeholder="مثال: أسمنت بورتلاندي، ركام، سن..." required />
           </div>
           <div class="finance-form-group">
-            <label for="po-form-quantity">الكمية المتعاقد عليها <span style="color: #DC2626;">*</span></label>
+            <label for="po-form-quantity">الكمية المتعاقد عليها (كجم - KG) <span style="color: #DC2626;">*</span></label>
             <input type="number" id="po-form-quantity" class="finance-input" step="0.001" min="0.001" placeholder="0.000" required style="font-weight: 700;" />
             <span id="po-form-qty-warning" style="display: none; font-size: 0.75rem; color: #DC2626; margin-top: 4px;">لا يمكن تقليل الكمية عن الكمية المسلمة بالفعل.</span>
           </div>
           <div class="finance-form-group">
-            <label for="po-form-unit">وحدة القياس</label>
-            <select id="po-form-unit" class="finance-input finance-select">
-              <option value="طن" selected>طن</option>
-              <option value="متر مكعب">متر مكعب</option>
-              <option value="كجم">كجم</option>
-              <option value="عدد">عدد / قطعة</option>
+            <label for="po-form-unit">وحدة القياس القياسية (Standard Unit)</label>
+            <select id="po-form-unit" class="finance-input finance-select" disabled style="background: #F1F5F9; cursor: not-allowed; font-weight: 700;">
+              <option value="كجم" selected>كجم (KG)</option>
             </select>
           </div>
           <div class="finance-form-group">
-            <label for="po-form-unit-price">سعر الوحدة المتفق عليه (ج.م) <span style="color: #DC2626;">*</span></label>
-            <input type="number" id="po-form-unit-price" class="finance-input" step="0.01" min="0.01" placeholder="0.00" required style="font-weight: 700;" />
+            <label for="po-form-unit-price">سعر الكيلوجرام المتفق عليه (ج.م / كجم) <span style="color: #DC2626;">*</span></label>
+            <input type="number" id="po-form-unit-price" class="finance-input" step="0.001" min="0.001" placeholder="0.000" required style="font-weight: 700;" />
           </div>
           <div class="finance-form-group">
             <label for="po-form-total-value">إجمالي قيمة أمر الشراء (ج.م)</label>
@@ -10068,12 +9939,12 @@
                   <input type="text" id="lab-po-product-name" class="lab-input" placeholder="مثال: خرسانة جاهزة رتبة C35 أو حجر صناعي ممتاز" required style="width: 100%;">
                 </div>
                 <div>
-                  <label style="display: block; font-weight: 700; font-size: 0.85rem; margin-bottom: 0.35rem; color: #334155;">الكمية المطلوبة للإنتاج (طن) <span style="color: #ef4444;">*</span></label>
-                  <input type="number" id="lab-po-target-qty" class="lab-input" step="0.001" min="0.001" placeholder="مثال: 50.000" required style="width: 100%;">
+                  <label style="display: block; font-weight: 700; font-size: 0.85rem; margin-bottom: 0.35rem; color: #334155;">الكمية المطلوبة للإنتاج (كجم - KG) <span style="color: #ef4444;">*</span></label>
+                  <input type="number" id="lab-po-target-qty" class="lab-input" step="0.001" min="0.001" placeholder="مثال: 50000.000" required style="width: 100%;">
                 </div>
                 <div>
                   <label style="display: block; font-weight: 700; font-size: 0.85rem; margin-bottom: 0.35rem; color: #334155;">وحدة القياس</label>
-                  <input type="text" id="lab-po-unit" class="lab-input" value="طن" readonly style="width: 100%; background: #f1f5f9; cursor: not-allowed;">
+                  <input type="text" id="lab-po-unit" class="lab-input" value="كجم" readonly style="width: 100%; background: #f1f5f9; cursor: not-allowed;">
                 </div>
                 <div>
                   <label style="display: block; font-weight: 700; font-size: 0.85rem; margin-bottom: 0.35rem; color: #334155;">مستودع المواد الأولية المصدر</label>
@@ -10121,7 +9992,7 @@
                       <th style="padding: 10px 12px;">الرصيد المتاح بالمستودع</th>
                       <th style="padding: 10px 12px; width: 60px;">الوحدة</th>
                       <th style="padding: 10px 12px;">حالة المطابقة</th>
-                      <th style="padding: 10px 12px; width: 160px;">الكمية المطلوبة للتركيبة (طن)</th>
+                      <th style="padding: 10px 12px; width: 160px;">الكمية المطلوبة للتركيبة (كجم)</th>
                       <th style="padding: 10px 12px;">المتبقي التقديري</th>
                     </tr>
                   </thead>
@@ -10136,11 +10007,11 @@
                 <div style="display: flex; gap: 2rem; align-items: center; flex-wrap: wrap;">
                   <div>
                     <span style="font-size: 0.8rem; color: #166534; display: block;">إجمالي المواد الخام المطلوبة:</span>
-                    <span id="lab-formula-total-input" style="font-size: 1.25rem; font-weight: 800; color: #15803d;">0.000 طن</span>
+                    <span id="lab-formula-total-input" style="font-size: 1.25rem; font-weight: 800; color: #15803d;">0.000 كجم</span>
                   </div>
                   <div>
                     <span style="font-size: 0.8rem; color: #166534; display: block;">الكمية المستهدفة للمنتج النهائي:</span>
-                    <span id="lab-formula-target-output" style="font-size: 1.25rem; font-weight: 800; color: #15803d;">0.000 طن</span>
+                    <span id="lab-formula-target-output" style="font-size: 1.25rem; font-weight: 800; color: #15803d;">0.000 كجم</span>
                   </div>
                   <div>
                     <span style="font-size: 0.8rem; color: #166534; display: block;">عدد المواد في التركيبة:</span>
@@ -10327,19 +10198,19 @@
       <section class="prd-stats-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 1.5rem;">
         <div class="prd-stat-card" style="background: #ffffff; border-radius: var(--prd-radius); padding: 1.1rem; box-shadow: var(--prd-shadow); border-top: 3px solid #0284c7;">
           <div style="font-size: 0.8rem; color: var(--prd-text-muted); font-weight: 600;">إجمالي الإنتاج اليومي (Gross)</div>
-          <div id="prd-stat-today-gross" style="font-size: 1.7rem; font-weight: 800; color: #0284c7; margin-top: 0.3rem;">0.000 طن</div>
+          <div id="prd-stat-today-gross" style="font-size: 1.7rem; font-weight: 800; color: #0284c7; margin-top: 0.3rem;">0.000 كجم</div>
         </div>
         <div class="prd-stat-card" style="background: #ffffff; border-radius: var(--prd-radius); padding: 1.1rem; box-shadow: var(--prd-shadow); border-top: 3px solid #ef4444;">
           <div style="font-size: 0.8rem; color: var(--prd-text-muted); font-weight: 600;">كمية الهالك المسجلة</div>
-          <div id="prd-stat-today-waste" style="font-size: 1.7rem; font-weight: 800; color: #ef4444; margin-top: 0.3rem;">0.000 طن</div>
+          <div id="prd-stat-today-waste" style="font-size: 1.7rem; font-weight: 800; color: #ef4444; margin-top: 0.3rem;">0.000 كجم</div>
         </div>
         <div class="prd-stat-card" style="background: #ffffff; border-radius: var(--prd-radius); padding: 1.1rem; box-shadow: var(--prd-shadow); border-top: 3px solid #10b981;">
           <div style="font-size: 0.8rem; color: var(--prd-text-muted); font-weight: 600;">صافي الإنتاج الفعلي (Net)</div>
-          <div id="prd-stat-today-net" style="font-size: 1.7rem; font-weight: 800; color: #10b981; margin-top: 0.3rem;">0.000 طن</div>
+          <div id="prd-stat-today-net" style="font-size: 1.7rem; font-weight: 800; color: #10b981; margin-top: 0.3rem;">0.000 كجم</div>
         </div>
         <div class="prd-stat-card" style="background: #ffffff; border-radius: var(--prd-radius); padding: 1.1rem; box-shadow: var(--prd-shadow); border-top: 3px solid var(--prd-yellow);">
           <div style="font-size: 0.8rem; color: var(--prd-text-muted); font-weight: 600;">معدل الإنتاج بالساعة</div>
-          <div id="prd-stat-today-rate" style="font-size: 1.7rem; font-weight: 800; color: var(--prd-yellow-hover); margin-top: 0.3rem;">0.000 طن/ساعة</div>
+          <div id="prd-stat-today-rate" style="font-size: 1.7rem; font-weight: 800; color: var(--prd-yellow-hover); margin-top: 0.3rem;">0.000 كجم/ساعة</div>
         </div>
         <div class="prd-stat-card" style="background: #ffffff; border-radius: var(--prd-radius); padding: 1.1rem; box-shadow: var(--prd-shadow); border-top: 3px solid #8b5cf6;">
           <div style="font-size: 0.8rem; color: var(--prd-text-muted); font-weight: 600;">نسبة الهالك الإجمالية</div>
@@ -10457,7 +10328,7 @@
                       <th style="padding: 0.65rem 0.75rem;">اسم الخامة / التصنيف</th>
                       <th style="padding: 0.65rem 0.75rem;">المستودع</th>
                       <th style="padding: 0.65rem 0.75rem;">الكمية المتاحة</th>
-                      <th style="padding: 0.65rem 0.75rem; width: 170px;">الكمية المستهلكة بالعملية (طن)</th>
+                      <th style="padding: 0.65rem 0.75rem; width: 170px;">الكمية المستهلكة بالعملية (كجم)</th>
                     </tr>
                   </thead>
                   <tbody id="prd-proc-batches-tbody">
@@ -10480,7 +10351,7 @@
                   <div>
                     <span style="font-size: 0.82rem; color: var(--prd-text-muted);">إجمالي المواد الأولية المستهلكة:</span>
                     <strong id="prd-proc-total-consumed-qty" style="font-size: 1.25rem; color: #0284c7; margin-right: 0.4rem;">0.000</strong>
-                    <span style="font-size: 0.85rem; color: var(--prd-text-muted);">طن</span>
+                    <span style="font-size: 0.85rem; color: var(--prd-text-muted);">كجم</span>
                   </div>
                 </div>
                 <div style="font-size: 0.8rem; color: #64748b;">
@@ -10598,11 +10469,11 @@
                   </div>
                   <div style="background: #ffffff; padding: 0.75rem 1rem; border-radius: 8px; border: 1px solid #e2e8f0;">
                     <span style="font-size: 0.78rem; color: var(--prd-text-muted); display: block;">الكمية المستهدفة بأمر الإنتاج</span>
-                    <strong id="prd-fin-disp-target-qty" style="font-size: 1.05rem; color: #059669;">0.000 طن</strong>
+                    <strong id="prd-fin-disp-target-qty" style="font-size: 1.05rem; color: #059669;">0.000 كجم</strong>
                   </div>
                   <div style="background: #ffffff; padding: 0.75rem 1rem; border-radius: 8px; border: 1px solid #e2e8f0;">
                     <span style="font-size: 0.78rem; color: var(--prd-text-muted); display: block;">المواد المنقولة (المتاحة للإنتاج)</span>
-                    <strong id="prd-fin-disp-transferred-qty" style="font-size: 1.15rem; color: #0284c7;">0.000 طن</strong>
+                    <strong id="prd-fin-disp-transferred-qty" style="font-size: 1.15rem; color: #0284c7;">0.000 كجم</strong>
                   </div>
                   <div style="background: #ffffff; padding: 0.75rem 1rem; border-radius: 8px; border: 1px solid #e2e8f0;">
                     <span style="font-size: 0.78rem; color: var(--prd-text-muted); display: block;">رقم عملية الإنتاج المرتبطة</span>
@@ -10654,7 +10525,7 @@
                 <label class="prd-label" for="prd-fin-target-quantity" style="font-weight: 700; font-size: 0.85rem; margin-bottom: 0.3rem; display: block;">
                   الكمية المستهدفة للإنتاج (Target Qty)
                 </label>
-                <input type="text" id="prd-fin-target-quantity" class="prd-input" readonly value="0.000 طن" style="width: 100%; padding: 0.55rem 0.75rem; background: #f8fafc; font-weight: 700; color: #059669;">
+                <input type="text" id="prd-fin-target-quantity" class="prd-input" readonly value="0.000 كجم" style="width: 100%; padding: 0.55rem 0.75rem; background: #f8fafc; font-weight: 700; color: #059669;">
                 <span style="font-size: 0.75rem; color: #64748b; display: block; margin-top: 0.25rem;">
                   🔒 مسترجع آلياً من أمر الإنتاج (للقراءة فقط)
                 </span>
@@ -10682,7 +10553,7 @@
                   فارق الكمية (الفعلي - المستهدف)
                 </label>
                 <div id="prd-fin-quantity-difference" style="width: 100%; padding: 0.55rem 0.75rem; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 6px; font-weight: 800; font-size: 0.95rem; color: #64748b; text-align: center;">
-                  0.000 طن (مطابق)
+                  0.000 كجم (مطابق)
                 </div>
               </div>
 
@@ -10690,7 +10561,7 @@
                 <label class="prd-label" for="prd-fin-unit" style="font-weight: 700; font-size: 0.85rem; margin-bottom: 0.3rem; display: block;">
                   وحدة القياس
                 </label>
-                <input type="text" id="prd-fin-unit" class="prd-input" value="طن" readonly style="width: 100%; padding: 0.55rem 0.75rem; background: #f1f5f9; font-weight: 700;">
+                <input type="text" id="prd-fin-unit" class="prd-input" value="كجم" readonly style="width: 100%; padding: 0.55rem 0.75rem; background: #f1f5f9; font-weight: 700;">
               </div>
 
               <div class="prd-form-group">
@@ -10727,17 +10598,17 @@
               <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem;">
                 <div style="background: #ffffff; padding: 0.85rem 1rem; border-radius: 8px; border-top: 3px solid #0284c7;">
                   <span style="font-size: 0.78rem; color: var(--prd-text-muted); display: block;">إجمالي المواد المستهلكة (Input)</span>
-                  <strong id="prd-fin-calc-input" style="font-size: 1.3rem; color: #0284c7;">0.000 طن</strong>
+                  <strong id="prd-fin-calc-input" style="font-size: 1.3rem; color: #0284c7;">0.000 كجم</strong>
                 </div>
 
                 <div style="background: #ffffff; padding: 0.85rem 1rem; border-radius: 8px; border-top: 3px solid #10b981;">
                   <span style="font-size: 0.78rem; color: var(--prd-text-muted); display: block;">المنتج المصنع (Output)</span>
-                  <strong id="prd-fin-calc-output" style="font-size: 1.3rem; color: #10b981;">0.000 طن</strong>
+                  <strong id="prd-fin-calc-output" style="font-size: 1.3rem; color: #10b981;">0.000 كجم</strong>
                 </div>
 
                 <div style="background: #ffffff; padding: 0.85rem 1rem; border-radius: 8px; border-top: 3px solid #ef4444;">
                   <span style="font-size: 0.78rem; color: var(--prd-text-muted); display: block;">كمية الهالك (Waste)</span>
-                  <strong id="prd-fin-calc-waste" style="font-size: 1.3rem; color: #ef4444;">0.000 طن</strong>
+                  <strong id="prd-fin-calc-waste" style="font-size: 1.3rem; color: #ef4444;">0.000 كجم</strong>
                 </div>
 
                 <div style="background: #ffffff; padding: 0.85rem 1rem; border-radius: 8px; border-top: 3px solid #8b5cf6;">
@@ -10953,7 +10824,7 @@
             <!-- Edit Products Container -->
             <div style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 1rem; margin-bottom: 1.25rem;">
               <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
-                <label style="font-weight: 800; font-size: 0.9rem; color: var(--prd-navy-dark);">المنتجات والكميات المنتجة (طن)</label>
+                <label style="font-weight: 800; font-size: 0.9rem; color: var(--prd-navy-dark);">المنتجات والكميات المنتجة (كجم)</label>
                 <div style="display: flex; gap: 0.5rem;">
                   <select id="prd-edit-catalog-select" class="prd-input" style="padding: 0.35rem 0.65rem; font-size: 0.82rem; min-width: 200px;">
                     <option value="">-- إضافة منتج --</option>
@@ -10967,7 +10838,7 @@
             <!-- Edit Waste & Notes -->
             <div style="display: grid; grid-template-columns: 1fr 2fr; gap: 1rem; margin-bottom: 1.25rem;">
               <div class="prd-form-group">
-                <label class="prd-label" for="prd-edit-waste" style="font-weight: 700; font-size: 0.85rem; margin-bottom: 0.3rem; display: block; color: #991b1b;">كمية الهالك (طن)</label>
+                <label class="prd-label" for="prd-edit-waste" style="font-weight: 700; font-size: 0.85rem; margin-bottom: 0.3rem; display: block; color: #991b1b;">كمية الهالك (كجم)</label>
                 <input type="number" step="0.001" min="0" id="prd-edit-waste" class="prd-input" style="width: 100%; padding: 0.55rem 0.75rem; font-weight: 700; color: #991b1b;" required>
               </div>
               <div class="prd-form-group">
@@ -10978,9 +10849,9 @@
 
             <!-- Edit Live Calcs Preview -->
             <div id="prd-edit-calcs-preview" style="background: #e0f2fe; border: 1px solid #bae6fd; border-radius: 8px; padding: 0.75rem 1rem; font-size: 0.82rem; color: #0369a1; display: flex; justify-content: space-around; font-weight: 700;">
-              <span>الإجمالي: <b id="prd-edit-calc-gross">0.000</b> طن</span>
-              <span>الصافي: <b id="prd-edit-calc-net">0.000</b> طن</span>
-              <span>المعدل: <b id="prd-edit-calc-rate">0.000</b> طن/س</span>
+              <span>الإجمالي: <b id="prd-edit-calc-gross">0.000</b> كجم</span>
+              <span>الصافي: <b id="prd-edit-calc-net">0.000</b> كجم</span>
+              <span>المعدل: <b id="prd-edit-calc-rate">0.000</b> كجم/س</span>
               <span>نسبة الهالك: <b id="prd-edit-calc-waste">0.00%</b></span>
             </div>
           </div>

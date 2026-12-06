@@ -892,7 +892,7 @@ public class ProductionWorkInProcessDto
     public string? RecoverableProductName { get; set; }
     public int? RecoverableMaterialId { get; set; }
     public decimal? RecoverableQuantity { get; set; }
-    public string RecoverableUnit { get; set; } = "طن";
+    public string RecoverableUnit { get; set; } = MeasurementUnit.KilogramAr;
     public int? DestinationStorageLocationId { get; set; }
     public string? DestinationStorageLocationName { get; set; }
     public bool IsRecoveredStockPosted { get; set; }
@@ -919,7 +919,7 @@ public class RecordProductionOutputDto
     public string? RecoverableProductName { get; set; }
     public int? RecoverableMaterialId { get; set; }
     public decimal? RecoverableQuantity { get; set; }
-    public string? RecoverableUnit { get; set; } = "طن";
+    public string? RecoverableUnit { get; set; } = MeasurementUnit.KilogramAr;
     public int? DestinationStorageLocationId { get; set; }
     public string? ResponsibleEmployee { get; set; }
 
@@ -942,7 +942,7 @@ public class AvailableFinishedProductDto
     public string StorageLocationName { get; set; } = string.Empty;
     public decimal AvailableQuantity { get; set; }
     public decimal InitialQuantity { get; set; }
-    public string Unit { get; set; } = "طن";
+    public string Unit { get; set; } = MeasurementUnit.KilogramAr;
     public int? ProductionOrderId { get; set; }
     public string? ProductionOrderNumber { get; set; }
     public int? ProductionProcessId { get; set; }

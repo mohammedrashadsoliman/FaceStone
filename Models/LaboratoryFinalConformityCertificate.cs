@@ -47,7 +47,7 @@ public class LaboratoryFinalConformityCertificate
     /// <summary>
     /// وحدة القياس (افتراضياً: طن)
     /// </summary>
-    public string QuantityUnit { get; set; } = "طن";
+    public string QuantityUnit { get; set; } = MeasurementUnit.KilogramAr;
 
     /// <summary>
     /// رقم تشغيلة أو حركة إنتاج المنتج

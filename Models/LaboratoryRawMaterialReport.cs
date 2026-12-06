@@ -123,12 +123,12 @@ public class LaboratoryRawMaterialReport
     public string? PONumber { get; set; }
 
     /// <summary>
-    /// الكمية المستلمة (بالطن)
+    /// الكمية المستلمة (بالكيلوجرام - كجم)
     /// </summary>
     public decimal ReceivedQuantity { get; set; }
 
     /// <summary>
-    /// إجمالي وزن المواد التي تم اختبارها (طن)
+    /// إجمالي وزن المواد التي تم اختبارها (كجم)
     /// </summary>
     public decimal TestedMaterialWeight { get; set; }
 
@@ -141,19 +141,19 @@ public class LaboratoryRawMaterialReport
     public long QuantityConfirmationFileSize { get; set; }
 
     /// <summary>
-    /// الكمية المقبولة (بالطن) - >= 0 وتتاح للمستودعات بعد الاعتماد
+    /// الكمية المقبولة (بالكيلوجرام - كجم) - >= 0 وتتاح للمستودعات بعد الاعتماد
     /// </summary>
     public decimal AcceptedQuantity { get; set; }
 
     /// <summary>
-    /// الكمية المرفوضة (بالطن) = المستلمة - المقبولة
+    /// الكمية المرفوضة (بالكيلوجرام - كجم) = المستلمة - المقبولة
     /// </summary>
     public decimal RejectedQuantity { get; set; }
 
     /// <summary>
-    /// وحدة القياس (طن / كجم)
+    /// وحدة القياس القياسية (كجم)
     /// </summary>
-    public string Unit { get; set; } = "طن";
+    public string Unit { get; set; } = MeasurementUnit.KilogramAr;
 
     /// <summary>
     /// نتائج الفحوصات والتحاليل المعملية (JSON مخزن للقيم الرقمية والوحدات)

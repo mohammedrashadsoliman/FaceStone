@@ -39,7 +39,7 @@ public class LaboratoryReferenceLookupDto
     public int? SourceTransportationId { get; set; }
     public int? TransportationTransactionNumber { get; set; }
     public string? PONumber { get; set; }
-    public string Unit { get; set; } = "طن";
+    public string Unit { get; set; } = MeasurementUnit.KilogramAr;
     public decimal ReceivedQuantity { get; set; }
     public decimal AcceptedQuantity { get; set; }
     public decimal RejectedQuantity { get; set; }
@@ -103,7 +103,7 @@ public class CreateRawMaterialReportDto
     public int? SourceTransportationId { get; set; }
     public int? PurchaseOrderId { get; set; }
     public string? PONumber { get; set; }
-    public string Unit { get; set; } = "طن";
+    public string Unit { get; set; } = MeasurementUnit.KilogramAr;
     public decimal ReceivedQuantity { get; set; }
     public decimal TestedMaterialWeight { get; set; }
     public decimal AcceptedQuantity { get; set; }
@@ -147,7 +147,7 @@ public class RawMaterialReportDto
     public int? TransportationTransactionNumber { get; set; }
     public int? PurchaseOrderId { get; set; }
     public string? PONumber { get; set; }
-    public string Unit { get; set; } = "طن";
+    public string Unit { get; set; } = MeasurementUnit.KilogramAr;
     public decimal ReceivedQuantity { get; set; }
     public decimal TestedMaterialWeight { get; set; }
     public decimal AcceptedQuantity { get; set; }
@@ -198,7 +198,7 @@ public class PendingChemicalReferenceDto
     public DateTime? SampleReceivedDate { get; set; }
     public decimal ReceivedQuantity { get; set; }
     public decimal TestedMaterialWeight { get; set; }
-    public string Unit { get; set; } = "طن";
+    public string Unit { get; set; } = MeasurementUnit.KilogramAr;
     public string? PhysicalNotes { get; set; }
     public string? PhysicalInspectedBy { get; set; }
     public DateTime? PhysicalInspectedAt { get; set; }
@@ -273,7 +273,7 @@ public class CreateFinalConformityCertificateDto
     public string? LaboratorySection { get; set; }
     public string FinalProductName { get; set; } = string.Empty;
     public decimal? ActualFinalProductQuantity { get; set; }
-    public string QuantityUnit { get; set; } = "طن";
+    public string QuantityUnit { get; set; } = MeasurementUnit.KilogramAr;
     public string? ProductionBatchNumber { get; set; }
     public int? ProductionWorkInProcessId { get; set; }
     public int? ProductionFinishedProductId { get; set; }
@@ -323,7 +323,7 @@ public class FinalConformityCertificateDto
     public string LaboratorySection { get; set; } = string.Empty;
     public string FinalProductName { get; set; } = string.Empty;
     public decimal ActualFinalProductQuantity { get; set; }
-    public string QuantityUnit { get; set; } = "طن";
+    public string QuantityUnit { get; set; } = MeasurementUnit.KilogramAr;
     public string ProductionBatchNumber { get; set; } = string.Empty;
     public int? ProductionWorkInProcessId { get; set; }
     public int? ProductionProcessId { get; set; }
@@ -402,7 +402,7 @@ public class EligibleFinishedProductForLabDto
     public string ManufactureNumber { get; set; } = string.Empty;
     public decimal ManufacturedQuantity { get; set; }
     public decimal ActualQuantity => ManufacturedQuantity;
-    public string Unit { get; set; } = "طن";
+    public string Unit { get; set; } = MeasurementUnit.KilogramAr;
     public decimal TargetQuantity { get; set; }
     public decimal TotalInputQuantity { get; set; }
     public decimal TotalWasteQuantity { get; set; }
@@ -455,7 +455,7 @@ public class EligibleFinishedProductMaterialDto
     public string BatchNumber { get; set; } = string.Empty;
     public string SampleCode { get; set; } = string.Empty;
     public decimal ConsumedQuantity { get; set; }
-    public string Unit { get; set; } = "طن";
+    public string Unit { get; set; } = MeasurementUnit.KilogramAr;
     public string? StorageLocationName { get; set; }
 }
 

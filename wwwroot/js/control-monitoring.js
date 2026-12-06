@@ -1492,23 +1492,23 @@
               <div class="cm-fields-grid">
                 <div class="cm-field-item">
                   <span class="cm-field-label">الوزن المتوقع (Expected Weight)</span>
-                  <span class="cm-field-value">${this.formatWeight(item.expectedWeight)} طن</span>
+                  <span class="cm-field-value">${this.formatWeight(item.expectedWeight)} كجم</span>
                 </div>
                 <div class="cm-field-item">
                   <span class="cm-field-label">الوزن قبل التحميل (فارغ خارجي)</span>
-                  <span class="cm-field-value">${this.formatWeight(item.weightBeforeLoading)} طن</span>
+                  <span class="cm-field-value">${this.formatWeight(item.weightBeforeLoading)} كجم</span>
                 </div>
                 <div class="cm-field-item">
                   <span class="cm-field-label">وزن الدخول للمصنع (قائم داخلي)</span>
-                  <span class="cm-field-value">${this.formatWeight(item.weightWhenEnteringFactory)} طن</span>
+                  <span class="cm-field-value">${this.formatWeight(item.weightWhenEnteringFactory)} كجم</span>
                 </div>
                 <div class="cm-field-item">
                   <span class="cm-field-label">وزن الخروج من المصنع (فارغ داخلي)</span>
-                  <span class="cm-field-value">${this.formatWeight(item.weightWhenExitingFactory)} طن</span>
+                  <span class="cm-field-value">${this.formatWeight(item.weightWhenExitingFactory)} كجم</span>
                 </div>
                 <div class="cm-field-item">
                   <span class="cm-field-label">الوزن الصافي الداخلي (Internal Net)</span>
-                  <span class="cm-field-value highlight">${this.formatWeight(item.internalWeight)} طن</span>
+                  <span class="cm-field-value highlight">${this.formatWeight(item.internalWeight)} كجم</span>
                 </div>
                 <div class="cm-field-item">
                   <span class="cm-field-label">كود مرجع الميزان الداخلي</span>
@@ -1516,15 +1516,15 @@
                 </div>
                 <div class="cm-field-item">
                   <span class="cm-field-label">الوزن الخارجي قائم</span>
-                  <span class="cm-field-value">${this.formatWeight(item.externalLoadedWeight)} طن</span>
+                  <span class="cm-field-value">${this.formatWeight(item.externalLoadedWeight)} كجم</span>
                 </div>
                 <div class="cm-field-item">
                   <span class="cm-field-label">الوزن الخارجي فارغ</span>
-                  <span class="cm-field-value">${this.formatWeight(item.externalEmptyWeight)} طن</span>
+                  <span class="cm-field-value">${this.formatWeight(item.externalEmptyWeight)} كجم</span>
                 </div>
                 <div class="cm-field-item">
                   <span class="cm-field-label">الوزن الصافي الخارجي (External Net)</span>
-                  <span class="cm-field-value highlight">${this.formatWeight(item.externalNetWeight)} طن</span>
+                  <span class="cm-field-value highlight">${this.formatWeight(item.externalNetWeight)} كجم</span>
                 </div>
                 <div class="cm-field-item">
                   <span class="cm-field-label">كود مرجع الميزان الخارجي</span>
@@ -1532,11 +1532,11 @@
                 </div>
                 <div class="cm-field-item">
                   <span class="cm-field-label">الوزن الصافي المعتمد (Net Weight)</span>
-                  <span class="cm-field-value success" style="font-size:1.05rem;">${this.formatWeight(item.netWeight)} طن</span>
+                  <span class="cm-field-value success" style="font-size:1.05rem;">${this.formatWeight(item.netWeight)} كجم</span>
                 </div>
                 <div class="cm-field-item">
                   <span class="cm-field-label">كمية الهالك المحسوبة (Waste)</span>
-                  <span class="cm-field-value danger">${this.formatWeight(item.wasteQuantity)} طن</span>
+                  <span class="cm-field-value danger">${this.formatWeight(item.wasteQuantity)} كجم</span>
                 </div>
               </div>
             </div>
@@ -1693,19 +1693,19 @@
               <div class="cm-fields-grid">
                 <div class="cm-field-item">
                   <span class="cm-field-label">الكمية الواردة (Incoming)</span>
-                  <span class="cm-field-value success" style="font-size:1.05rem;">${this.formatWeight(item.incomingQuantity)} طن</span>
+                  <span class="cm-field-value success" style="font-size:1.05rem;">${this.formatWeight(item.incomingQuantity)} كجم</span>
                 </div>
                 <div class="cm-field-item">
                   <span class="cm-field-label">الكمية المنصرفة (Outgoing)</span>
-                  <span class="cm-field-value danger" style="font-size:1.05rem;">${this.formatWeight(item.outgoingQuantity)} طن</span>
+                  <span class="cm-field-value danger" style="font-size:1.05rem;">${this.formatWeight(item.outgoingQuantity)} كجم</span>
                 </div>
                 <div class="cm-field-item">
                   <span class="cm-field-label">الرصيد الافتتاحي (Opening Balance)</span>
-                  <span class="cm-field-value">${this.formatWeight(item.openingBalance)} طن</span>
+                  <span class="cm-field-value">${this.formatWeight(item.openingBalance)} كجم</span>
                 </div>
                 <div class="cm-field-item">
                   <span class="cm-field-label">الرصيد الختامي بعد الحركة (Closing Balance)</span>
-                  <span class="cm-field-value highlight" style="font-size:1.05rem;">${this.formatWeight(item.closingBalance)} طن</span>
+                  <span class="cm-field-value highlight" style="font-size:1.05rem;">${this.formatWeight(item.closingBalance)} كجم</span>
                 </div>
               </div>
             </div>
@@ -1723,15 +1723,15 @@
                 </div>
                 <div class="cm-field-item">
                   <span class="cm-field-label">الوزن الداخلي قائم (Loaded)</span>
-                  <span class="cm-field-value">${this.formatWeight(item.storageInternalLoadedWeight)} طن</span>
+                  <span class="cm-field-value">${this.formatWeight(item.storageInternalLoadedWeight)} كجم</span>
                 </div>
                 <div class="cm-field-item">
                   <span class="cm-field-label">الوزن الداخلي فارغ (Empty)</span>
-                  <span class="cm-field-value">${this.formatWeight(item.storageInternalEmptyWeight)} طن</span>
+                  <span class="cm-field-value">${this.formatWeight(item.storageInternalEmptyWeight)} كجم</span>
                 </div>
                 <div class="cm-field-item">
                   <span class="cm-field-label">الوزن الداخلي الصافي (Net)</span>
-                  <span class="cm-field-value highlight">${this.formatWeight(item.storageInternalNetWeight)} طن</span>
+                  <span class="cm-field-value highlight">${this.formatWeight(item.storageInternalNetWeight)} كجم</span>
                 </div>
                 <div class="cm-field-item">
                   <span class="cm-field-label">تاريخ ووقت الوزن الفارغ الداخلي</span>
@@ -1751,15 +1751,15 @@
                 </div>
                 <div class="cm-field-item">
                   <span class="cm-field-label">الوزن الخارجي قائم</span>
-                  <span class="cm-field-value">${this.formatWeight(item.storageExternalLoadedWeight)} طن</span>
+                  <span class="cm-field-value">${this.formatWeight(item.storageExternalLoadedWeight)} كجم</span>
                 </div>
                 <div class="cm-field-item">
                   <span class="cm-field-label">الوزن الخارجي فارغ</span>
-                  <span class="cm-field-value">${this.formatWeight(item.storageExternalEmptyWeight)} طن</span>
+                  <span class="cm-field-value">${this.formatWeight(item.storageExternalEmptyWeight)} كجم</span>
                 </div>
                 <div class="cm-field-item">
                   <span class="cm-field-label">الوزن الخارجي الصافي</span>
-                  <span class="cm-field-value highlight">${this.formatWeight(item.storageExternalNetWeight)} طن</span>
+                  <span class="cm-field-value highlight">${this.formatWeight(item.storageExternalNetWeight)} كجم</span>
                 </div>
               </div>
             </div>

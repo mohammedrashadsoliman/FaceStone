@@ -57,7 +57,7 @@ public class ProductionOrder
     /// <summary>
     /// Unit of measure (default: طن)
     /// </summary>
-    public string Unit { get; set; } = "طن";
+    public string Unit { get; set; } = MeasurementUnit.KilogramAr;
 
     /// <summary>
     /// Warehouse Storage Location from which materials are requested
@@ -168,7 +168,7 @@ public class ProductionOrderItem
 
     public decimal AvailableQuantityBefore { get; set; }
 
-    public string Unit { get; set; } = "طن";
+    public string Unit { get; set; } = MeasurementUnit.KilogramAr;
 
     public int? StorageLocationId { get; set; }
     public StorageLocation? StorageLocation { get; set; }
@@ -300,7 +300,7 @@ public class ProductionOutput
     /// </summary>
     public decimal Quantity { get; set; }
 
-    public string Unit { get; set; } = "طن";
+    public string Unit { get; set; } = MeasurementUnit.KilogramAr;
 
     /// <summary>
     /// Production stage where this output was produced
@@ -429,7 +429,7 @@ public class ProductionProcess
     public decimal TotalOutputQuantity { get; set; }
     public decimal TotalWasteQuantity { get; set; }
     public decimal WastePercentage { get; set; }
-    public string Unit { get; set; } = "طن";
+    public string Unit { get; set; } = MeasurementUnit.KilogramAr;
 
     /// <summary>
     /// IN_PROGRESS | COMPLETED | ON_HOLD
@@ -492,7 +492,7 @@ public class ProductionProcessMaterial
     public decimal AvailableQuantityBefore { get; set; }
     public decimal ConsumedQuantity { get; set; }
     public decimal RemainingQuantityAfter { get; set; }
-    public string Unit { get; set; } = "طن";
+    public string Unit { get; set; } = MeasurementUnit.KilogramAr;
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }
@@ -522,7 +522,7 @@ public class ProductionFinishedProduct
     public string ManufactureNumber { get; set; } = string.Empty;
 
     public decimal ManufacturedQuantity { get; set; }
-    public string Unit { get; set; } = "طن";
+    public string Unit { get; set; } = MeasurementUnit.KilogramAr;
 
     /// <summary>
     /// مكان تخزين المنتج النهائي بالمستودع المحدد
@@ -617,7 +617,7 @@ public class ProductionWasteRecord
     public decimal TotalOutputQuantity { get; set; }
     public decimal WasteQuantity { get; set; }
     public decimal WastePercentage { get; set; }
-    public string Unit { get; set; } = "طن";
+    public string Unit { get; set; } = MeasurementUnit.KilogramAr;
 
     public DateTime CalculatedAt { get; set; } = DateTime.UtcNow;
     public string CalculatedBy { get; set; } = string.Empty;
@@ -650,7 +650,7 @@ public class ProductionOrderTransfer
     public string? TransferTransactionNumber { get; set; }
 
     public decimal TransferredQuantity { get; set; }
-    public string Unit { get; set; } = "طن";
+    public string Unit { get; set; } = MeasurementUnit.KilogramAr;
 
     public int StorageLocationId { get; set; }
     public StorageLocation? StorageLocation { get; set; }
@@ -677,7 +677,7 @@ public class ProductionOrderFormulaVersion
     public string? ProductDescription { get; set; }
     public decimal TargetOutputQuantity { get; set; }
     public decimal TotalInputQuantity { get; set; }
-    public string Unit { get; set; } = "طن";
+    public string Unit { get; set; } = MeasurementUnit.KilogramAr;
     public string FormulaJson { get; set; } = string.Empty;
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;

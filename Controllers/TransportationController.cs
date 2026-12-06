@@ -443,39 +443,36 @@ public class TransportationController : ControllerBase
         foreach (var exp in exports)
         {
             var expTrans = activeTransportations.Where(t => t.OpId == exp.Id).ToList();
+
+            // Prevent duplicate transportation records for the same Warehouse Export Number
+            if (expTrans.Count > 0) continue;
+
             var totalExportQty = exp.Items.Sum(i => i.Quantity);
-            var transported = expTrans.Sum(t => t.NetWeight);
-            var remaining = Math.Max(0m, totalExportQty - transported);
-
-            // Calculate line items with their individual exported, allocated, and remaining quantities
-            var itemDtos = new List<EligibleTransportationExportItemDto>();
-            foreach (var i in exp.Items)
+            if (totalExportQty <= 0 && exp.InternalNetWeight.HasValue)
             {
-                var itemAllocated = expTrans
-                    .Where(t => t.ItemId == i.Id || (t.ItemId == null && exp.Items.Count == 1))
-                    .Sum(t => t.NetWeight);
-                var itemRemaining = Math.Max(0m, i.Quantity - itemAllocated);
-
-                itemDtos.Add(new EligibleTransportationExportItemDto
-                {
-                    Id = i.Id,
-                    RawMaterialId = i.RawMaterialId,
-                    MaterialName = i.MaterialName,
-                    Quantity = i.Quantity,
-                    PreviouslyAllocatedQuantity = itemAllocated,
-                    RemainingQuantity = itemRemaining,
-                    WarehouseBatchId = i.WarehouseBatchId,
-                    BatchNumber = i.BatchNumber,
-                    SampleCode = i.SampleCode ?? exp.SampleCode,
-                    ProductionReferenceNumber = i.ProductionReferenceNumber ?? exp.ProductionReferenceNumber,
-                    ProductionOrderId = i.ProductionOrderId ?? exp.ProductionOrderId,
-                    ProductionProcessId = i.ProductionProcessId ?? exp.ProductionProcessId,
-                    ManufactureNumber = i.ManufactureNumber ?? exp.ManufactureNumber
-                });
+                totalExportQty = exp.InternalNetWeight.Value;
             }
+            var transported = 0m;
+            var remaining = Math.Max(0m, totalExportQty);
 
-            // Filter out fully transported shipments if remaining is 0 and all items have remaining <= 0
-            if (remaining <= 0 && itemDtos.All(i => i.RemainingQuantity <= 0)) continue;
+            if (totalExportQty <= 0) continue;
+
+            var itemDtos = exp.Items.Select(i => new EligibleTransportationExportItemDto
+            {
+                Id = i.Id,
+                RawMaterialId = i.RawMaterialId,
+                MaterialName = i.MaterialName,
+                Quantity = i.Quantity,
+                PreviouslyAllocatedQuantity = 0m,
+                RemainingQuantity = i.Quantity,
+                WarehouseBatchId = i.WarehouseBatchId,
+                BatchNumber = i.BatchNumber,
+                SampleCode = i.SampleCode ?? exp.SampleCode,
+                ProductionReferenceNumber = i.ProductionReferenceNumber ?? exp.ProductionReferenceNumber,
+                ProductionOrderId = i.ProductionOrderId ?? exp.ProductionOrderId,
+                ProductionProcessId = i.ProductionProcessId ?? exp.ProductionProcessId,
+                ManufactureNumber = i.ManufactureNumber ?? exp.ManufactureNumber
+            }).ToList();
 
             if (!string.IsNullOrWhiteSpace(search))
             {
@@ -492,32 +489,55 @@ public class TransportationController : ControllerBase
                 if (!matches) continue;
             }
 
-            result.Add(new EligibleTransportationExportDto
-            {
-                StorageOperationId = exp.Id,
-                ExportTransactionNumber = $"#{exp.TransactionNumber}",
-                TransactionNumber = exp.TransactionNumber,
-                ExportType = exp.ExportType ?? "RAW_MATERIAL",
-                TransactionDate = exp.TransactionDate,
-                StorageLocationId = exp.StorageLocationId,
-                StorageLocationName = exp.StorageLocationName,
-                ClientName = exp.ClientName ?? exp.Client?.Name ?? "عميل",
-                DestinationName = exp.DestinationName ?? exp.Destination?.DestinationName ?? "-",
-                TotalExportQuantity = totalExportQty,
-                TransportedQuantity = transported,
-                RemainingQuantity = remaining,
-                Unit = "طن",
-                ProductionOrderId = exp.ProductionOrderId,
-                ProductionOrderNumber = exp.ProductionOrder?.OrderNumber,
-                ProductionProcessId = exp.ProductionProcessId,
-                ProcessNumber = exp.ProductionProcess?.ProcessNumber,
-                ManufactureNumber = exp.ManufactureNumber ?? exp.Items.FirstOrDefault()?.ManufactureNumber,
-                WeighbridgeAttachmentPath = exp.WeighbridgeAttachmentPath,
-                Items = itemDtos
-            });
+            result.Add(BuildEligibleExportDto(exp, totalExportQty, transported, remaining, itemDtos));
         }
 
         return Ok(ApiResponse<List<EligibleTransportationExportDto>>.Ok(result));
+    }
+
+    private static EligibleTransportationExportDto BuildEligibleExportDto(
+        StorageOperation exp,
+        decimal totalExportQty,
+        decimal transported,
+        decimal remaining,
+        List<EligibleTransportationExportItemDto> itemDtos)
+    {
+        var internalNet = exp.InternalNetWeight;
+        if (!internalNet.HasValue && exp.InternalLoadedWeight.HasValue && exp.InternalEmptyWeight.HasValue)
+        {
+            internalNet = Math.Round(exp.InternalLoadedWeight.Value - exp.InternalEmptyWeight.Value, 3);
+        }
+
+        var unit = !string.IsNullOrWhiteSpace(exp.ProductionOrder?.Unit) ? MeasurementUnit.NormalizeToStandard(exp.ProductionOrder.Unit) : MeasurementUnit.KilogramAr;
+
+        return new EligibleTransportationExportDto
+        {
+            StorageOperationId = exp.Id,
+            ExportTransactionNumber = $"#{exp.TransactionNumber}",
+            TransactionNumber = exp.TransactionNumber,
+            ExportType = exp.ExportType ?? "RAW_MATERIAL",
+            TransactionDate = exp.TransactionDate,
+            StorageLocationId = exp.StorageLocationId,
+            StorageLocationName = exp.StorageLocationName,
+            ClientName = exp.ClientName ?? exp.Client?.Name ?? "عميل",
+            DestinationName = exp.DestinationName ?? exp.Destination?.DestinationName ?? "-",
+            TotalExportQuantity = totalExportQty,
+            TransportedQuantity = transported,
+            RemainingQuantity = remaining,
+            Unit = unit,
+            ProductionOrderId = exp.ProductionOrderId,
+            ProductionOrderNumber = exp.ProductionOrder?.OrderNumber,
+            ProductionProcessId = exp.ProductionProcessId,
+            ProcessNumber = exp.ProductionProcess?.ProcessNumber,
+            ManufactureNumber = exp.ManufactureNumber ?? exp.Items.FirstOrDefault()?.ManufactureNumber,
+            WeighbridgeAttachmentPath = exp.WeighbridgeAttachmentPath,
+            InternalLoadedWeight = exp.InternalLoadedWeight,
+            InternalEmptyWeight = exp.InternalEmptyWeight,
+            InternalNetWeight = internalNet,
+            InternalWeighingTime = exp.InternalWeighingTime ?? exp.TransactionDate,
+            WeighbridgeReference = exp.WeighbridgeReference,
+            Items = itemDtos
+        };
     }
 
     /// <summary>
@@ -641,29 +661,7 @@ public class TransportationController : ControllerBase
             };
         }).ToList();
 
-        var dto = new EligibleTransportationExportDto
-        {
-            StorageOperationId = exp.Id,
-            ExportTransactionNumber = $"#{exp.TransactionNumber}",
-            TransactionNumber = exp.TransactionNumber,
-            ExportType = exp.ExportType ?? "RAW_MATERIAL",
-            TransactionDate = exp.TransactionDate,
-            StorageLocationId = exp.StorageLocationId,
-            StorageLocationName = exp.StorageLocationName,
-            ClientName = exp.ClientName ?? exp.Client?.Name ?? "عميل",
-            DestinationName = exp.DestinationName ?? exp.Destination?.DestinationName ?? "-",
-            TotalExportQuantity = totalQty,
-            TransportedQuantity = transported,
-            RemainingQuantity = remaining,
-            Unit = "طن",
-            ProductionOrderId = exp.ProductionOrderId,
-            ProductionOrderNumber = exp.ProductionOrder?.OrderNumber,
-            ProductionProcessId = exp.ProductionProcessId,
-            ProcessNumber = exp.ProductionProcess?.ProcessNumber,
-            ManufactureNumber = exp.ManufactureNumber ?? exp.Items.FirstOrDefault()?.ManufactureNumber,
-            WeighbridgeAttachmentPath = exp.WeighbridgeAttachmentPath,
-            Items = itemDtos
-        };
+        var dto = BuildEligibleExportDto(exp, totalQty, transported, remaining, itemDtos);
 
         return Ok(ApiResponse<EligibleTransportationExportDto>.Ok(dto));
     }
@@ -695,6 +693,7 @@ public class TransportationController : ControllerBase
         var transactions = await _db.Transportations
             .AsNoTracking()
             .Include(t => t.ProjectCode)
+            .Include(t => t.ProductionOrder)
             .OrderByDescending(t => t.DateOfSubmit)
             .Take(limit)
             .ToListAsync();
@@ -713,6 +712,7 @@ public class TransportationController : ControllerBase
     {
         var transaction = await _db.Transportations
             .Include(t => t.ProjectCode)
+            .Include(t => t.ProductionOrder)
             .FirstOrDefaultAsync(t => t.Id == id);
         if (transaction == null)
         {
@@ -949,15 +949,23 @@ public class TransportationController : ControllerBase
             }
 
             totalExportQty = exportOp.Items.Sum(i => i.Quantity);
-            var transportedSoFar = await _db.Transportations
-                .Where(t => t.StorageOperationId == exportOp.Id)
-                .SumAsync(t => (decimal?)t.NetWeight) ?? 0m;
-            remainingExportQty = Math.Max(0m, totalExportQty - transportedSoFar);
-
-            if (remainingExportQty <= 0)
+            if (totalExportQty <= 0 && exportOp.InternalNetWeight.HasValue)
             {
-                return BadRequest(ApiResponse.Fail($"إذن الصرف #{exportOp.TransactionNumber} تم نقل كامل كميته المصروفة مسبقاً ({totalExportQty:N3} طن)."));
+                totalExportQty = exportOp.InternalNetWeight.Value;
             }
+            if (totalExportQty <= 0)
+            {
+                return BadRequest(ApiResponse.Fail($"إذن الصرف #{exportOp.TransactionNumber} لا يحتوي على كمية مصروفة صالحة للنقل."));
+            }
+
+            var hasExistingTransport = await _db.Transportations
+                .AnyAsync(t => t.StorageOperationId == exportOp.Id && t.ApprovalStatus != "REJECTED");
+            if (hasExistingTransport)
+            {
+                return BadRequest(ApiResponse.Fail($"تم تسجيل حركة نقل مسبقاً لإذن الصرف #{exportOp.TransactionNumber}. لا يمكن إنشاء حركة نقل مكررة لنفس إذن الصرف."));
+            }
+
+            remainingExportQty = totalExportQty;
 
             autoDestination = !string.IsNullOrWhiteSpace(exportOp.DestinationName)
                 ? exportOp.DestinationName
@@ -982,39 +990,8 @@ public class TransportationController : ControllerBase
             return BadRequest(ApiResponse.Fail("يجب اختيار إذن صرف مستودع معتمد ومتاح لإنشاء حركة النقل. لا يمكن تسجيل حركة نقل بدون إذن صرف مستودع."));
         }
 
-        // Support Multi-line Exports: Resolve and validate specific export item line if specified
-        StorageOperationItem? selectedExportItem = null;
-        decimal itemRemainingQty = 0m;
-        if (exportOp != null)
-        {
-            if (dto.StorageOperationItemId.HasValue && dto.StorageOperationItemId.Value > 0)
-            {
-                selectedExportItem = exportOp.Items.FirstOrDefault(i => i.Id == dto.StorageOperationItemId.Value);
-                if (selectedExportItem == null)
-                {
-                    return BadRequest(ApiResponse.Fail("بند إذن الصرف المحدد غير موجود ضمن هذا الإذن."));
-                }
-            }
-            else if (exportOp.Items.Count == 1)
-            {
-                selectedExportItem = exportOp.Items.First();
-            }
-
-            if (selectedExportItem != null)
-            {
-                var itemAllocated = await _db.Transportations
-                    .Where(t => t.StorageOperationId == exportOp.Id &&
-                                (t.StorageOperationItemId == selectedExportItem.Id || (t.StorageOperationItemId == null && exportOp.Items.Count == 1)) &&
-                                t.ApprovalStatus != "REJECTED")
-                    .SumAsync(t => (decimal?)t.NetWeight) ?? 0m;
-                itemRemainingQty = Math.Max(0m, selectedExportItem.Quantity - itemAllocated);
-
-                if (itemRemainingQty <= 0)
-                {
-                    return BadRequest(ApiResponse.Fail($"بند إذن الصرف '{selectedExportItem.MaterialName}' تم نقل كامل كميته المصروفة مسبقاً ({selectedExportItem.Quantity:N3} طن)."));
-                }
-            }
-        }
+        // Resolve single item metadata if export has 1 line item (never allows partial item quantity splitting)
+        StorageOperationItem? selectedExportItem = exportOp.Items.Count == 1 ? exportOp.Items.First() : null;
 
         // Resolve Optional Project Code
         int? resolvedProjectCodeId = null;
@@ -1063,92 +1040,80 @@ public class TransportationController : ControllerBase
         }
         var recStatus = string.Join(", ", statusParts);
 
-        // 5. Positive Numeric Weights & Negative Weight Validations (Entered ONLY in Section 1: الميزان)
-        if (dto.WeightBeforeLoading <= 0)
-        {
-            return BadRequest(ApiResponse.Fail("الوزن الداخلي فارغ يجب أن يكون أكبر من الصفر."));
-        }
-        if (dto.WeightWhenExitingFactory <= 0)
-        {
-            return BadRequest(ApiResponse.Fail("الوزن الداخلي قائم يجب أن يكون أكبر من الصفر."));
-        }
-        if (dto.WeightWhenExitingFactory <= dto.WeightBeforeLoading)
-        {
-            return BadRequest(ApiResponse.Fail("الوزن الداخلي قائم يجب أن يكون أكبر من الوزن الداخلي فارغ."));
-        }
+        // 5. Resolve Internal Weighbridge (Authoritatively retrieved from Warehouse Export when available)
+        decimal internalEmpty;
+        decimal internalLoaded;
+        decimal internalWeight;
 
-        if (dto.ExternalLoadedWeight <= 0)
+        if (exportOp.InternalLoadedWeight.HasValue && exportOp.InternalEmptyWeight.HasValue &&
+            exportOp.InternalLoadedWeight.Value > exportOp.InternalEmptyWeight.Value)
         {
-            return BadRequest(ApiResponse.Fail("الوزن الخارجي قائم يجب أن يكون أكبر من الصفر."));
+            internalLoaded = Math.Round(exportOp.InternalLoadedWeight.Value, 3);
+            internalEmpty = Math.Round(exportOp.InternalEmptyWeight.Value, 3);
+            internalWeight = Math.Round(exportOp.InternalNetWeight ?? (internalLoaded - internalEmpty), 3);
         }
-        if (dto.ExternalEmptyWeight <= 0)
+        else if (exportOp.InternalNetWeight.HasValue && exportOp.InternalNetWeight.Value > 0)
         {
-            return BadRequest(ApiResponse.Fail("الوزن الخارجي فارغ يجب أن يكون أكبر من الصفر."));
-        }
-        if (dto.ExternalLoadedWeight <= dto.ExternalEmptyWeight)
-        {
-            return BadRequest(ApiResponse.Fail("الوزن الخارجي قائم يجب أن يكون أكبر من الوزن الخارجي فارغ."));
-        }
-
-        // 6. Weight Formulas & Calculations
-        // Internal Weight = Internal Loaded - Internal Empty
-        var internalWeight = Math.Round(dto.WeightWhenExitingFactory - dto.WeightBeforeLoading, 3);
-        // External Weight = External Loaded - External Empty
-        var externalNetWeight = Math.Round(dto.ExternalLoadedWeight - dto.ExternalEmptyWeight, 3);
-
-        decimal wasteQuantity;
-        decimal netWeight;
-
-        if (internalWeight == externalNetWeight)
-        {
-            wasteQuantity = 0m;
-            netWeight = internalWeight;
+            internalWeight = Math.Round(exportOp.InternalNetWeight.Value, 3);
+            internalLoaded = exportOp.InternalLoadedWeight.HasValue ? Math.Round(exportOp.InternalLoadedWeight.Value, 3) : (dto.WeightWhenExitingFactory > 0 ? Math.Round(dto.WeightWhenExitingFactory, 3) : internalWeight);
+            internalEmpty = exportOp.InternalEmptyWeight.HasValue ? Math.Round(exportOp.InternalEmptyWeight.Value, 3) : (dto.WeightBeforeLoading > 0 ? Math.Round(dto.WeightBeforeLoading, 3) : 0m);
         }
         else
         {
-            wasteQuantity = Math.Round(Math.Abs(internalWeight - externalNetWeight), 3);
-            netWeight = Math.Round(Math.Min(internalWeight, externalNetWeight), 3);
+            if (dto.WeightBeforeLoading <= 0)
+            {
+                return BadRequest(ApiResponse.Fail("الوزن الداخلي فارغ يجب أن يكون أكبر من الصفر."));
+            }
+            if (dto.WeightWhenExitingFactory <= 0)
+            {
+                return BadRequest(ApiResponse.Fail("الوزن الداخلي قائم يجب أن يكون أكبر من الصفر."));
+            }
+            if (dto.WeightWhenExitingFactory <= dto.WeightBeforeLoading)
+            {
+                return BadRequest(ApiResponse.Fail("الوزن الداخلي قائم يجب أن يكون أكبر من الوزن الداخلي فارغ."));
+            }
+            internalEmpty = Math.Round(dto.WeightBeforeLoading, 3);
+            internalLoaded = Math.Round(dto.WeightWhenExitingFactory, 3);
+            internalWeight = Math.Round(internalLoaded - internalEmpty, 3);
         }
+
+        // 6. Destination Weighbridge Quantity (Single Input, defaulted from Internal Net Weight)
+        decimal destQuantity = dto.DestinationQuantity ??
+            (dto.ExternalNetWeight > 0 ? dto.ExternalNetWeight :
+            (dto.ExternalLoadedWeight > dto.ExternalEmptyWeight ? dto.ExternalLoadedWeight - dto.ExternalEmptyWeight : 0m));
+
+        if (destQuantity <= 0)
+        {
+            return BadRequest(ApiResponse.Fail("كمية ميزان الوجهة مطلوبة ويجب أن تكون أكبر من الصفر."));
+        }
+        var externalNetWeight = Math.Round(destQuantity, 3);
+
+        // Full Export Quantity is strictly enforced as the transportation quantity
+        var netWeight = Math.Round(totalExportQty, 3);
+        var wasteQuantity = Math.Round(Math.Abs(internalWeight - externalNetWeight), 3);
 
         if (netWeight <= 0)
         {
-            return BadRequest(ApiResponse.Fail("الوزن الصافي المحسوب يجب أن يكون أكبر من الصفر."));
+            return BadRequest(ApiResponse.Fail("الكمية المصروفة من المستودع يجب أن تكون أكبر من الصفر."));
         }
 
-        // Quantity limit check: Net weight <= remaining unallocated export quantity OR PO remaining quantity
-        if (exportOp != null)
-        {
-            if (selectedExportItem != null && netWeight > itemRemainingQty)
-            {
-                return BadRequest(ApiResponse.Fail($"الوزن الصافي للشحنة ({netWeight:N3} طن) يتجاوز الرصيد المتبقي للبند '{selectedExportItem.MaterialName}' ({itemRemainingQty:N3} طن)."));
-            }
+        // 7. Loaded Departure Timestamp (from Internal Weighbridge) & Manual Arrival Time
+        var departureTime = exportOp.InternalWeighingTime
+            ?? dto.InternalLoadedWeightTime
+            ?? exportOp.TransactionDate;
 
-            if (netWeight > remainingExportQty)
-            {
-                return BadRequest(ApiResponse.Fail($"الوزن الصافي للشحنة ({netWeight:N3} طن) يتجاوز الرصيد المتبقي لإذن الصرف #{exportOp.TransactionNumber} ({remainingExportQty:N3} طن)."));
-            }
-        }
-        else if (po != null)
+        if (!dto.ArrivalTime.HasValue)
         {
-            if (netWeight > po.RemainingQuantity)
-            {
-                _logger.LogWarning("Net weight {Net} exceeds remaining quantity {Rem} for PO {PO}",
-                    netWeight, po.RemainingQuantity, po.PONumber);
-                return BadRequest(ApiResponse.Fail("Net weight exceeds the remaining quantity of this PO."));
-            }
+            return BadRequest(ApiResponse.Fail("وقت الوصول مطلوب ويجب إدخاله يدوياً."));
+        }
+        var arrivalTime = dto.ArrivalTime.Value;
+
+        if (arrivalTime < departureTime)
+        {
+            return BadRequest(ApiResponse.Fail("وقت الوصول لا يمكن أن يكون قبل وقت المغادرة المسجل في الميزان الداخلي."));
         }
 
-        // 7. Shipping Time Calculation
-        // Formula: Shipping Time = External Loaded Weighing Date/Time - Internal Loaded Weighing Date/Time
-        int? shippingDurationMinutes = null;
-        if (dto.InternalLoadedWeightTime.HasValue && dto.ExternalLoadedWeightTime.HasValue)
-        {
-            if (dto.ExternalLoadedWeightTime.Value < dto.InternalLoadedWeightTime.Value)
-            {
-                return BadRequest(ApiResponse.Fail("وقت الوزن الخارجي القائم لا يمكن أن يكون قبل وقت الوزن الداخلي القائم."));
-            }
-            shippingDurationMinutes = (int)Math.Max(0, (dto.ExternalLoadedWeightTime.Value - dto.InternalLoadedWeightTime.Value).TotalMinutes);
-        }
+        int shippingDurationMinutes = (int)Math.Round((arrivalTime - departureTime).TotalMinutes);
 
         // 8. Validate and Save 3 Mandatory Attachments (One for each of the 3 main sections)
         var savedFileNames = new List<string>();
@@ -1197,34 +1162,15 @@ public class TransportationController : ControllerBase
 
             if (exportOp != null)
             {
-                if (selectedExportItem != null)
-                {
-                    var liveItemAllocated = await _db.Transportations
-                        .Where(t => t.StorageOperationId == exportOp.Id &&
-                                    (t.StorageOperationItemId == selectedExportItem.Id || (t.StorageOperationItemId == null && exportOp.Items.Count == 1)) &&
-                                    t.ApprovalStatus != "REJECTED")
-                        .SumAsync(t => (decimal?)t.NetWeight) ?? 0m;
-                    var liveItemRemaining = Math.Max(0m, selectedExportItem.Quantity - liveItemAllocated);
+                // Concurrency verification: prevent duplicate active transportation for this Warehouse Export
+                var liveDuplicate = await _db.Transportations
+                    .AnyAsync(t => t.StorageOperationId == exportOp.Id && t.ApprovalStatus != "REJECTED");
 
-                    if (netWeight > liveItemRemaining)
-                    {
-                        await dbTransaction.RollbackAsync();
-                        CleanupSavedFiles(savedFileNames);
-                        return BadRequest(ApiResponse.Fail($"الوزن الصافي للشحنة ({netWeight:N3} طن) يتجاوز الرصيد المتاح للبند '{selectedExportItem.MaterialName}' ({liveItemRemaining:N3} طن)."));
-                    }
-                }
-
-                // Concurrency verification for export balance
-                var liveTransported = await _db.Transportations
-                    .Where(t => t.StorageOperationId == exportOp.Id && t.ApprovalStatus != "REJECTED")
-                    .SumAsync(t => (decimal?)t.NetWeight) ?? 0m;
-                var liveRemaining = Math.Max(0m, totalExportQty - liveTransported);
-
-                if (netWeight > liveRemaining)
+                if (liveDuplicate)
                 {
                     await dbTransaction.RollbackAsync();
                     CleanupSavedFiles(savedFileNames);
-                    return BadRequest(ApiResponse.Fail($"الوزن الصافي للشحنة ({netWeight:N3} طن) يتجاوز الرصيد المتاح لإذن الصرف #{exportOp.TransactionNumber} ({liveRemaining:N3} طن)."));
+                    return BadRequest(ApiResponse.Fail($"تم تسجيل حركة نقل مسبقاً لإذن الصرف #{exportOp.TransactionNumber}. لا يمكن تكرار النقل لنفس الإذن."));
                 }
 
                 var maxTx = await _db.Transportations
@@ -1266,38 +1212,12 @@ public class TransportationController : ControllerBase
                 _logger.LogInformation("PO {PO} remaining quantity deducted by {Net} to {Rem} upon automatic request approval.", lockedPo.PONumber, netWeight, lockedPo.RemainingQuantity);
             }
 
-            // Manual Weighbridge Reference Codes (Strictly entered manually by employee)
-            if (string.IsNullOrWhiteSpace(dto.InternalWeighbridgeCode))
-            {
-                await dbTransaction.RollbackAsync();
-                CleanupSavedFiles(savedFileNames);
-                return BadRequest(ApiResponse.Fail("رقم مرجع الميزان الداخلي مطلوب ويجب إدخاله يدوياً."));
-            }
-            var internalCode = dto.InternalWeighbridgeCode.Trim();
+            // Internal Weighbridge Reference Code (from Warehouse Export record or fallback)
+            var internalCode = !string.IsNullOrWhiteSpace(exportOp?.WeighbridgeReference)
+                ? exportOp.WeighbridgeReference.Trim()
+                : (!string.IsNullOrWhiteSpace(dto.InternalWeighbridgeCode) ? dto.InternalWeighbridgeCode.Trim() : $"WB-EXP-{exportOp?.TransactionNumber ?? finalTxNumber}");
 
-            if (string.IsNullOrWhiteSpace(dto.ExternalWeighbridgeCode))
-            {
-                await dbTransaction.RollbackAsync();
-                CleanupSavedFiles(savedFileNames);
-                return BadRequest(ApiResponse.Fail("رقم مرجع الميزان الخارجي مطلوب ويجب إدخاله يدوياً."));
-            }
-            var externalCode = dto.ExternalWeighbridgeCode.Trim();
-
-            // Single Source of Truth for Departure and Arrival Dates
-            if (!dto.InternalLoadedWeightTime.HasValue)
-            {
-                await dbTransaction.RollbackAsync();
-                CleanupSavedFiles(savedFileNames);
-                return BadRequest(ApiResponse.Fail("تاريخ ووقت الوزن القائم الداخلي مطلوب."));
-            }
-            if (!dto.ExternalLoadedWeightTime.HasValue)
-            {
-                await dbTransaction.RollbackAsync();
-                CleanupSavedFiles(savedFileNames);
-                return BadRequest(ApiResponse.Fail("تاريخ ووقت الوزن القائم الخارجي مطلوب."));
-            }
-            var departureTime = dto.InternalLoadedWeightTime.Value;
-            var arrivalTime = dto.ExternalLoadedWeightTime.Value;
+            var externalCode = string.IsNullOrWhiteSpace(dto.ExternalWeighbridgeCode) ? null : dto.ExternalWeighbridgeCode.Trim();
 
             if (dto.CustodyAmount < 0)
             {
@@ -1338,13 +1258,13 @@ public class TransportationController : ControllerBase
                 ProjectCodeId = resolvedProjectCodeId,
                 ProjectCodeValue = resolvedProjectCodeValue ?? string.Empty,
                 MaterialType = selectedExportItem?.MaterialName ?? matType,
-                WeightBeforeLoading = Math.Round(dto.WeightBeforeLoading, 3),
-                WeightWhenEnteringFactory = Math.Round(dto.WeightWhenEnteringFactory > 0 ? dto.WeightWhenEnteringFactory : dto.WeightBeforeLoading, 3),
-                WeightWhenExitingFactory = Math.Round(dto.WeightWhenExitingFactory, 3),
-                ExpectedWeight = internalWeight,
+                WeightBeforeLoading = internalEmpty,
+                WeightWhenEnteringFactory = internalEmpty,
+                WeightWhenExitingFactory = internalLoaded,
+                ExpectedWeight = netWeight,
                 InternalWeight = internalWeight,
-                ExternalLoadedWeight = Math.Round(dto.ExternalLoadedWeight, 3),
-                ExternalEmptyWeight = Math.Round(dto.ExternalEmptyWeight, 3),
+                ExternalLoadedWeight = dto.ExternalLoadedWeight > 0 ? Math.Round(dto.ExternalLoadedWeight, 3) : 0m,
+                ExternalEmptyWeight = dto.ExternalEmptyWeight > 0 ? Math.Round(dto.ExternalEmptyWeight, 3) : 0m,
                 ExternalNetWeight = externalNetWeight,
                 WasteQuantity = wasteQuantity,
                 NetWeight = netWeight,
@@ -1358,10 +1278,10 @@ public class TransportationController : ControllerBase
                 ReceivedDate = dto.ReceivedDate,
                 InternalWeighbridgeCode = internalCode,
                 InternalEmptyWeightTime = dto.InternalEmptyWeightTime,
-                InternalLoadedWeightTime = dto.InternalLoadedWeightTime,
+                InternalLoadedWeightTime = departureTime,
                 ExternalWeighbridgeCode = externalCode,
-                ExternalEmptyWeightTime = dto.ExternalEmptyWeightTime,
-                ExternalLoadedWeightTime = dto.ExternalLoadedWeightTime,
+                ExternalEmptyWeightTime = null,
+                ExternalLoadedWeightTime = null,
                 ShippingDurationMinutes = shippingDurationMinutes,
                 Destination = autoDestination,
                 TransactionStatus = "Completed",
@@ -1460,13 +1380,17 @@ public class TransportationController : ControllerBase
             }
 
             var resultDto = MapToDto(entity);
+            if (!string.IsNullOrWhiteSpace(exportOp?.ProductionOrder?.Unit))
+            {
+                resultDto.Unit = MeasurementUnit.NormalizeToStandard(exportOp.ProductionOrder.Unit);
+            }
             if (lockedPo != null)
             {
                 resultDto.PoRemainingQuantityAfter = lockedPo.RemainingQuantity;
             }
             else if (exportOp != null)
             {
-                resultDto.PoRemainingQuantityAfter = Math.Max(0m, remainingExportQty - netWeight);
+                resultDto.PoRemainingQuantityAfter = 0m;
             }
 
             return Ok(ApiResponse<TransportationDto>.Ok(resultDto, "تم إرسال حركة النقل بنجاح وبانتظار اعتماد قسم التحكم والمراقبة."));
@@ -1506,6 +1430,7 @@ public class TransportationController : ControllerBase
             ExternalNetWeight = entity.ExternalNetWeight,
             WasteQuantity = entity.WasteQuantity,
             NetWeight = entity.NetWeight,
+            Unit = !string.IsNullOrWhiteSpace(entity.ProductionOrder?.Unit) ? MeasurementUnit.NormalizeToStandard(entity.ProductionOrder.Unit) : MeasurementUnit.KilogramAr,
             DriverPhone = entity.DriverPhone,
             DepartureTime = entity.DepartureTime,
             ArrivalTime = entity.ArrivalTime,
@@ -1624,38 +1549,86 @@ public class TransportationController : ControllerBase
         var bolRes = await ValidateAndSaveAttachmentAsync(billOfLadingAttachment, entity.BillOfLadingAttachmentPath, "بوليصة الشحن");
         if (!bolRes.Success) return BadRequest(ApiResponse.Fail(bolRes.ErrorMessage!));
 
-        // Calculations
-        var internalNetWeight = Math.Round(dto.InternalLoadedWeight - dto.InternalEmptyWeight, 3);
-        var externalNetWeight = Math.Round(dto.ExternalLoadedWeight - dto.ExternalEmptyWeight, 3);
-        var netWeight = Math.Min(internalNetWeight, externalNetWeight);
-        var wasteQuantity = Math.Max(0m, externalNetWeight - internalNetWeight);
+        // Resolve Internal Weighbridge & Full Export Quantity from linked Warehouse Export if present
+        StorageOperation? linkedExportOp = null;
+        if (entity.StorageOperationId.HasValue)
+        {
+            linkedExportOp = await _db.StorageOperations
+                .Include(o => o.Items)
+                .FirstOrDefaultAsync(o => o.Id == entity.StorageOperationId.Value);
+        }
+
+        decimal internalEmpty;
+        decimal internalLoaded;
+        decimal internalNetWeight;
+        if (linkedExportOp != null && linkedExportOp.InternalLoadedWeight.HasValue && linkedExportOp.InternalEmptyWeight.HasValue &&
+            linkedExportOp.InternalLoadedWeight.Value > linkedExportOp.InternalEmptyWeight.Value)
+        {
+            internalLoaded = Math.Round(linkedExportOp.InternalLoadedWeight.Value, 3);
+            internalEmpty = Math.Round(linkedExportOp.InternalEmptyWeight.Value, 3);
+            internalNetWeight = Math.Round(linkedExportOp.InternalNetWeight ?? (internalLoaded - internalEmpty), 3);
+        }
+        else if (linkedExportOp?.InternalNetWeight > 0)
+        {
+            internalNetWeight = Math.Round(linkedExportOp.InternalNetWeight.Value, 3);
+            internalLoaded = linkedExportOp.InternalLoadedWeight ?? (dto.InternalLoadedWeight > 0 ? Math.Round(dto.InternalLoadedWeight, 3) : internalNetWeight);
+            internalEmpty = linkedExportOp.InternalEmptyWeight ?? (dto.InternalEmptyWeight > 0 ? Math.Round(dto.InternalEmptyWeight, 3) : 0m);
+        }
+        else
+        {
+            internalEmpty = Math.Round(dto.InternalEmptyWeight, 3);
+            internalLoaded = Math.Round(dto.InternalLoadedWeight, 3);
+            internalNetWeight = Math.Round(internalLoaded - internalEmpty, 3);
+        }
+
+        decimal destQty = dto.DestinationQuantity ??
+            (dto.ExternalNetWeight > 0 ? dto.ExternalNetWeight :
+            (dto.ExternalLoadedWeight > dto.ExternalEmptyWeight ? dto.ExternalLoadedWeight - dto.ExternalEmptyWeight : 0m));
+
+        if (destQty <= 0)
+        {
+            return BadRequest(ApiResponse.Fail("كمية ميزان الوجهة مطلوبة ويجب أن تكون أكبر من الصفر."));
+        }
+        var externalNetWeight = Math.Round(destQty, 3);
+        var wasteQuantity = Math.Round(Math.Abs(internalNetWeight - externalNetWeight), 3);
+
+        decimal netWeight;
+        if (linkedExportOp != null)
+        {
+            var totalExportQty = linkedExportOp.Items.Sum(i => i.Quantity);
+            if (totalExportQty <= 0 && linkedExportOp.InternalNetWeight.HasValue)
+            {
+                totalExportQty = linkedExportOp.InternalNetWeight.Value;
+            }
+            netWeight = Math.Round(totalExportQty, 3);
+        }
+        else
+        {
+            netWeight = internalNetWeight;
+        }
 
         if (netWeight <= 0)
         {
-            return BadRequest(ApiResponse.Fail("الوزن الصافي للشحنة يجب أن يكون أكبر من الصفر."));
+            return BadRequest(ApiResponse.Fail("الكمية الصافية للشحنة يجب أن تكون أكبر من الصفر."));
         }
 
-        // Validate remaining balance for export, excluding this record's previous weight
-        if (entity.StorageOperationId.HasValue)
+        var departureTime = linkedExportOp?.InternalWeighingTime
+            ?? dto.InternalLoadedWeightTime
+            ?? entity.InternalLoadedWeightTime
+            ?? entity.DepartureTime
+            ?? linkedExportOp?.TransactionDate
+            ?? entity.TransactionDate;
+
+        if (!dto.ArrivalTime.HasValue)
         {
-            var exportOp = await _db.StorageOperations
-                .Include(o => o.Items)
-                .FirstOrDefaultAsync(o => o.Id == entity.StorageOperationId.Value);
-
-            if (exportOp != null)
-            {
-                var totalExportQty = exportOp.Items.Sum(i => i.Quantity);
-                var otherTransported = await _db.Transportations
-                    .Where(t => t.StorageOperationId == entity.StorageOperationId && t.Id != entity.Id && t.ApprovalStatus != "REJECTED")
-                    .SumAsync(t => (decimal?)t.NetWeight) ?? 0m;
-                var remainingAllowed = Math.Max(0m, totalExportQty - otherTransported);
-
-                if (netWeight > remainingAllowed)
-                {
-                    return BadRequest(ApiResponse.Fail($"الوزن الصافي للشحنة ({netWeight:N3} طن) يتجاوز الرصيد المتبقي المتاح لإذن الصرف #{exportOp.TransactionNumber} ({remainingAllowed:N3} طن)."));
-                }
-            }
+            return BadRequest(ApiResponse.Fail("وقت الوصول مطلوب ويجب إدخاله يدوياً."));
         }
+        var arrivalTime = dto.ArrivalTime.Value;
+        if (arrivalTime < departureTime)
+        {
+            return BadRequest(ApiResponse.Fail("وقت الوصول لا يمكن أن يكون قبل وقت المغادرة المسجل في الميزان الداخلي."));
+        }
+        var shippingDurationMinutes = (int)Math.Round((arrivalTime - departureTime).TotalMinutes);
 
         // Update fields
         entity.CarNumber = dto.CarNumber.Trim();
@@ -1665,25 +1638,34 @@ public class TransportationController : ControllerBase
             : DriverShippingResponsibleMapping.GetShippingResponsible(entity.DriverName);
         entity.DriverPhone = string.IsNullOrWhiteSpace(dto.DriverPhone) ? null : dto.DriverPhone.Trim();
         entity.MaterialType = material;
-        entity.WeightBeforeLoading = Math.Round(dto.InternalEmptyWeight, 3);
-        entity.WeightWhenExitingFactory = Math.Round(dto.InternalLoadedWeight, 3);
-        entity.ExternalLoadedWeight = Math.Round(dto.ExternalLoadedWeight, 3);
-        entity.ExternalEmptyWeight = Math.Round(dto.ExternalEmptyWeight, 3);
+        entity.WeightBeforeLoading = internalEmpty;
+        entity.WeightWhenExitingFactory = internalLoaded;
+        entity.ExpectedWeight = netWeight;
         entity.InternalWeight = internalNetWeight;
+        entity.ExternalLoadedWeight = dto.ExternalLoadedWeight > 0 ? Math.Round(dto.ExternalLoadedWeight, 3) : 0m;
+        entity.ExternalEmptyWeight = dto.ExternalEmptyWeight > 0 ? Math.Round(dto.ExternalEmptyWeight, 3) : 0m;
         entity.ExternalNetWeight = externalNetWeight;
         entity.NetWeight = netWeight;
         entity.WasteQuantity = wasteQuantity;
 
-        if (!string.IsNullOrWhiteSpace(dto.InternalWeighbridgeCode)) entity.InternalWeighbridgeCode = dto.InternalWeighbridgeCode.Trim();
-        if (!string.IsNullOrWhiteSpace(dto.ExternalWeighbridgeCode)) entity.ExternalWeighbridgeCode = dto.ExternalWeighbridgeCode.Trim();
+        if (!string.IsNullOrWhiteSpace(linkedExportOp?.WeighbridgeReference))
+        {
+            entity.InternalWeighbridgeCode = linkedExportOp.WeighbridgeReference.Trim();
+        }
+        else if (!string.IsNullOrWhiteSpace(dto.InternalWeighbridgeCode))
+        {
+            entity.InternalWeighbridgeCode = dto.InternalWeighbridgeCode.Trim();
+        }
+        entity.ExternalWeighbridgeCode = null;
 
         if (dto.InternalEmptyWeightTime.HasValue) entity.InternalEmptyWeightTime = dto.InternalEmptyWeightTime;
-        if (dto.InternalLoadedWeightTime.HasValue) entity.InternalLoadedWeightTime = dto.InternalLoadedWeightTime;
-        if (dto.ExternalEmptyWeightTime.HasValue) entity.ExternalEmptyWeightTime = dto.ExternalEmptyWeightTime;
-        if (dto.ExternalLoadedWeightTime.HasValue) entity.ExternalLoadedWeightTime = dto.ExternalLoadedWeightTime;
+        entity.InternalLoadedWeightTime = departureTime;
+        entity.ExternalEmptyWeightTime = null;
+        entity.ExternalLoadedWeightTime = null;
 
-        if (dto.DepartureTime.HasValue) entity.DepartureTime = dto.DepartureTime;
-        if (dto.ArrivalTime.HasValue) entity.ArrivalTime = dto.ArrivalTime;
+        entity.DepartureTime = departureTime;
+        entity.ArrivalTime = arrivalTime;
+        entity.ShippingDurationMinutes = shippingDurationMinutes;
 
         if (!string.IsNullOrWhiteSpace(dto.ShippingSupervisor)) entity.ShippingSupervisor = dto.ShippingSupervisor.Trim();
         if (!string.IsNullOrWhiteSpace(dto.DepartmentSupervisor)) entity.DepartmentSupervisor = dto.DepartmentSupervisor.Trim();

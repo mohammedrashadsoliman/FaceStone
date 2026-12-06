@@ -2735,7 +2735,7 @@ public class ControlMonitoringController : ControllerBase
         var submitDate = op.CreatedAt != default ? op.CreatedAt : op.TransactionDate;
         var submitter = !string.IsNullOrWhiteSpace(op.ResponsibleEmployee) ? op.ResponsibleEmployee : (op.CreatedBy ?? "موظف المستودع");
         var itemsSummary = (op.Items != null && op.Items.Any())
-            ? string.Join("، ", op.Items.Select(i => $"{i.MaterialName} ({i.Quantity:N3} طن)"))
+            ? string.Join("، ", op.Items.Select(i => $"{i.MaterialName} ({i.Quantity:N3} كجم)"))
             : "لا توجد أصناف";
         var totalQty = op.Items != null && op.Items.Any() ? op.Items.Sum(i => i.Quantity) : 0m;
         var actionLabel = op.OperationType switch

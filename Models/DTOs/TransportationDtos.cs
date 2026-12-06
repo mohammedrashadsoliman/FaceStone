@@ -56,8 +56,6 @@ public class CreateTransportationDto
     [Required(ErrorMessage = "نوع المادة / الصنف مطلوب.")]
     public string MaterialType { get; set; } = string.Empty;
 
-    [Required(ErrorMessage = "الوزن الداخلي فارغ مطلوب.")]
-    [Range(0.001, 1000000.0, ErrorMessage = "الوزن الداخلي فارغ يجب أن يكون رقم موجب.")]
     public decimal WeightBeforeLoading { get; set; }
     public decimal InternalEmptyWeight
     {
@@ -65,8 +63,6 @@ public class CreateTransportationDto
         set => WeightBeforeLoading = value;
     }
 
-    [Required(ErrorMessage = "الوزن الداخلي قائم مطلوب.")]
-    [Range(0.001, 1000000.0, ErrorMessage = "الوزن الداخلي قائم يجب أن يكون رقم موجب.")]
     public decimal WeightWhenExitingFactory { get; set; }
     public decimal InternalLoadedWeight
     {
@@ -76,12 +72,15 @@ public class CreateTransportationDto
 
     public decimal WeightWhenEnteringFactory { get; set; }
 
-    [Required(ErrorMessage = "الوزن الخارجي قائم مطلوب.")]
-    [Range(0.001, 1000000.0, ErrorMessage = "الوزن الخارجي قائم يجب أن يكون رقم موجب.")]
+    /// <summary>
+    /// كمية ميزان الوجهة (الكمية الفعلية الموزونة عند العميل / الوجهة)
+    /// </summary>
+    public decimal? DestinationQuantity { get; set; }
+
+    public decimal ExternalNetWeight { get; set; }
+
     public decimal ExternalLoadedWeight { get; set; }
 
-    [Required(ErrorMessage = "الوزن الخارجي فارغ مطلوب.")]
-    [Range(0.001, 1000000.0, ErrorMessage = "الوزن الخارجي فارغ يجب أن يكون رقم موجب.")]
     public decimal ExternalEmptyWeight { get; set; }
 
     [MaxLength(30, ErrorMessage = "رقم هاتف السائق لا يتجاوز 30 حرف.")]
@@ -89,6 +88,7 @@ public class CreateTransportationDto
 
     public DateTime? DepartureTime { get; set; }
 
+    [Required(ErrorMessage = "وقت الوصول مطلوب ويجب إدخاله يدوياً.")]
     public DateTime? ArrivalTime { get; set; }
 
     /// <summary>
@@ -111,22 +111,18 @@ public class CreateTransportationDto
 
     public DateTime? ReceivedDate { get; set; }
 
-    [Required(ErrorMessage = "رقم مرجع الميزان الداخلي مطلوب.")]
     [MaxLength(100, ErrorMessage = "رقم مرجع الميزان الداخلي لا يتجاوز 100 حرف.")]
-    public string InternalWeighbridgeCode { get; set; } = string.Empty;
+    public string? InternalWeighbridgeCode { get; set; }
 
     public DateTime? InternalEmptyWeightTime { get; set; }
 
-    [Required(ErrorMessage = "تاريخ ووقت الوزن القائم الداخلي مطلوب.")]
     public DateTime? InternalLoadedWeightTime { get; set; }
 
-    [Required(ErrorMessage = "رقم مرجع الميزان الخارجي مطلوب.")]
     [MaxLength(100, ErrorMessage = "رقم مرجع الميزان الخارجي لا يتجاوز 100 حرف.")]
-    public string ExternalWeighbridgeCode { get; set; } = string.Empty;
+    public string? ExternalWeighbridgeCode { get; set; }
 
     public DateTime? ExternalEmptyWeightTime { get; set; }
 
-    [Required(ErrorMessage = "تاريخ ووقت الوزن القائم الخارجي مطلوب.")]
     public DateTime? ExternalLoadedWeightTime { get; set; }
 
     [MaxLength(200, ErrorMessage = "الوجهة لا تتجاوز 200 حرف.")]
@@ -202,8 +198,11 @@ public class TransportationDto
     public decimal ExternalLoadedWeight { get; set; }
     public decimal ExternalEmptyWeight { get; set; }
     public decimal ExternalNetWeight { get; set; }
+    public decimal DestinationQuantity => ExternalNetWeight;
     public decimal WasteQuantity { get; set; }
     public decimal NetWeight { get; set; }
+    public decimal ExportedQuantity => NetWeight;
+    public string Unit { get; set; } = MeasurementUnit.KilogramAr;
     public decimal Quantity => NetWeight;
     public decimal ActualWeight => NetWeight;
     public string? DriverPhone { get; set; }
@@ -346,13 +345,22 @@ public class EligibleTransportationExportDto
     public decimal PreviouslyAllocatedQuantity => TransportedQuantity;
     public decimal RemainingQuantity { get; set; }
     public decimal RemainingTransportationQuantity => RemainingQuantity;
-    public string Unit { get; set; } = "طن";
+    public string Unit { get; set; } = MeasurementUnit.KilogramAr;
     public int? ProductionOrderId { get; set; }
     public string? ProductionOrderNumber { get; set; }
     public int? ProductionProcessId { get; set; }
     public string? ProcessNumber { get; set; }
     public string? ManufactureNumber { get; set; }
     public string? WeighbridgeAttachmentPath { get; set; }
+
+    // Internal Weighbridge Data (retrieved from StorageOperations)
+    public decimal? InternalLoadedWeight { get; set; }
+    public decimal? InternalEmptyWeight { get; set; }
+    public decimal? InternalNetWeight { get; set; }
+    public DateTime? InternalWeighingTime { get; set; }
+    public string? WeighbridgeReference { get; set; }
+    public bool HasInternalWeighbridgeRecord => InternalNetWeight.HasValue || (InternalLoadedWeight.HasValue && InternalEmptyWeight.HasValue);
+
     public List<EligibleTransportationExportItemDto> Items { get; set; } = new();
 
     public string MaterialName => Items.Count > 0 

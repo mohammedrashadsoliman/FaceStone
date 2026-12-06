@@ -620,8 +620,8 @@
               const opt = document.createElement('option');
               opt.value = p.poNumber;
               const qtyFormatted = Number(p.quantity || 0).toLocaleString('en-US');
-              const priceFormatted = Number(p.tonPrice || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-              opt.textContent = `${p.poNumber} — ${p.supplier || 'مورد'} (${qtyFormatted} طن @ ${priceFormatted} ج.م)`;
+              const priceFormatted = Number(p.tonPrice || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
+              opt.textContent = `${p.poNumber} — ${p.supplier || 'مورد'} (${qtyFormatted} كجم @ ${priceFormatted} ج.م)`;
               this.mainPoSelect.appendChild(opt);
             });
             this.mainPoSelect.value = currentVal;
@@ -671,16 +671,16 @@
         this.dailyTransCount.textContent = Number(daily.transportationTransactionsCount || 0).toLocaleString('ar-EG');
       }
       if (this.dailyTransNet) {
-        this.dailyTransNet.textContent = this.formatWeight(daily.transportationNetWeight) + ' طن صافي';
+        this.dailyTransNet.textContent = this.formatWeight(daily.transportationNetWeight) + ' كجم صافي';
       }
       if (this.dailyTransWaste) {
-        this.dailyTransWaste.textContent = this.formatWeight(daily.transportationWasteQuantity) + ' طن';
+        this.dailyTransWaste.textContent = this.formatWeight(daily.transportationWasteQuantity) + ' كجم';
       }
       if (this.dailyTransWastePrice) {
         this.dailyTransWastePrice.textContent = this.formatCurrency(daily.transportationWastePrice);
       }
       if (this.dailyStorageImportQty) {
-        this.dailyStorageImportQty.textContent = this.formatWeight(daily.storageImportedQuantity) + ' طن';
+        this.dailyStorageImportQty.textContent = this.formatWeight(daily.storageImportedQuantity) + ' كجم';
       }
       if (this.dailyStorageImportPrice) {
         if (daily.storageImportedPrice !== null && daily.storageImportedPrice !== undefined) {
@@ -690,13 +690,13 @@
         }
       }
       if (this.dailyStorageWaste) {
-        this.dailyStorageWaste.textContent = this.formatWeight(daily.storageWasteQuantity) + ' طن';
+        this.dailyStorageWaste.textContent = this.formatWeight(daily.storageWasteQuantity) + ' كجم';
       }
       if (this.dailyStorageWastePrice) {
         this.dailyStorageWastePrice.textContent = this.formatCurrency(daily.storageWastePrice);
       }
       if (this.dailyTotalWaste) {
-        this.dailyTotalWaste.textContent = this.formatWeight(daily.totalWasteQuantity) + ' طن';
+        this.dailyTotalWaste.textContent = this.formatWeight(daily.totalWasteQuantity) + ' كجم';
       }
       if (this.dailyTotalWastePrice) {
         this.dailyTotalWastePrice.textContent = this.formatCurrency(daily.totalWastePrice);
@@ -722,13 +722,13 @@
         }
       }
 
-      if (this.perfExpectedQty) this.perfExpectedQty.textContent = this.formatWeight(perf.expectedQuantity) + ' طن';
+      if (this.perfExpectedQty) this.perfExpectedQty.textContent = this.formatWeight(perf.expectedQuantity) + ' كجم';
       if (this.perfExpectedPrice) this.perfExpectedPrice.textContent = this.formatCurrency(perf.expectedPrice);
-      if (this.perfActualQty) this.perfActualQty.textContent = this.formatWeight(perf.actualDeliveredQuantity) + ' طن';
+      if (this.perfActualQty) this.perfActualQty.textContent = this.formatWeight(perf.actualDeliveredQuantity) + ' كجم';
       if (this.perfActualPrice) this.perfActualPrice.textContent = this.formatCurrency(perf.actualDeliveredPrice);
-      if (this.perfWasteQty) this.perfWasteQty.textContent = this.formatWeight(perf.totalWasteQuantity) + ' طن';
+      if (this.perfWasteQty) this.perfWasteQty.textContent = this.formatWeight(perf.totalWasteQuantity) + ' كجم';
       if (this.perfWastePrice) this.perfWastePrice.textContent = this.formatCurrency(perf.totalWastePrice);
-      if (this.perfRemainingQty) this.perfRemainingQty.textContent = this.formatWeight(perf.remainingQuantity) + ' طن';
+      if (this.perfRemainingQty) this.perfRemainingQty.textContent = this.formatWeight(perf.remainingQuantity) + ' كجم';
       if (this.perfRemainingPrice) this.perfRemainingPrice.textContent = this.formatCurrency(perf.remainingPrice);
     }
 
@@ -785,23 +785,23 @@
           </td>
           <!-- 4. الكمية المتعاقدة -->
           <td style="font-weight: 700; color: #0F172A;">
-            ${this.formatWeight(p.quantity)} طن
+            ${this.formatWeight(p.quantity)} كجم
           </td>
-          <!-- 5. سعر الطن -->
+          <!-- 5. سعر الكيلو -->
           <td style="color: #D97706; font-weight: 700;">
-            ${this.formatCurrency(p.tonPrice)}
+            ${this.formatUnitCurrency(p.tonPrice)}
           </td>
           <!-- 6. الكمية المسلمة -->
           <td style="color: #059669; font-weight: 700;">
-            ${this.formatWeight(p.deliveredQuantity)} طن
+            ${this.formatWeight(p.deliveredQuantity)} كجم
           </td>
           <!-- 7. الكمية المتبقية -->
           <td style="color: ${p.remainingQuantity > 0 ? '#B45309' : '#64748B'}; font-weight: 700;">
-            ${this.formatWeight(p.remainingQuantity)} طن
+            ${this.formatWeight(p.remainingQuantity)} كجم
           </td>
           <!-- 8. إجمالي الهالك -->
           <td style="color: ${p.totalWasteQuantity > 0 ? '#DC2626' : '#64748B'}; font-weight: 700;">
-            ${this.formatWeight(p.totalWasteQuantity)} طن
+            ${this.formatWeight(p.totalWasteQuantity)} كجم
           </td>
           <!-- 9. حالة السداد -->
           <td>
@@ -871,19 +871,19 @@
       }
 
       // 2. Quantitative & Financial KPI Tiles
-      if (this.poDetailExpectedQty) this.poDetailExpectedQty.textContent = this.formatWeight(data.originalQuantity) + ' طن';
+      if (this.poDetailExpectedQty) this.poDetailExpectedQty.textContent = this.formatWeight(data.originalQuantity) + ' كجم';
       if (this.poDetailExpectedVal) this.poDetailExpectedVal.textContent = 'القيمة المتوقعة: ' + this.formatCurrency(data.expectedPrice);
-      if (this.poDetailDeliveredQty) this.poDetailDeliveredQty.textContent = this.formatWeight(data.deliveredQuantity) + ' طن';
+      if (this.poDetailDeliveredQty) this.poDetailDeliveredQty.textContent = this.formatWeight(data.deliveredQuantity) + ' كجم';
       if (this.poDetailDeliveredVal) this.poDetailDeliveredVal.textContent = 'القيمة المسلمة: ' + this.formatCurrency(data.deliveredValue);
-      if (this.poDetailRemainingQty) this.poDetailRemainingQty.textContent = this.formatWeight(data.remainingQuantity) + ' طن';
+      if (this.poDetailRemainingQty) this.poDetailRemainingQty.textContent = this.formatWeight(data.remainingQuantity) + ' كجم';
       if (this.poDetailRemainingVal) this.poDetailRemainingVal.textContent = 'القيمة المتبقية: ' + this.formatCurrency(data.remainingValue);
-      if (this.poDetailTotalWaste) this.poDetailTotalWaste.textContent = this.formatWeight(data.totalWasteQuantity) + ' طن';
+      if (this.poDetailTotalWaste) this.poDetailTotalWaste.textContent = this.formatWeight(data.totalWasteQuantity) + ' كجم';
       if (this.poDetailWasteVal) this.poDetailWasteVal.textContent = 'قيمة الهالك: ' + this.formatCurrency(data.totalWasteValue);
-      if (this.poDetailTransWaste) this.poDetailTransWaste.textContent = this.formatWeight(data.transportationWasteQuantity) + ' طن';
+      if (this.poDetailTransWaste) this.poDetailTransWaste.textContent = this.formatWeight(data.transportationWasteQuantity) + ' كجم';
       if (this.poDetailTransMoves) this.poDetailTransMoves.textContent = `عدد النقلات: ${Number(data.transportationTransactionsCount || 0).toLocaleString('ar-EG')}`;
-      if (this.poDetailStorageWaste) this.poDetailStorageWaste.textContent = this.formatWeight(data.storageWasteQuantity) + ' طن';
-      if (this.poDetailStorageQty) this.poDetailStorageQty.textContent = `إجمالي التخزين: ${this.formatWeight(data.storageQuantity)} طن`;
-      if (this.poDetailTonPrice) this.poDetailTonPrice.textContent = this.formatCurrency(data.tonPrice);
+      if (this.poDetailStorageWaste) this.poDetailStorageWaste.textContent = this.formatWeight(data.storageWasteQuantity) + ' كجم';
+      if (this.poDetailStorageQty) this.poDetailStorageQty.textContent = `إجمالي التخزين: ${this.formatWeight(data.storageQuantity)} كجم`;
+      if (this.poDetailTonPrice) this.poDetailTonPrice.textContent = this.formatUnitCurrency(data.tonPrice);
       if (this.poDetailPerfPct) this.poDetailPerfPct.textContent = Number(data.performancePercentage || 0).toFixed(2) + '%';
 
       // 3. Payment Status Controls & Authorization (Requirements 14-18)
@@ -1006,8 +1006,8 @@
           <td dir="ltr" style="font-family: monospace; font-size: 0.8rem; color: #64748B;">${this.formatDate(t.transactionDate)}</td>
           <td style="font-weight: 700; color: #1E293B;">${this.escapeHtml(t.truckNumber || '-')}</td>
           <td>${this.escapeHtml(t.driverName || '-')}</td>
-          <td style="font-weight: 700; color: #0F172A;">${this.formatWeight(t.netWeight)} طن</td>
-          <td style="color: ${t.wasteQuantity > 0 ? '#DC2626' : '#64748B'}; font-weight: 700;">${this.formatWeight(t.wasteQuantity)} طن</td>
+          <td style="font-weight: 700; color: #0F172A;">${this.formatWeight(t.netWeight)} كجم</td>
+          <td style="color: ${t.wasteQuantity > 0 ? '#DC2626' : '#64748B'}; font-weight: 700;">${this.formatWeight(t.wasteQuantity)} كجم</td>
           <td><span class="finance-status-badge badge-neutral">${this.escapeHtml(t.status || 'مكتمل')}</span></td>
         `;
         this.poDetailTransTbody.appendChild(tr);
@@ -1032,9 +1032,9 @@
           <td dir="ltr" style="font-family: monospace; font-size: 0.8rem; color: #64748B;">${this.formatDate(s.transactionDate)}</td>
           <td><span class="finance-status-badge badge-neutral">${this.escapeHtml(s.action || s.serviceType || 'إيداع')}</span></td>
           <td style="font-weight: 700;">${this.escapeHtml(s.material || '-')}</td>
-          <td style="font-weight: 700; color: #0F172A;">${this.formatWeight(s.internalWeight)} طن</td>
-          <td>${s.externalWeight !== null && s.externalWeight !== undefined ? (this.formatWeight(s.externalWeight) + ' طن') : '<span style="color: #94A3B8;">-</span>'}</td>
-          <td style="color: ${s.wasteQuantity > 0 ? '#DC2626' : '#64748B'}; font-weight: 700;">${this.formatWeight(s.wasteQuantity)} طن</td>
+          <td style="font-weight: 700; color: #0F172A;">${this.formatWeight(s.internalWeight)} كجم</td>
+          <td>${s.externalWeight !== null && s.externalWeight !== undefined ? (this.formatWeight(s.externalWeight) + ' كجم') : '<span style="color: #94A3B8;">-</span>'}</td>
+          <td style="color: ${s.wasteQuantity > 0 ? '#DC2626' : '#64748B'}; font-weight: 700;">${this.formatWeight(s.wasteQuantity)} كجم</td>
           <td style="color: #64748B;">${this.escapeHtml(s.warehouseName || '-')}</td>
         `;
         this.poDetailStorageTbody.appendChild(tr);
@@ -1137,13 +1137,13 @@
       }
 
       // Expected vs Actual grid
-      if (this.perfDetailExpectedQty) this.perfDetailExpectedQty.textContent = this.formatWeight(data.cumulativeExpectedQuantity) + ' طن';
+      if (this.perfDetailExpectedQty) this.perfDetailExpectedQty.textContent = this.formatWeight(data.cumulativeExpectedQuantity) + ' كجم';
       if (this.perfDetailExpectedPrice) this.perfDetailExpectedPrice.textContent = this.formatCurrency(data.cumulativeExpectedPrice);
-      if (this.perfDetailActualQty) this.perfDetailActualQty.textContent = this.formatWeight(data.cumulativeDeliveredQuantity) + ' طن';
+      if (this.perfDetailActualQty) this.perfDetailActualQty.textContent = this.formatWeight(data.cumulativeDeliveredQuantity) + ' كجم';
       if (this.perfDetailActualPrice) this.perfDetailActualPrice.textContent = this.formatCurrency(data.cumulativeDeliveredPrice);
-      if (this.perfDetailTotalWaste) this.perfDetailTotalWaste.textContent = this.formatWeight(data.cumulativeTotalWaste) + ' طن';
+      if (this.perfDetailTotalWaste) this.perfDetailTotalWaste.textContent = this.formatWeight(data.cumulativeTotalWaste) + ' كجم';
       if (this.perfDetailWastePrice) this.perfDetailWastePrice.textContent = this.formatCurrency(data.cumulativeWasteFinancialValue);
-      if (this.perfDetailRemainingQty) this.perfDetailRemainingQty.textContent = this.formatWeight(data.cumulativeRemainingQuantity) + ' طن';
+      if (this.perfDetailRemainingQty) this.perfDetailRemainingQty.textContent = this.formatWeight(data.cumulativeRemainingQuantity) + ' كجم';
       if (this.perfDetailRemainingPrice) this.perfDetailRemainingPrice.textContent = this.formatCurrency(data.cumulativeRemainingPrice);
 
       // Requirements 11 & 12: Arithmetic Step-by-Step Transparent Formulas
@@ -1152,15 +1152,15 @@
         this.perfCalcQtySteps.innerHTML = `
           <div class="finance-calc-step">
             <span class="finance-calc-step-label">1. إجمالي الكمية التعاقدية المتوقعة (Expected Quantity):</span>
-            <div class="calc-math-formula">${this.formatWeight(data.cumulativeExpectedQuantity)} طن</div>
+            <div class="calc-math-formula">${this.formatWeight(data.cumulativeExpectedQuantity)} كجم</div>
           </div>
           <div class="finance-calc-step">
             <span class="finance-calc-step-label">2. إجمالي الهالك الفعلي (نقل + تخزين):</span>
-            <div class="calc-math-formula">هالك النقل (${this.formatWeight(data.cumulativeTransportationWaste)} طن) + هالك التخزين (${this.formatWeight(data.cumulativeStorageWaste)} طن) = <strong>${this.formatWeight(data.cumulativeTotalWaste)} طن</strong></div>
+            <div class="calc-math-formula">هالك النقل (${this.formatWeight(data.cumulativeTransportationWaste)} كجم) + هالك التخزين (${this.formatWeight(data.cumulativeStorageWaste)} كجم) = <strong>${this.formatWeight(data.cumulativeTotalWaste)} كجم</strong></div>
           </div>
           <div class="finance-calc-step">
             <span class="finance-calc-step-label">3. حساب الكمية الفعلية المسلمة (Actual Delivered Quantity):</span>
-            <div class="calc-math-formula">${data.quantitativeCalculationFormula || `${this.formatWeight(data.cumulativeExpectedQuantity)} - ${this.formatWeight(data.cumulativeTotalWaste)} = ${this.formatWeight(data.cumulativeDeliveredQuantity)} طن`}</div>
+            <div class="calc-math-formula">${data.quantitativeCalculationFormula || `${this.formatWeight(data.cumulativeExpectedQuantity)} - ${this.formatWeight(data.cumulativeTotalWaste)} = ${this.formatWeight(data.cumulativeDeliveredQuantity)} كجم`}</div>
           </div>
           <div class="finance-calc-step">
             <span class="finance-calc-step-label">4. نسبة الإنجاز والأداء الكمي (Performance %):</span>
@@ -1197,15 +1197,15 @@
         this.perfCalcWasteSteps.innerHTML = `
           <div class="finance-calc-step">
             <span class="finance-calc-step-label">1. هالك النقل التراكمي (Transportation Waste):</span>
-            <div class="calc-math-formula">${this.formatWeight(data.cumulativeTransportationWaste)} طن (فارق ميزان الشاحنات المسجل فعلياً)</div>
+            <div class="calc-math-formula">${this.formatWeight(data.cumulativeTransportationWaste)} كجم (فارق ميزان الشاحنات المسجل فعلياً)</div>
           </div>
           <div class="finance-calc-step">
             <span class="finance-calc-step-label">2. هالك التخزين التراكمي (Storage Waste):</span>
-            <div class="calc-math-formula">${this.formatWeight(data.cumulativeStorageWaste)} طن (فارق ميزان البسكول الخارجي عن الداخلي في المخازن)</div>
+            <div class="calc-math-formula">${this.formatWeight(data.cumulativeStorageWaste)} كجم (فارق ميزان البسكول الخارجي عن الداخلي في المخازن)</div>
           </div>
           <div class="finance-calc-step">
             <span class="finance-calc-step-label">3. قاعدة احتساب إجمالي الهالك:</span>
-            <div class="calc-math-formula">إجمالي الهالك = هالك النقل (${this.formatWeight(data.cumulativeTransportationWaste)} طن) + هالك التخزين (${this.formatWeight(data.cumulativeStorageWaste)} طن) = <strong>${this.formatWeight(data.cumulativeTotalWaste)} طن</strong></div>
+            <div class="calc-math-formula">إجمالي الهالك = هالك النقل (${this.formatWeight(data.cumulativeTransportationWaste)} كجم) + هالك التخزين (${this.formatWeight(data.cumulativeStorageWaste)} كجم) = <strong>${this.formatWeight(data.cumulativeTotalWaste)} كجم</strong></div>
           </div>
         `;
       }
@@ -1217,18 +1217,18 @@
             <span class="finance-calc-step-label">حركات النطاق الزمني المحدد (${data.filterFromDate} إلى ${data.filterToDate}):</span>
             <div class="calc-math-formula">
               عدد النقلات: <strong>${Number(data.rangeTransportationCount || 0).toLocaleString('ar-EG')}</strong> | 
-              الصافي المنقول: <strong>${this.formatWeight(data.rangeTransportationNetWeight)} طن</strong> | 
-              الوارد المخزني المستقل: <strong>${this.formatWeight(data.rangeStorageImportedQuantity)} طن</strong> | 
-              هالك الفترة: <strong>${this.formatWeight(data.rangeTotalWaste)} طن</strong>
+              الصافي المنقول: <strong>${this.formatWeight(data.rangeTransportationNetWeight)} كجم</strong> | 
+              الوارد المخزني المستقل: <strong>${this.formatWeight(data.rangeStorageImportedQuantity)} كجم</strong> | 
+              هالك الفترة: <strong>${this.formatWeight(data.rangeTotalWaste)} كجم</strong>
             </div>
           </div>
           <div class="finance-calc-step">
             <span class="finance-calc-step-label">الموقف التراكمي لعقود أوامر الشراء (Cumulative PO Status):</span>
             <div class="calc-math-formula">
-              إجمالي التعاقد: <strong>${this.formatWeight(data.cumulativeExpectedQuantity)} طن</strong> | 
-              إجمالي المسلم: <strong>${this.formatWeight(data.cumulativeDeliveredQuantity)} طن</strong> | 
-              إجمالي الهالك الكلي: <strong>${this.formatWeight(data.cumulativeTotalWaste)} طن</strong> | 
-              المتبقي الكلي: <strong>${this.formatWeight(data.cumulativeRemainingQuantity)} طن</strong>
+              إجمالي التعاقد: <strong>${this.formatWeight(data.cumulativeExpectedQuantity)} كجم</strong> | 
+              إجمالي المسلم: <strong>${this.formatWeight(data.cumulativeDeliveredQuantity)} كجم</strong> | 
+              إجمالي الهالك الكلي: <strong>${this.formatWeight(data.cumulativeTotalWaste)} كجم</strong> | 
+              المتبقي الكلي: <strong>${this.formatWeight(data.cumulativeRemainingQuantity)} كجم</strong>
             </div>
           </div>
           <div class="finance-calc-step">
@@ -1260,10 +1260,10 @@
         tr.innerHTML = `
           <td><strong style="font-family: monospace; color: #0F172A;">${this.escapeHtml(p.poNumber)}</strong></td>
           <td style="font-weight: 700;">${this.escapeHtml(p.supplier || '-')}</td>
-          <td style="font-weight: 700;">${this.formatWeight(p.expectedQuantity)} طن</td>
-          <td style="color: #059669; font-weight: 700;">${this.formatWeight(p.deliveredQuantity)} طن</td>
-          <td style="color: #DC2626; font-weight: 700;">${this.formatWeight(p.totalWasteQuantity)} طن</td>
-          <td style="color: #B45309; font-weight: 700;">${this.formatWeight(p.remainingQuantity)} طن</td>
+          <td style="font-weight: 700;">${this.formatWeight(p.expectedQuantity)} كجم</td>
+          <td style="color: #059669; font-weight: 700;">${this.formatWeight(p.deliveredQuantity)} كجم</td>
+          <td style="color: #DC2626; font-weight: 700;">${this.formatWeight(p.totalWasteQuantity)} كجم</td>
+          <td style="color: #B45309; font-weight: 700;">${this.formatWeight(p.remainingQuantity)} كجم</td>
           <td><strong style="color: #1D4ED8;">${Number(p.performancePercentage || 0).toFixed(2)}%</strong></td>
           <td>${this.formatCurrency(p.expectedPrice)}</td>
           <td>${this.formatCurrency(p.deliveredPrice)}</td>
@@ -1292,13 +1292,13 @@
           bannerTextEl.textContent = f.forecastingSummaryArabic || 'لا تتوفر توقعات حالية.';
         }
         const remQtyEl = document.getElementById('perf-forecast-rem-qty');
-        if (remQtyEl) remQtyEl.textContent = this.formatWeight(f.expectedRemainingQuantity) + ' طن';
+        if (remQtyEl) remQtyEl.textContent = this.formatWeight(f.expectedRemainingQuantity) + ' كجم';
 
         const remValEl = document.getElementById('perf-forecast-rem-val');
         if (remValEl) remValEl.textContent = this.formatCurrency(f.expectedRemainingValue);
 
         const dailyPaceEl = document.getElementById('perf-forecast-daily-pace');
-        if (dailyPaceEl) dailyPaceEl.textContent = this.formatWeight(f.averageDailyDeliveredQuantity) + ' طن/يوم';
+        if (dailyPaceEl) dailyPaceEl.textContent = this.formatWeight(f.averageDailyDeliveredQuantity) + ' كجم/يوم';
 
         const daysEl = document.getElementById('perf-forecast-days');
         if (daysEl) daysEl.textContent = (f.estimatedDaysToCompletion || 0) + ' يوم';
@@ -1402,22 +1402,22 @@
             ${this.formatDate(r.orderDate)}
           </td>
           <td class="cell-qty font-numeric font-semibold">
-            ${this.formatWeight(r.poQuantity)} طن
+            ${this.formatWeight(r.poQuantity)} كجم
           </td>
           <td class="cell-val font-numeric font-semibold color-primary">
             ${this.formatCurrency(r.poValue)}
           </td>
           <td class="cell-price font-numeric">
-            ${this.formatCurrency(r.tonPrice)}
+            ${this.formatUnitCurrency(r.tonPrice)}
           </td>
           <td class="cell-supplied-qty font-numeric font-semibold color-info">
-            ${this.formatWeight(r.suppliedQuantity)} طن
+            ${this.formatWeight(r.suppliedQuantity)} كجم
           </td>
           <td class="cell-supplied-val font-numeric font-semibold">
             ${this.formatCurrency(r.suppliedValue)}
           </td>
           <td class="cell-remaining-qty font-numeric font-semibold ${r.remainingQuantity > 0 ? 'color-warning' : 'color-muted'}">
-            ${this.formatWeight(r.remainingQuantity)} طن
+            ${this.formatWeight(r.remainingQuantity)} كجم
           </td>
           <td class="cell-remaining-val font-numeric ${r.remainingValue > 0 ? 'color-warning' : 'color-muted'}">
             ${this.formatCurrency(r.remainingValue)}
@@ -1426,10 +1426,10 @@
             <span class="finance-count-badge">${Number(r.movementsCount || 0).toLocaleString('ar-EG')} نقلة</span>
           </td>
           <td class="cell-approved font-numeric font-semibold color-success">
-            ${this.formatWeight(r.approvedQuantity)} طن
+            ${this.formatWeight(r.approvedQuantity)} كجم
           </td>
           <td class="cell-unapproved font-numeric ${r.unapprovedQuantity > 0 ? 'color-danger font-semibold' : 'color-muted'}">
-            ${this.formatWeight(r.unapprovedQuantity)} طن
+            ${this.formatWeight(r.unapprovedQuantity)} كجم
           </td>
           <td class="cell-paid font-numeric font-semibold color-success">
             ${paidHtml}
@@ -1598,6 +1598,14 @@
       return num.toLocaleString('en-US', {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2
+      }) + ' ج.م';
+    }
+
+    formatUnitCurrency(val) {
+      const num = Number(val) || 0;
+      return num.toLocaleString('en-US', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 4
       }) + ' ج.م';
     }
 
@@ -2259,11 +2267,11 @@
                 <tr>
                   <td><strong dir="ltr" style="font-family: monospace; color: #D97706;">${this.escapeHtml(p.poNumber)}</strong></td>
                   <td>${this.escapeHtml(p.materialName || 'مواد خام')}</td>
-                  <td><strong dir="ltr">${this.formatWeight(p.orderedQuantity)} طن</strong></td>
-                  <td><strong dir="ltr">${this.formatCurrency(p.tonPrice)}</strong></td>
+                  <td><strong dir="ltr">${this.formatWeight(p.orderedQuantity)} كجم</strong></td>
+                  <td><strong dir="ltr">${this.formatUnitCurrency(p.tonPrice)}</strong></td>
                   <td><strong dir="ltr">${this.formatCurrency(p.totalValue)}</strong></td>
-                  <td><strong dir="ltr" style="color: #059669;">${this.formatWeight(p.deliveredQuantity)} طن</strong></td>
-                  <td><strong dir="ltr" style="color: #D97706;">${this.formatWeight(p.remainingQuantity)} طن</strong></td>
+                  <td><strong dir="ltr" style="color: #059669;">${this.formatWeight(p.deliveredQuantity)} كجم</strong></td>
+                  <td><strong dir="ltr" style="color: #D97706;">${this.formatWeight(p.remainingQuantity)} كجم</strong></td>
                   <td><span class="finance-status-badge ${p.status === 'مكتمل' ? 'badge-positive' : 'badge-neutral'}">${this.escapeHtml(p.status || 'نشط')}</span></td>
                   <td><span dir="ltr">${this.formatDate(p.orderDate)}</span></td>
                   <td>
@@ -2576,7 +2584,7 @@
         const isCompleted = p.remainingQuantity <= 0.001;
         const statusArabic = isCompleted ? 'مكتمل' : 'نشط';
         const statusBadgeClass = isCompleted ? 'badge-positive' : 'badge-neutral';
-        const unit = p.unit || 'طن';
+        const unit = p.unit || 'كجم';
         const mat = p.materialName || p.material || 'مواد خام';
 
         return `
@@ -2588,7 +2596,7 @@
             <td><strong dir="ltr" style="color: #059669;">${this.formatWeight(p.deliveredQuantity)} ${unit}</strong></td>
             <td><strong dir="ltr" style="color: ${p.remainingQuantity > 0 ? '#D97706' : '#059669'};">${this.formatWeight(p.remainingQuantity)} ${unit}</strong></td>
             <td>${this.escapeHtml(unit)}</td>
-            <td><strong dir="ltr">${this.formatCurrency(p.tonPrice)}</strong></td>
+            <td><strong dir="ltr">${this.formatUnitCurrency(p.tonPrice)}</strong></td>
             <td><strong dir="ltr" style="color: #0284C7; font-weight: 800;">${this.formatCurrency(p.totalValue)}</strong></td>
             <td><span dir="ltr">${this.formatDate(p.orderDate)}</span></td>
             <td><span class="finance-status-badge ${statusBadgeClass}">${this.escapeHtml(statusArabic)}</span></td>
@@ -2655,7 +2663,7 @@
 
       if (matInp) matInp.value = 'مواد خام خرسانية';
       if (qtyInp) qtyInp.value = '';
-      if (unitInp) unitInp.value = 'طن';
+      if (unitInp) unitInp.value = 'كجم';
       if (priceInp) priceInp.value = '';
       if (totalInp) totalInp.value = '0.00 ج.م';
       if (dateInp) dateInp.value = new Date().toISOString().slice(0, 10);
@@ -2708,7 +2716,7 @@
 
         if (matInp) matInp.value = po.materialName || po.material || '';
         if (qtyInp) qtyInp.value = po.quantity;
-        if (unitInp) unitInp.value = po.unit || 'طن';
+        if (unitInp) unitInp.value = po.unit || 'كجم';
         if (priceInp) priceInp.value = po.tonPrice;
         if (dateInp) dateInp.value = po.orderDate ? po.orderDate.slice(0, 10) : '';
         if (delivDateInp) delivDateInp.value = po.expectedDeliveryDate ? po.expectedDeliveryDate.slice(0, 10) : '';
@@ -2719,7 +2727,7 @@
         if (warnEl) {
           if (po.deliveredQuantity > 0) {
             warnEl.style.display = 'block';
-            warnEl.textContent = `تم تسليم ${this.formatWeight(po.deliveredQuantity)} طن بالفعل من هذا الأمر. لا يمكن تقليل الكمية المتعاقدة عن ذلك.`;
+            warnEl.textContent = `تم تسليم ${this.formatWeight(po.deliveredQuantity)} كجم بالفعل من هذا الأمر. لا يمكن تقليل الكمية المتعاقدة عن ذلك.`;
           } else {
             warnEl.style.display = 'none';
           }
@@ -2764,7 +2772,7 @@
         return;
       }
       if (id && quantity < deliveredQty) {
-        alert(`لا يمكن تقليل كمية أمر الشراء عن الكمية المسلمة بالفعل (${this.formatWeight(deliveredQty)} طن).`);
+        alert(`لا يمكن تقليل كمية أمر الشراء عن الكمية المسلمة بالفعل (${this.formatWeight(deliveredQty)} كجم).`);
         return;
       }
       if (isNaN(unitPrice) || unitPrice <= 0) {
@@ -2778,7 +2786,7 @@
         supplier: supplierName,
         materialName: document.getElementById('po-form-material')?.value?.trim(),
         quantity: quantity,
-        unit: document.getElementById('po-form-unit')?.value || 'طن',
+        unit: document.getElementById('po-form-unit')?.value || 'كجم',
         unitPrice: unitPrice,
         orderDate: document.getElementById('po-form-order-date')?.value || new Date().toISOString(),
         expectedDeliveryDate: document.getElementById('po-form-delivery-date')?.value || null,
@@ -3639,7 +3647,7 @@
                   <td>
                     <div style="font-weight: 700;">${this.escapeHtml(inv.entityDisplay)}</div>
                   </td>
-                  <td><strong>${inv.poNumber ? (inv.invoicedQuantity ? `${this.formatWeight(inv.invoicedQuantity)} طن` : 'أمر شراء') : `${inv.transactionCount} شحنات`}</strong></td>
+                  <td><strong>${inv.poNumber ? (inv.invoicedQuantity ? `${this.formatWeight(inv.invoicedQuantity)} كجم` : 'أمر شراء') : `${inv.transactionCount} شحنات`}</strong></td>
                   <td dir="ltr">${this.formatCurrency(inv.subtotal)}${inv.shippingPrice > 0 ? `<br><span style="font-size: 0.75rem; color: #059669; font-weight: 600;">+ شحن: ${this.formatCurrency(inv.shippingPrice)}</span>` : ''}</td>
                   <td dir="ltr" style="font-size: 0.8rem; color: #64748B;">
                     ضريبة (${inv.taxRate}%): ${this.formatCurrency(inv.taxAmount)}
@@ -3831,13 +3839,13 @@
           productName: it.productName || 'مواد',
           transactionDateFormatted: it.transactionDateFormatted || '-',
           remainingInvoicableQuantity: it.quantity,
-          unit: it.unit || 'طن',
+          unit: it.unit || 'كجم',
           unitPrice: it.unitPrice
         }));
 
         const totalQty = this.invProjectItems.reduce((acc, x) => acc + (parseFloat(x.remainingInvoicableQuantity) || 0), 0);
         if (summaryEl) {
-          summaryEl.textContent = `${this.invProjectItems.length} بنود — ${this.formatWeight(totalQty)} طن`;
+          summaryEl.textContent = `${this.invProjectItems.length} بنود — ${this.formatWeight(totalQty)} كجم`;
         }
 
         this.renderProjectInvoiceItems();
@@ -3971,7 +3979,7 @@
         if (codeEl) codeEl.textContent = data.code || '-';
         if (nameEl) nameEl.textContent = data.projectName || '-';
         if (clientEl) clientEl.textContent = data.clientName || data.companyName || '-';
-        if (summaryEl) summaryEl.textContent = `${items.length} شحنات — ${this.formatWeight(totalQty)} طن`;
+        if (summaryEl) summaryEl.textContent = `${items.length} شحنات — ${this.formatWeight(totalQty)} كجم`;
 
         const compNameInp = document.getElementById('fin-company-name-input');
         const compPhoneInp = document.getElementById('fin-company-phone-input');
@@ -4012,16 +4020,16 @@
 
       const items = this.invProjectItems || [];
       tbody.innerHTML = items.map(it => {
-        const priceVal = it.unitPrice > 0 ? Number(it.unitPrice).toFixed(2) : '';
+        const priceVal = it.unitPrice > 0 ? Number(Number(it.unitPrice).toFixed(4)).toString() : '';
         return `
           <tr data-trans-id="${it.transportationId}" data-qty="${it.remainingInvoicableQuantity}" data-product="${this.escapeHtml(it.productName || '')}">
             <td><strong dir="ltr" style="font-family: monospace; color: #0284C7;">${it.transactionNumber ? '#' + it.transactionNumber : '-'}</strong></td>
             <td><strong style="color: #059669;">${this.escapeHtml(it.warehouseExportNumber || '-')}</strong></td>
             <td><strong>${this.escapeHtml(it.productName || 'مواد')}</strong></td>
             <td>${this.escapeHtml(it.transactionDateFormatted || '-')}</td>
-            <td><strong dir="ltr">${this.formatWeight(it.remainingInvoicableQuantity)} ${this.escapeHtml(it.unit || 'طن')}</strong></td>
+            <td><strong dir="ltr">${this.formatWeight(it.remainingInvoicableQuantity)} ${this.escapeHtml(it.unit || 'كجم')}</strong></td>
             <td>
-              <input type="number" class="finance-input fin-item-price-input" data-trans-id="${it.transportationId}" value="${priceVal}" min="0.01" step="0.01" placeholder="أدخل السعر..." style="width: 135px; font-weight: 700; text-align: left;" />
+              <input type="number" class="finance-input fin-item-price-input" data-trans-id="${it.transportationId}" value="${priceVal}" min="0.001" step="0.001" placeholder="أدخل السعر..." style="width: 135px; font-weight: 700; text-align: left;" />
             </td>
             <td><strong dir="ltr" class="fin-row-line-total" style="color: #0284C7;">0.00 ج.م</strong></td>
           </tr>
@@ -4223,7 +4231,7 @@
                         <td><strong style="color: #059669;">${this.escapeHtml(it.warehouseExportNumber || '-')}</strong></td>
                         <td>${this.escapeHtml(it.productName || inv.materialName || 'مواد')}</td>
                         <td><span style="font-size: 0.8rem; color: #64748B;">${this.escapeHtml(it.batchNumber || it.referenceNumber || (inv.poNumber ? inv.poNumber : '-'))}</span></td>
-                        <td><strong dir="ltr">${this.formatWeight(it.quantity)} ${this.escapeHtml(it.unit || 'طن')}</strong></td>
+                        <td><strong dir="ltr">${this.formatWeight(it.quantity)} ${this.escapeHtml(it.unit || 'كجم')}</strong></td>
                         <td dir="ltr">${this.formatCurrency(it.unitPrice)}</td>
                         <td><strong dir="ltr" style="color: #0284C7;">${this.formatCurrency(it.lineTotal)}</strong></td>
                       </tr>
@@ -4233,7 +4241,7 @@
                         <td>-</td>
                         <td>${this.escapeHtml(inv.materialName || 'مواد')}</td>
                         <td>${this.escapeHtml(inv.poNumber || '-')}</td>
-                        <td><strong dir="ltr">${this.formatWeight(inv.invoicedQuantity || 0)} طن</strong></td>
+                        <td><strong dir="ltr">${this.formatWeight(inv.invoicedQuantity || 0)} كجم</strong></td>
                         <td dir="ltr">${this.formatCurrency(inv.invoiceUnitPrice || 0)}</td>
                         <td><strong dir="ltr" style="color: #0284C7;">${this.formatCurrency(inv.subtotal)}</strong></td>
                       </tr>
@@ -4332,7 +4340,7 @@
                   ${inv.projectCodeValue ? `<p>كود المشروع: <span dir="ltr"><strong>${this.escapeHtml(inv.projectCodeValue)}</strong></span></p>` : ''}
                   ${inv.projectName ? `<div style="font-size: 0.85rem; color: #475569;">${this.escapeHtml(inv.projectName)}</div>` : ''}
                   ${inv.materialName ? `<div style="font-size: 0.85rem; color: #0F172A; margin-top: 4px;">بيان المادة: <strong>${this.escapeHtml(inv.materialName)}</strong></div>` : ''}
-                  ${inv.orderedQuantity ? `<div style="font-size: 0.85rem; color: #64748B;">الكمية المتعاقد عليها بأمر الشراء: ${this.formatWeight(inv.orderedQuantity)} طن</div>` : ''}
+                  ${inv.orderedQuantity ? `<div style="font-size: 0.85rem; color: #64748B;">الكمية المتعاقد عليها بأمر الشراء: ${this.formatWeight(inv.orderedQuantity)} كجم</div>` : ''}
                   ${inv.priceChangedBy ? `<div style="font-size: 0.8rem; color: #B45309; margin-top: 4px;">تم اعتماد سعر خاص للفاتورة بواسطة: ${this.escapeHtml(inv.priceChangedBy)}</div>` : ''}
                 </div>
               </div>
@@ -4361,7 +4369,7 @@
                       <td><strong>${this.escapeHtml(it.productName || inv.materialName || 'مواد')}</strong></td>
                       <td><span style="font-size: 0.8rem; color: #64748B;">${this.escapeHtml(it.batchNumber || it.referenceNumber || (inv.poNumber ? inv.poNumber : '-'))}</span></td>
                       <td style="text-align: center;"><strong dir="ltr">${this.formatWeight(it.quantity)}</strong></td>
-                      <td style="text-align: center;">${this.escapeHtml(it.unit || 'طن')}</td>
+                      <td style="text-align: center;">${this.escapeHtml(it.unit || 'كجم')}</td>
                       <td style="text-align: left;" dir="ltr">${this.formatCurrency(it.unitPrice)}</td>
                       <td style="text-align: left;"><strong dir="ltr">${this.formatCurrency(it.lineTotal)}</strong></td>
                     </tr>
@@ -4373,7 +4381,7 @@
                       <td><strong>${this.escapeHtml(inv.materialName || 'مواد خرسانية')}</strong></td>
                       <td><span style="font-size: 0.8rem; color: #64748B;">${inv.poNumber || '-'}</span></td>
                       <td style="text-align: center;"><strong dir="ltr">${this.formatWeight(inv.invoicedQuantity || 0)}</strong></td>
-                      <td style="text-align: center;">طن</td>
+                      <td style="text-align: center;">كجم</td>
                       <td style="text-align: left;" dir="ltr">${this.formatCurrency(inv.invoiceUnitPrice || 0)}</td>
                       <td style="text-align: left;"><strong dir="ltr">${this.formatCurrency(inv.subtotal)}</strong></td>
                     </tr>

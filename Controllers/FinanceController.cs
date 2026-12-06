@@ -274,7 +274,7 @@ public class FinanceController : ControllerBase
                     PoNumber = "جميع أوامر الشراء",
                     Supplier = "كافة الموردين",
                     Destination = "جميع المحطات والمصانع",
-                    TonPrice = allPosSummary.Count > 0 ? Math.Round(allPosSummary.Average(p => p.TonPrice), 2) : 0m,
+                    TonPrice = allPosSummary.Count > 0 ? Math.Round(allPosSummary.Average(p => p.TonPrice), 4) : 0m,
                     OrderDate = allPosSummary.Count > 0 ? allPosSummary.Min(p => p.OrderDate) : dFrom,
                     ExpectedQuantity = sumExpectedQty,
                     ExpectedPrice = sumExpectedPrice,
@@ -573,7 +573,7 @@ public class FinanceController : ControllerBase
                     SupplierId = p.SupplierId,
                     Supplier = p.Supplier,
                     MaterialName = !string.IsNullOrWhiteSpace(p.MaterialName) ? p.MaterialName : "مواد خرسانية / ركام",
-                    Unit = !string.IsNullOrWhiteSpace(p.Unit) ? p.Unit : "طن",
+                    Unit = !string.IsNullOrWhiteSpace(p.Unit) ? p.Unit : "كجم",
                     Destination = p.Destination,
                     TonPrice = tonPrice,
                     OrderDate = p.OrderDate,
@@ -793,7 +793,7 @@ public class FinanceController : ControllerBase
             Timestamp = po.OrderDate,
             EventType = "PO_CREATED",
             Title = "إصدار أمر الشراء",
-            Description = $"تم تسجيل أمر الشراء بكمية تعاقدية {po.Quantity:N3} طن وبسعر {tonPrice:N2} ج.م/طن للمورد {po.Supplier}.",
+            Description = $"تم تسجيل أمر الشراء بكمية تعاقدية {po.Quantity:N3} كجم وبسعر {tonPrice:N2} ج.م/كجم للمورد {po.Supplier}.",
             Details = $"الوجهة: {po.Destination} | إجمالي القيمة: {expectedPrice:N2} ج.م",
             BadgeType = "info"
         });
@@ -806,8 +806,8 @@ public class FinanceController : ControllerBase
                 Timestamp = t.TransactionDate,
                 EventType = "TRANSPORTATION",
                 Title = $"حركة نقل #{t.TransactionNumber}",
-                Description = $"سيارة: {t.CarNumber} | السائق: {t.DriverName} | صافي الشحنة: {t.NetWeight:N3} طن",
-                Details = $"هالك النقل: {t.WasteQuantity:N3} طن | حالة الاستلام: {t.ReceivingStatus}",
+                Description = $"سيارة: {t.CarNumber} | السائق: {t.DriverName} | صافي الشحنة: {t.NetWeight:N3} كجم",
+                Details = $"هالك النقل: {t.WasteQuantity:N3} كجم | حالة الاستلام: {t.ReceivingStatus}",
                 BadgeType = t.WasteQuantity > 0 ? "warning" : "success"
             });
         }
@@ -823,8 +823,8 @@ public class FinanceController : ControllerBase
                 Timestamp = s.TransactionDate,
                 EventType = "STORAGE",
                 Title = $"حركة مستودع #{s.MovementNumber} ({s.Action})",
-                Description = $"الكمية: {(s.Action == "Import" ? s.IncomingQuantity : s.OutgoingQuantity):N3} طن | المستلم: {s.ReceivingEmployee}",
-                Details = $"الموقع: {s.StorageLocation} | هالك التخزين: {sWaste:N3} طن",
+                Description = $"الكمية: {(s.Action == "Import" ? s.IncomingQuantity : s.OutgoingQuantity):N3} كجم | المستلم: {s.ReceivingEmployee}",
+                Details = $"الموقع: {s.StorageLocation} | هالك التخزين: {sWaste:N3} كجم",
                 BadgeType = "neutral"
             });
         }
@@ -867,7 +867,7 @@ public class FinanceController : ControllerBase
             SupplierId = po.SupplierId,
             Supplier = po.Supplier,
             MaterialName = !string.IsNullOrWhiteSpace(po.MaterialName) ? po.MaterialName : "مواد خرسانية / ركام",
-            Unit = !string.IsNullOrWhiteSpace(po.Unit) ? po.Unit : "طن",
+            Unit = !string.IsNullOrWhiteSpace(po.Unit) ? po.Unit : "كجم",
             Destination = po.Destination,
             OrderDate = po.OrderDate,
             ExpectedDeliveryDate = po.ExpectedDeliveryDate,
@@ -958,8 +958,13 @@ public class FinanceController : ControllerBase
             }
         }
 
+        if (!string.IsNullOrWhiteSpace(dto.Unit) && MeasurementUnit.IsTon(dto.Unit))
+        {
+            return BadRequest(ApiResponse.Fail("وحدة القياس المعتمدة لأوامر الشراء هي الكيلوجرام (كجم / KG) فقط."));
+        }
+
         var qty = Math.Round(dto.Quantity, 3);
-        var unitPrice = Math.Round(dto.UnitPrice, 2);
+        var unitPrice = Math.Round(dto.UnitPrice, 4);
         var totalVal = Math.Round(qty * unitPrice, 2);
 
         var po = new PurchaseOrder
@@ -971,7 +976,7 @@ public class FinanceController : ControllerBase
             Quantity = qty,
             RemainingQuantity = qty,
             DeliveredQuantity = 0m,
-            Unit = !string.IsNullOrWhiteSpace(dto.Unit) ? dto.Unit.Trim() : "طن",
+            Unit = MeasurementUnit.KilogramAr,
             PricePerTon = unitPrice,
             TonPrice = unitPrice,
             TotalValue = totalVal,
@@ -1047,17 +1052,22 @@ public class FinanceController : ControllerBase
 
         if (dto.Quantity < delivered)
         {
-            return BadRequest(ApiResponse.Fail($"لا يمكن تعديل الكمية المتعاقد عليها ({dto.Quantity:N3} طن) لتكون أقل من الكمية التي تم فوترتها وتسليمها بالفعل ({delivered:N3} طن)."));
+            return BadRequest(ApiResponse.Fail($"لا يمكن تعديل الكمية المتعاقد عليها ({dto.Quantity:N3} كجم) لتكون أقل من الكمية التي تم فوترتها وتسليمها بالفعل ({delivered:N3} كجم)."));
         }
 
         var oldQty = po.Quantity;
+
+        if (!string.IsNullOrWhiteSpace(dto.Unit) && MeasurementUnit.IsTon(dto.Unit))
+        {
+            return BadRequest(ApiResponse.Fail("وحدة القياس المعتمدة لأوامر الشراء هي الكيلوجرام (كجم / KG) فقط."));
+        }
 
         po.SupplierId = supplier.Id;
         po.Supplier = supplier.Name;
         po.MaterialName = dto.MaterialName.Trim();
         po.Quantity = Math.Round(dto.Quantity, 3);
-        po.Unit = !string.IsNullOrWhiteSpace(dto.Unit) ? dto.Unit.Trim() : "طن";
-        po.TonPrice = Math.Round(dto.UnitPrice, 2);
+        po.Unit = MeasurementUnit.KilogramAr;
+        po.TonPrice = Math.Round(dto.UnitPrice, 4);
         po.PricePerTon = po.TonPrice;
         po.TotalValue = Math.Round(po.Quantity * po.TonPrice, 2);
         po.DeliveredQuantity = delivered;
@@ -1187,7 +1197,7 @@ public class FinanceController : ControllerBase
 
             decimal expectedQty = poList.Sum(p => p.Quantity);
             decimal expectedPrice = poList.Sum(p => p.Quantity * (p.TonPrice > 0 ? p.TonPrice : (p.PricePerTon > 0 ? p.PricePerTon : 0m)));
-            decimal averageTonPrice = expectedQty > 0 ? Math.Round(expectedPrice / expectedQty, 2) : 0m;
+            decimal averageTonPrice = expectedQty > 0 ? Math.Round(expectedPrice / expectedQty, 4) : 0m;
 
             // 2. Cumulative Transportation for these PO(s)
             var transQuery = _context.Transportations.AsNoTracking()
@@ -1277,16 +1287,16 @@ public class FinanceController : ControllerBase
             // Step-by-step arithmetic explanations (Requirements 11, 12, 13)
             var steps = new List<string>
             {
-                $"الكمية المتوقعة: {expectedQty:N3} طن (تمثل إجمالي الكمية المتعاقد عليها لأوامر الشراء المحددة).",
-                $"متوسط سعر الطن: {averageTonPrice:N2} ج.م/طن (المحدد في عقود أوامر الشراء).",
-                $"القيمة المالية المتوقعة: {expectedQty:N3} طن × {averageTonPrice:N2} ج.م = {expectedPrice:N2} ج.م.",
-                $"هالك النقل التراكمي: {cumTransWaste:N3} طن (مجموع الفروق بين أوزان الميزان الداخلي والخارجي لحركات النقل).",
-                $"هالك التخزين التراكمي: {cumStorageWaste:N3} طن (مجموع الفروق بين أوزان الميزان الداخلي والخارجي لصادر المخزن).",
-                $"إجمالي الهالك = هالك النقل ({cumTransWaste:N3}) + هالك التخزين ({cumStorageWaste:N3}) = {totalWaste:N3} طن.",
-                $"القيمة المالية للهالك: {totalWaste:N3} طن × {averageTonPrice:N2} ج.م = {totalWastePrice:N2} ج.م.",
-                $"الكمية المسلمة الفعلية = الكمية المتوقعة ({expectedQty:N3}) - إجمالي الهالك ({totalWaste:N3}) = {deliveredQty:N3} طن.",
-                $"القيمة المالية للكمية المسلمة: {deliveredQty:N3} طن × {averageTonPrice:N2} ج.م = {deliveredPrice:N2} ج.م.",
-                $"الكمية المتبقية: {remainingQty:N3} طن بقيمة تعاقدية {remainingPrice:N2} ج.م.",
+                $"الكمية المتوقعة: {expectedQty:N3} كجم (تمثل إجمالي الكمية المتعاقد عليها لأوامر الشراء المحددة).",
+                $"متوسط سعر الكيلوجرام: {averageTonPrice:N2} ج.م/كجم (المحدد في عقود أوامر الشراء).",
+                $"القيمة المالية المتوقعة: {expectedQty:N3} كجم × {averageTonPrice:N2} ج.م = {expectedPrice:N2} ج.م.",
+                $"هالك النقل التراكمي: {cumTransWaste:N3} كجم (مجموع الفروق بين أوزان الميزان الداخلي والخارجي لحركات النقل).",
+                $"هالك التخزين التراكمي: {cumStorageWaste:N3} كجم (مجموع الفروق بين أوزان الميزان الداخلي والخارجي لصادر المخزن).",
+                $"إجمالي الهالك = هالك النقل ({cumTransWaste:N3}) + هالك التخزين ({cumStorageWaste:N3}) = {totalWaste:N3} كجم.",
+                $"القيمة المالية للهالك: {totalWaste:N3} كجم × {averageTonPrice:N2} ج.م = {totalWastePrice:N2} ج.م.",
+                $"الكمية المسلمة الفعلية = الكمية المتوقعة ({expectedQty:N3}) - إجمالي الهالك ({totalWaste:N3}) = {deliveredQty:N3} كجم.",
+                $"القيمة المالية للكمية المسلمة: {deliveredQty:N3} كجم × {averageTonPrice:N2} ج.م = {deliveredPrice:N2} ج.م.",
+                $"الكمية المتبقية: {remainingQty:N3} كجم بقيمة تعاقدية {remainingPrice:N2} ج.م.",
                 $"نسبة أداء المصنع (الكمية) = ({deliveredQty:N3} / {expectedQty:N3}) × 100 = {perfPct:F2}%.",
                 $"نسبة الأداء المالي = ({deliveredPrice:N2} / {expectedPrice:N2}) × 100 = {perfPricePct:F2}%."
             };
@@ -1343,22 +1353,22 @@ public class FinanceController : ControllerBase
                 ExpectedQuantity = expectedQty,
                 TonPrice = averageTonPrice,
                 ExpectedPrice = expectedPrice,
-                ExpectedFormula = $"{expectedQty:N3} طن × {averageTonPrice:N2} ج.م = {expectedPrice:N2} ج.م",
+                ExpectedFormula = $"{expectedQty:N3} كجم × {averageTonPrice:N2} ج.م = {expectedPrice:N2} ج.م",
                 DeliveredQuantity = deliveredQty,
                 DeliveredPrice = deliveredPrice,
-                DeliveredFormula = $"{expectedQty:N3} طن (المتوقع) - {totalWaste:N3} طن (الهالك) = {deliveredQty:N3} طن",
+                DeliveredFormula = $"{expectedQty:N3} كجم (المتوقع) - {totalWaste:N3} كجم (الهالك) = {deliveredQty:N3} كجم",
                 TransportationWasteQuantity = cumTransWaste,
                 TransportationWastePrice = cumTransWastePrice,
-                TransportationWasteFormula = $"مجموع هالك حركات النقل = {cumTransWaste:N3} طن (بقيمة {cumTransWastePrice:N2} ج.م)",
+                TransportationWasteFormula = $"مجموع هالك حركات النقل = {cumTransWaste:N3} كجم (بقيمة {cumTransWastePrice:N2} ج.م)",
                 StorageWasteQuantity = cumStorageWaste,
                 StorageWastePrice = cumStorageWastePrice,
-                StorageWasteFormula = $"مجموع هالك حركات المخازن = {cumStorageWaste:N3} طن (بقيمة {cumStorageWastePrice:N2} ج.م)",
+                StorageWasteFormula = $"مجموع هالك حركات المخازن = {cumStorageWaste:N3} كجم (بقيمة {cumStorageWastePrice:N2} ج.م)",
                 TotalWasteQuantity = totalWaste,
                 TotalWastePrice = totalWastePrice,
-                TotalWasteFormula = $"هالك النقل ({cumTransWaste:N3}) + هالك التخزين ({cumStorageWaste:N3}) = {totalWaste:N3} طن",
+                TotalWasteFormula = $"هالك النقل ({cumTransWaste:N3}) + هالك التخزين ({cumStorageWaste:N3}) = {totalWaste:N3} كجم",
                 RemainingQuantity = remainingQty,
                 RemainingPrice = remainingPrice,
-                RemainingFormula = $"{remainingQty:N3} طن × {averageTonPrice:N2} ج.م = {remainingPrice:N2} ج.م",
+                RemainingFormula = $"{remainingQty:N3} كجم × {averageTonPrice:N2} ج.م = {remainingPrice:N2} ج.م",
                 QuantityPerformancePercentage = perfPct,
                 QuantityPerformanceFormula = $"({deliveredQty:N3} / {expectedQty:N3}) × 100 = {perfPct:F2}%",
                 PricePerformancePercentage = perfPricePct,
@@ -1399,8 +1409,8 @@ public class FinanceController : ControllerBase
                 ProjectedCompletionDate = projDate,
                 ExpectedFinalFinancialYield = Math.Max(0, expectedPrice - totalWastePrice),
                 ForecastingSummaryArabic = avgDailyQty > 0
-                    ? $"بناءً على متوسط توريد فعلي قدره {avgDailyQty:N2} طن/يوم عبر {cumTransList.Count} نقلة منفذة، يُتوقع استكمال الكميات المتبقية ({expectedRemQty:N2} طن) خلال {estimatedDays} يوماً تشغيلياً تقريباً بحلول {projDate:yyyy-MM-dd}."
-                    : $"المتبقي للتوريد {expectedRemQty:N2} طن بقيمة متوقعة {expectedRemVal:N2} ج.م في انتظار استئناف دورة حركات النقل لتحديد متوسط الإنجاز اليومي."
+                    ? $"بناءً على متوسط توريد فعلي قدره {avgDailyQty:N2} كجم/يوم عبر {cumTransList.Count} نقلة منفذة، يُتوقع استكمال الكميات المتبقية ({expectedRemQty:N2} كجم) خلال {estimatedDays} يوماً تشغيلياً تقريباً بحلول {projDate:yyyy-MM-dd}."
+                    : $"المتبقي للتوريد {expectedRemQty:N2} كجم بقيمة متوقعة {expectedRemVal:N2} ج.م في انتظار استئناف دورة حركات النقل لتحديد متوسط الإنجاز اليومي."
             };
 
             return Ok(ApiResponse<FinancePerformanceDetailsDto>.Ok(detailsDto));
@@ -1522,8 +1532,8 @@ public class FinanceController : ControllerBase
                     // PO exists in Transportation but wasn't in PO table yet
                     var supplier = !string.IsNullOrWhiteSpace(latestTrans.Source) ? latestTrans.Source.Trim() : "المورد الرئيسي للخرسانة";
                     var orderDate = firstTrans.TransactionDate;
-                    var estimatedTonPrice = 1450.00m;
-                    var estimatedPoQty = Math.Max(transSupplied * 1.2m, 100.0m);
+                    var estimatedTonPrice = 1.45m;
+                    var estimatedPoQty = Math.Max(transSupplied * 1.2m, 100000.0m);
                     var poVal = Math.Round(estimatedPoQty * estimatedTonPrice, 2);
 
                     var poPaymentsSum = allPayments
@@ -1608,7 +1618,7 @@ public class FinanceController : ControllerBase
             {
                 // Ensure proper precision
                 r.PoQuantity = Math.Round(r.PoQuantity, 3);
-                r.TonPrice = Math.Round(r.TonPrice, 2);
+                r.TonPrice = Math.Round(r.TonPrice, 4);
                 r.SuppliedQuantity = Math.Round(r.SuppliedQuantity, 3);
 
                 // 5. قيمة أمر الشراء = كمية أمر الشراء × سعر الطن
@@ -1975,7 +1985,7 @@ public class FinanceController : ControllerBase
                     Direction = "In",
                     Status = t.ReceivingStatus ?? "مستلم",
                     User = t.ShippingSupervisor ?? "مسؤول الشحن",
-                    Details = $"توريد {t.NetWeight:N3} طن خامة {t.MaterialType} | سيارة: {t.CarNumber} | هالك: {t.WasteQuantity:N3} طن",
+                    Details = $"توريد {t.NetWeight:N3} كجم خامة {t.MaterialType} | سيارة: {t.CarNumber} | هالك: {t.WasteQuantity:N3} كجم",
                     ReferenceNumber = t.InternalWeighbridgeCode ?? t.BillOfLadingFileName
                 });
             }
@@ -3175,7 +3185,7 @@ public class FinanceController : ControllerBase
                 OrderedQuantity = p.Quantity,
                 PreviouslyInvoicedQuantity = prevInvoiced,
                 RemainingQuantity = remaining,
-                Unit = !string.IsNullOrWhiteSpace(p.Unit) ? p.Unit : "طن",
+                Unit = !string.IsNullOrWhiteSpace(p.Unit) ? p.Unit : "كجم",
                 UnitPrice = tonPrice,
                 TotalValue = Math.Round(p.Quantity * tonPrice, 2),
                 OrderDate = p.OrderDate,
@@ -3239,7 +3249,7 @@ public class FinanceController : ControllerBase
                 TotalTransportedQuantity = t.NetWeight,
                 PreviouslyInvoicedQuantity = invoiced,
                 RemainingInvoicableQuantity = remaining,
-                Unit = "طن",
+                Unit = "كجم",
                 TransactionDate = t.TransactionDate,
                 Destination = !string.IsNullOrWhiteSpace(t.Destination) ? t.Destination : (prj.ProjectName ?? "-"),
                 ProjectCodeId = prj.Id,
@@ -3546,7 +3556,7 @@ public class FinanceController : ControllerBase
                 if (qtyToBill > remainingOrderQty + 0.0001m)
                 {
                     await dbTransaction.RollbackAsync();
-                    return BadRequest(ApiResponse.Fail($"الكمية المطلوبة ({qtyToBill:N3} {po.Unit ?? "طن"}) تتجاوز الكمية المتبقية للتوريد في أمر الشراء ({remainingOrderQty:N3} {po.Unit ?? "طن"})."));
+                    return BadRequest(ApiResponse.Fail($"الكمية المطلوبة ({qtyToBill:N3} {po.Unit ?? "كجم"}) تتجاوز الكمية المتبقية للتوريد في أمر الشراء ({remainingOrderQty:N3} {po.Unit ?? "كجم"})."));
                 }
 
                 // Unit Price logic: Default to PO price, allow Finance Manager to edit
@@ -3563,7 +3573,7 @@ public class FinanceController : ControllerBase
 
                 string? priceChangedBy = null;
                 DateTime? priceChangedAt = null;
-                if (Math.Abs(invoiceUnitPrice - poTonPrice) > 0.001m)
+                if (Math.Abs(invoiceUnitPrice - poTonPrice) > 0.0001m)
                 {
                     priceChangedBy = currentUserName;
                     priceChangedAt = DateTime.UtcNow;
@@ -3608,7 +3618,7 @@ public class FinanceController : ControllerBase
                             PurchaseOrderId = po.Id,
                             PONumber = po.PONumber,
                             Quantity = it.Quantity ?? qtyToBill,
-                            Unit = !string.IsNullOrWhiteSpace(po.Unit) ? po.Unit : "طن",
+                            Unit = !string.IsNullOrWhiteSpace(po.Unit) ? po.Unit : "كجم",
                             UnitPrice = it.UnitPrice > 0 ? it.UnitPrice : invoiceUnitPrice,
                             LineTotal = Math.Round((it.Quantity ?? qtyToBill) * (it.UnitPrice > 0 ? it.UnitPrice : invoiceUnitPrice), 3),
                             Destination = po.Destination,
@@ -3624,7 +3634,7 @@ public class FinanceController : ControllerBase
                         PONumber = po.PONumber,
                         ProductName = materialName,
                         Quantity = qtyToBill,
-                        Unit = !string.IsNullOrWhiteSpace(po.Unit) ? po.Unit : "طن",
+                        Unit = !string.IsNullOrWhiteSpace(po.Unit) ? po.Unit : "كجم",
                         UnitPrice = invoiceUnitPrice,
                         LineTotal = subtotal,
                         Destination = po.Destination,
@@ -3845,7 +3855,7 @@ public class FinanceController : ControllerBase
                 if (remainingInvoicable <= 0.0001m)
                 {
                     await dbTransaction.RollbackAsync();
-                    return BadRequest(ApiResponse.Fail($"معاملة النقل #{t.TransactionNumber} تم فوترة كامل كميتها مسبقاً ({t.NetWeight:N3} طن). لا يمكن تكرار فوترتها."));
+                    return BadRequest(ApiResponse.Fail($"معاملة النقل #{t.TransactionNumber} تم فوترة كامل كميتها مسبقاً ({t.NetWeight:N3} كجم). لا يمكن تكرار فوترتها."));
                 }
 
                 decimal qtyToBill = (itemDto.Quantity.HasValue && itemDto.Quantity.Value > 0)
@@ -3855,7 +3865,7 @@ public class FinanceController : ControllerBase
                 if (qtyToBill > remainingInvoicable + 0.0001m)
                 {
                     await dbTransaction.RollbackAsync();
-                    return BadRequest(ApiResponse.Fail($"الكمية المطلوبة ({qtyToBill:N3} طن) للمعاملة #{t.TransactionNumber} تتجاوز الرصيد المتاح للفوترة ({remainingInvoicable:N3} طن)."));
+                    return BadRequest(ApiResponse.Fail($"الكمية المطلوبة ({qtyToBill:N3} كجم) للمعاملة #{t.TransactionNumber} تتجاوز الرصيد المتاح للفوترة ({remainingInvoicable:N3} كجم)."));
                 }
 
                 decimal lineTotal = Math.Round(qtyToBill * itemDto.UnitPrice, 3);
@@ -3871,7 +3881,7 @@ public class FinanceController : ControllerBase
                     BatchNumber = t.BatchNumber,
                     ProductionOrderNumber = t.ProductionOrderId.HasValue ? $"PO-{t.ProductionOrderId}" : null,
                     Quantity = qtyToBill,
-                    Unit = "طن",
+                    Unit = "كجم",
                     UnitPrice = Math.Round(itemDto.UnitPrice, 3),
                     LineTotal = lineTotal,
                     Destination = t.Destination,
@@ -4074,7 +4084,7 @@ public class FinanceController : ControllerBase
                     var maxAllowed = Math.Max(0m, netWeight - otherInvoiced);
                     if (itemDto.Quantity.Value > maxAllowed + 0.0001m)
                     {
-                        return BadRequest(ApiResponse.Fail($"الكمية المطلوبة ({itemDto.Quantity.Value:N3} طن) تتجاوز المتاح للفوترة ({maxAllowed:N3} طن)."));
+                        return BadRequest(ApiResponse.Fail($"الكمية المطلوبة ({itemDto.Quantity.Value:N3} كجم) تتجاوز المتاح للفوترة ({maxAllowed:N3} كجم)."));
                     }
                     existingItem.Quantity = Math.Round(itemDto.Quantity.Value, 3);
                 }
