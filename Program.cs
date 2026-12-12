@@ -231,11 +231,80 @@ builder.Services.AddAuthentication(options =>
                  path.StartsWithSegments("/api/attendance/attachments", StringComparison.OrdinalIgnoreCase) ||
                  path.StartsWithSegments("/api/transportation/attachments", StringComparison.OrdinalIgnoreCase) ||
                  path.StartsWithSegments("/api/storage/attachments", StringComparison.OrdinalIgnoreCase) ||
-                 path.StartsWithSegments("/api/laboratory/attachments", StringComparison.OrdinalIgnoreCase)))
+                 path.StartsWithSegments("/api/laboratory/attachments", StringComparison.OrdinalIgnoreCase) ||
+                 path.StartsWithSegments("/api/it-admin/attachments", StringComparison.OrdinalIgnoreCase)))
             {
                 context.Token = accessToken;
             }
             return Task.CompletedTask;
+        },
+        OnTokenValidated = async context =>
+        {
+            var idVal = context.Principal?.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+            if (!Guid.TryParse(idVal, out var userId))
+            {
+                context.Fail("Invalid user identifier claim.");
+                return;
+            }
+
+            var db = context.HttpContext.RequestServices.GetRequiredService<FaceStoneDbContext>();
+            var user = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions
+                .FirstOrDefaultAsync(Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.AsNoTracking(db.Users), u => u.Id == userId);
+
+            if (user == null || user.IsSuspended || !user.IsActive)
+            {
+                context.Fail("Account is suspended, inactive, or deleted.");
+                return;
+            }
+
+            // Server-side JWT logout revocation enforcement
+            var jti = context.Principal?.FindFirst(System.IdentityModel.Tokens.Jwt.JwtRegisteredClaimNames.Jti)?.Value;
+            var rawAuth = context.HttpContext.Request.Headers.Authorization.FirstOrDefault();
+            var rawJwt = (!string.IsNullOrWhiteSpace(rawAuth) && rawAuth.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
+                ? rawAuth.Substring("Bearer ".Length).Trim()
+                : (context.HttpContext.Request.Query["access_token"].FirstOrDefault()
+                    ?? context.HttpContext.Request.Query["token"].FirstOrDefault());
+            string? fallbackHashKey = null;
+            if (!string.IsNullOrWhiteSpace(rawJwt))
+            {
+                using var sha = System.Security.Cryptography.SHA256.Create();
+                fallbackHashKey = "tok:" + Convert.ToHexString(sha.ComputeHash(Encoding.UTF8.GetBytes(rawJwt)));
+            }
+
+            var isRevoked = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions
+                .AnyAsync(
+                    Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.AsNoTracking(db.RevokedTokens),
+                    rt => (!string.IsNullOrEmpty(jti) && rt.TokenKey == jti) ||
+                          (!string.IsNullOrEmpty(fallbackHashKey) && rt.TokenKey == fallbackHashKey));
+
+            if (isRevoked)
+            {
+                context.Fail("Session has been terminated via logout.");
+                return;
+            }
+
+            if (context.Principal?.Identity is System.Security.Claims.ClaimsIdentity identity)
+            {
+                var existingRoleClaim = identity.FindFirst(System.Security.Claims.ClaimTypes.Role);
+                if (existingRoleClaim != null) identity.RemoveClaim(existingRoleClaim);
+                identity.AddClaim(new System.Security.Claims.Claim(System.Security.Claims.ClaimTypes.Role, user.Role));
+
+                var existingDeptClaim = identity.FindFirst("department");
+                if (existingDeptClaim != null) identity.RemoveClaim(existingDeptClaim);
+                identity.AddClaim(new System.Security.Claims.Claim("department",
+                    string.IsNullOrWhiteSpace(user.Department)
+                        ? FaceStone.Web.Models.AppRoles.GetDefaultDepartmentForRole(user.Role)
+                        : user.Department));
+
+                var existingMustChangeClaim = identity.FindFirst("mustChangePassword");
+                if (existingMustChangeClaim != null) identity.RemoveClaim(existingMustChangeClaim);
+                identity.AddClaim(new System.Security.Claims.Claim("mustChangePassword", user.MustChangePassword ? "true" : "false"));
+            }
+
+            if (user.MustChangePassword)
+            {
+                context.HttpContext.Items["MustChangePassword"] = true;
+            }
         }
     };
 });
@@ -369,6 +438,7 @@ builder.Services.AddCors(options =>
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddSingleton<IProductionShiftService, ProductionShiftService>();
 builder.Services.AddScoped<IWarehouseInventoryService, WarehouseInventoryService>();
+builder.Services.AddScoped<ICompanyAttachmentsService, CompanyAttachmentsService>();
 
 var app = builder.Build();
 
@@ -456,6 +526,29 @@ app.Use(async (context, next) =>
 app.UseRouting();
 
 app.UseAuthentication();
+
+app.Use(async (context, next) =>
+{
+    if (context.Items.TryGetValue("MustChangePassword", out var val) && val is true)
+    {
+        var reqPath = context.Request.Path.Value ?? string.Empty;
+        if (reqPath.StartsWith("/api/", StringComparison.OrdinalIgnoreCase) &&
+            !reqPath.StartsWith("/api/auth/", StringComparison.OrdinalIgnoreCase))
+        {
+            context.Response.StatusCode = StatusCodes.Status403Forbidden;
+            context.Response.ContentType = "application/json";
+            await context.Response.WriteAsJsonAsync(new
+            {
+                success = false,
+                code = "MUST_CHANGE_PASSWORD",
+                message = "يجب تغيير كلمة المرور الافتراضية عند أول تسجيل دخول قبل استخدام النظام."
+            });
+            return;
+        }
+    }
+    await next();
+});
+
 app.UseAuthorization();
 
 // Health Check Endpoint for deployment verification

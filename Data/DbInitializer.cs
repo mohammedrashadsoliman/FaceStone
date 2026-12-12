@@ -76,10 +76,69 @@ BEGIN
         PhoneNumber NVARCHAR(30) NOT NULL,
         PasswordHash NVARCHAR(256) NOT NULL,
         CreatedAt DATETIME2 NOT NULL CONSTRAINT DF_Users_CreatedAt DEFAULT GETUTCDATE(),
-        Role NVARCHAR(50) NOT NULL CONSTRAINT DF_Users_Role DEFAULT 'Employee'
+        Role NVARCHAR(50) NOT NULL CONSTRAINT DF_Users_Role DEFAULT 'Employee',
+        Department NVARCHAR(100) NOT NULL CONSTRAINT DF_Users_Department DEFAULT '',
+        Status NVARCHAR(30) NOT NULL CONSTRAINT DF_Users_Status DEFAULT 'Active',
+        IsActive BIT NOT NULL CONSTRAINT DF_Users_IsActive DEFAULT 1,
+        IsSuspended BIT NOT NULL CONSTRAINT DF_Users_IsSuspended DEFAULT 0,
+        SuspensionReason NVARCHAR(500) NULL,
+        SuspendedAt DATETIME2 NULL,
+        SuspendedBy NVARCHAR(150) NULL,
+        MustChangePassword BIT NOT NULL CONSTRAINT DF_Users_MustChangePassword DEFAULT 0,
+        PasswordChangedAt DATETIME2 NULL,
+        LastLoginAt DATETIME2 NULL,
+        UpdatedAt DATETIME2 NULL,
+        UpdatedBy NVARCHAR(150) NULL
     );
     CREATE UNIQUE INDEX IX_Users_Email ON Users(Email);
     CREATE UNIQUE INDEX IX_Users_Username ON Users(Username);
+END
+ELSE
+BEGIN
+    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Users') AND name = 'Department')
+        ALTER TABLE Users ADD Department NVARCHAR(100) NOT NULL CONSTRAINT DF_Users_Department DEFAULT '';
+    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Users') AND name = 'Status')
+        ALTER TABLE Users ADD Status NVARCHAR(30) NOT NULL CONSTRAINT DF_Users_Status DEFAULT 'Active';
+    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Users') AND name = 'IsActive')
+        ALTER TABLE Users ADD IsActive BIT NOT NULL CONSTRAINT DF_Users_IsActive DEFAULT 1;
+    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Users') AND name = 'IsSuspended')
+        ALTER TABLE Users ADD IsSuspended BIT NOT NULL CONSTRAINT DF_Users_IsSuspended DEFAULT 0;
+    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Users') AND name = 'SuspensionReason')
+        ALTER TABLE Users ADD SuspensionReason NVARCHAR(500) NULL;
+    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Users') AND name = 'SuspendedAt')
+        ALTER TABLE Users ADD SuspendedAt DATETIME2 NULL;
+    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Users') AND name = 'SuspendedBy')
+        ALTER TABLE Users ADD SuspendedBy NVARCHAR(150) NULL;
+    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Users') AND name = 'MustChangePassword')
+        ALTER TABLE Users ADD MustChangePassword BIT NOT NULL CONSTRAINT DF_Users_MustChangePassword DEFAULT 0;
+    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Users') AND name = 'PasswordChangedAt')
+        ALTER TABLE Users ADD PasswordChangedAt DATETIME2 NULL;
+    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Users') AND name = 'LastLoginAt')
+        ALTER TABLE Users ADD LastLoginAt DATETIME2 NULL;
+    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Users') AND name = 'UpdatedAt')
+        ALTER TABLE Users ADD UpdatedAt DATETIME2 NULL;
+    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Users') AND name = 'UpdatedBy')
+        ALTER TABLE Users ADD UpdatedBy NVARCHAR(150) NULL;
+END
+
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'AccountAuditLogs')
+BEGIN
+    CREATE TABLE AccountAuditLogs (
+        Id BIGINT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+        ActorUserId UNIQUEIDENTIFIER NULL,
+        ActorUsername NVARCHAR(100) NOT NULL DEFAULT '',
+        ActorName NVARCHAR(150) NOT NULL DEFAULT '',
+        TargetUserId UNIQUEIDENTIFIER NULL,
+        TargetUsername NVARCHAR(100) NOT NULL DEFAULT '',
+        TargetName NVARCHAR(150) NOT NULL DEFAULT '',
+        Action NVARCHAR(80) NOT NULL,
+        Details NVARCHAR(1000) NULL,
+        IpAddress NVARCHAR(64) NULL,
+        Timestamp DATETIME2 NOT NULL CONSTRAINT DF_AccountAuditLogs_Timestamp DEFAULT SYSUTCDATETIME()
+    );
+    CREATE INDEX IX_AccountAuditLogs_Timestamp ON AccountAuditLogs(Timestamp);
+    CREATE INDEX IX_AccountAuditLogs_TargetUserId ON AccountAuditLogs(TargetUserId);
+    CREATE INDEX IX_AccountAuditLogs_Action ON AccountAuditLogs(Action);
 END
 
 IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'ChatMessages')
@@ -1749,6 +1808,71 @@ BEGIN
     CREATE INDEX IX_WarehouseBatches_Status ON WarehouseBatches(Status);
 END
 
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'WarehouseEquipment')
+BEGIN
+    CREATE TABLE WarehouseEquipment (
+        Id INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+        EquipmentName NVARCHAR(200) NOT NULL,
+        Description NVARCHAR(1000) NULL,
+        Notes NVARCHAR(1000) NULL,
+        Status NVARCHAR(30) NOT NULL CONSTRAINT DF_WarehouseEquipment_Status DEFAULT 'Available',
+        CurrentHolderUserId UNIQUEIDENTIFIER NULL,
+        CurrentHolderName NVARCHAR(150) NULL,
+        LentAt DATETIME2 NULL,
+        ActiveLendingRecordId INT NULL,
+        CreatedBy NVARCHAR(150) NOT NULL DEFAULT '',
+        ClientRequestId NVARCHAR(64) NULL,
+        CreatedAt DATETIME2 NOT NULL CONSTRAINT DF_WarehouseEquipment_CreatedAt DEFAULT GETUTCDATE(),
+        UpdatedAt DATETIME2 NULL
+    );
+    CREATE INDEX IX_WarehouseEquipment_Status ON WarehouseEquipment(Status);
+    CREATE INDEX IX_WarehouseEquipment_EquipmentName ON WarehouseEquipment(EquipmentName);
+    CREATE UNIQUE INDEX IX_WarehouseEquipment_ClientRequestId ON WarehouseEquipment(ClientRequestId) WHERE ClientRequestId IS NOT NULL;
+END
+
+IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('WarehouseEquipment') AND name = 'ClientRequestId')
+BEGIN
+    ALTER TABLE WarehouseEquipment ADD ClientRequestId NVARCHAR(64) NULL;
+    CREATE UNIQUE INDEX IX_WarehouseEquipment_ClientRequestId ON WarehouseEquipment(ClientRequestId) WHERE ClientRequestId IS NOT NULL;
+END
+
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'RevokedTokens')
+BEGIN
+    CREATE TABLE RevokedTokens (
+        Id BIGINT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+        TokenKey NVARCHAR(128) NOT NULL,
+        UserId UNIQUEIDENTIFIER NOT NULL,
+        ExpiresAt DATETIME2 NOT NULL,
+        RevokedAt DATETIME2 NOT NULL CONSTRAINT DF_RevokedTokens_RevokedAt DEFAULT GETUTCDATE()
+    );
+    CREATE UNIQUE INDEX IX_RevokedTokens_TokenKey ON RevokedTokens(TokenKey);
+    CREATE INDEX IX_RevokedTokens_ExpiresAt ON RevokedTokens(ExpiresAt);
+END
+
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'WarehouseEquipmentLendingRecords')
+BEGIN
+    CREATE TABLE WarehouseEquipmentLendingRecords (
+        Id INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+        EquipmentId INT NOT NULL CONSTRAINT FK_WarehouseEquipmentLendingRecords_Equipment REFERENCES WarehouseEquipment(Id) ON DELETE CASCADE,
+        EmployeeUserId UNIQUEIDENTIFIER NOT NULL,
+        EmployeeName NVARCHAR(150) NOT NULL,
+        EmployeeUsername NVARCHAR(100) NULL,
+        EmployeeDepartment NVARCHAR(100) NULL,
+        LentAt DATETIME2 NOT NULL,
+        LendingNotes NVARCHAR(1000) NULL,
+        LentBy NVARCHAR(150) NOT NULL DEFAULT '',
+        IsReturned BIT NOT NULL CONSTRAINT DF_WarehouseEquipmentLending_IsReturned DEFAULT 0,
+        ReturnedAt DATETIME2 NULL,
+        ReturnNotes NVARCHAR(1000) NULL,
+        ReturnedBy NVARCHAR(150) NULL,
+        CreatedAt DATETIME2 NOT NULL CONSTRAINT DF_WarehouseEquipmentLending_CreatedAt DEFAULT GETUTCDATE()
+    );
+    CREATE INDEX IX_WarehouseEquipmentLendingRecords_EquipmentId ON WarehouseEquipmentLendingRecords(EquipmentId);
+    CREATE INDEX IX_WarehouseEquipmentLendingRecords_EmployeeUserId ON WarehouseEquipmentLendingRecords(EmployeeUserId);
+    CREATE INDEX IX_WarehouseEquipmentLendingRecords_IsReturned ON WarehouseEquipmentLendingRecords(IsReturned);
+    CREATE INDEX IX_WarehouseEquipmentLendingRecords_LentAt ON WarehouseEquipmentLendingRecords(LentAt);
+END
+
 IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('WarehouseBatches') AND name = 'LaboratoryCertificateId')
 BEGIN
     ALTER TABLE WarehouseBatches ADD LaboratoryCertificateId INT NULL;
@@ -2228,395 +2352,8 @@ IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = '2026
                 logger.LogWarning(exPrj, "[Seed] ProjectCodes seeding notice.");
             }
 
-            if (!await db.Users.AnyAsync(cts.Token))
-            {
-                logger.LogInformation("Database is empty. Seeding initial accounts...");
-
-                var defaultAccounts = new List<UserAccount>
-                {
-                    new UserAccount
-                    {
-                        Id = Guid.NewGuid(),
-                        FullName = "Sarah Mitchell",
-                        Username = "sarah_acc",
-                        Email = "sarah@facestone.com",
-                        PhoneNumber = "+20 10 1122 3344",
-                        CountryCode = "+20",
-                        Role = AppRoles.Accountant,
-                        PasswordHash = HashPassword("SecretPass123!"),
-                        CreatedAt = DateTime.UtcNow
-                    },
-                    new UserAccount
-                    {
-                        Id = Guid.NewGuid(),
-                        FullName = "Alexander Wright",
-                        Username = "alex_stone",
-                        Email = "alex@facestone.com",
-                        PhoneNumber = "+20 10 5566 7788",
-                        CountryCode = "+20",
-                        Role = AppRoles.SeniorStructuralEngineer,
-                        PasswordHash = HashPassword("Password123!"),
-                        CreatedAt = DateTime.UtcNow
-                    }
-                };
-
-                await db.Users.AddRangeAsync(defaultAccounts);
-                await db.SaveChangesAsync();
-                logger.LogInformation("Database seeded successfully with initial accounts.");
-            }
-
-            // Safe update: Ensure CEO, IT, and TRANSPORTATION_MANAGER roles exist for department testing
-            var ceoUser = await db.Users.FirstOrDefaultAsync(u => u.Role == AppRoles.CEO || u.Email == "kareem.ceo@facestone.com", cts.Token);
-            if (ceoUser != null)
-            {
-                ceoUser.PasswordHash = HashPassword("Password123!");
-            }
-            else
-            {
-                await db.Users.AddAsync(new UserAccount
-                {
-                    Id = Guid.NewGuid(),
-                    FullName = "Kareem Hassan",
-                    Username = "kareem_ceo",
-                    Email = "kareem.ceo@facestone.com",
-                    PhoneNumber = "+20 10 0011 2233",
-                    CountryCode = "+20",
-                    Role = AppRoles.CEO,
-                    PasswordHash = HashPassword("Password123!"),
-                    CreatedAt = DateTime.UtcNow
-                }, cts.Token);
-            }
-
-            var accUser = await db.Users.FirstOrDefaultAsync(u => u.Role == AppRoles.Accountant || u.Email == "sarah@facestone.com" || u.Username == "sarah_acc", cts.Token);
-            if (accUser != null)
-            {
-                accUser.PasswordHash = HashPassword("Password123!");
-                accUser.Role = AppRoles.Accountant;
-            }
-            else
-            {
-                await db.Users.AddAsync(new UserAccount
-                {
-                    Id = Guid.NewGuid(),
-                    FullName = "Sarah Mitchell",
-                    Username = "sarah_acc",
-                    Email = "sarah@facestone.com",
-                    PhoneNumber = "+20 10 1122 3344",
-                    CountryCode = "+20",
-                    Role = AppRoles.Accountant,
-                    PasswordHash = HashPassword("Password123!"),
-                    CreatedAt = DateTime.UtcNow
-                }, cts.Token);
-            }
-
-            var itUser = await db.Users.FirstOrDefaultAsync(u => u.Role == AppRoles.IT || u.Email == "it@facestone.com", cts.Token);
-            if (itUser == null)
-            {
-                await db.Users.AddAsync(new UserAccount
-                {
-                    Id = Guid.NewGuid(),
-                    FullName = "FaceStone IT Support",
-                    Username = "it_admin",
-                    Email = "it@facestone.com",
-                    PhoneNumber = "+20 10 7788 9900",
-                    CountryCode = "+20",
-                    Role = AppRoles.IT,
-                    PasswordHash = HashPassword("Password123!"),
-                    CreatedAt = DateTime.UtcNow
-                }, cts.Token);
-            }
-
-            var transUser = await db.Users.FirstOrDefaultAsync(u => u.Role == AppRoles.TransportationManager || u.Email == "transport@facestone.com", cts.Token);
-            if (transUser == null)
-            {
-                await db.Users.AddAsync(new UserAccount
-                {
-                    Id = Guid.NewGuid(),
-                    FullName = "Transportation Logistics Manager",
-                    Username = "transport_manager",
-                    Email = "transport@facestone.com",
-                    PhoneNumber = "+20 10 3344 5566",
-                    CountryCode = "+20",
-                    Role = AppRoles.TransportationManager,
-                    PasswordHash = HashPassword("Password123!"),
-                    CreatedAt = DateTime.UtcNow
-                }, cts.Token);
-            }
-
-            var storageUser = await db.Users.FirstOrDefaultAsync(u => u.Role == AppRoles.StorageManager || u.Role == "StorageManager" || u.Email == "storage@facestone.com", cts.Token);
-            if (storageUser == null)
-            {
-                await db.Users.AddAsync(new UserAccount
-                {
-                    Id = Guid.NewGuid(),
-                    FullName = "Storage & Factory Operations Manager",
-                    Username = "storage_manager",
-                    Email = "storage@facestone.com",
-                    PhoneNumber = "+20 10 4455 6677",
-                    CountryCode = "+20",
-                    Role = AppRoles.StorageManager,
-                    PasswordHash = HashPassword("Storage123!"),
-                    CreatedAt = DateTime.UtcNow
-                }, cts.Token);
-            }
-            else
-            {
-                storageUser.PasswordHash = HashPassword("Storage123!");
-                storageUser.Role = AppRoles.StorageManager;
-            }
-
-            var factoryManagerUser = await db.Users.FirstOrDefaultAsync(u => u.Role == AppRoles.FactoryManager || u.Email == "manager@facestone.com", cts.Token);
-            if (factoryManagerUser == null)
-            {
-                await db.Users.AddAsync(new UserAccount
-                {
-                    Id = Guid.NewGuid(),
-                    FullName = "Factory Manager",
-                    Username = "factory_manager",
-                    Email = "manager@facestone.com",
-                    PhoneNumber = "+20 10 5566 7788",
-                    CountryCode = "+20",
-                    Role = AppRoles.FactoryManager,
-                    PasswordHash = HashPassword("Manager123!"),
-                    CreatedAt = DateTime.UtcNow
-                }, cts.Token);
-            }
-            else
-            {
-                factoryManagerUser.PasswordHash = HashPassword("Manager123!");
-                factoryManagerUser.Role = AppRoles.FactoryManager;
-            }
-
-            // Ensure Finance Director exists for Payment Status management
-            var financeDirectorUser = await db.Users.FirstOrDefaultAsync(u => 
-                u.Role == AppRoles.FinanceDirector || 
-                u.Role == AppRoles.FinanceDirectorDisplay ||
-                u.Username == "finance_director" || 
-                u.Email == "director.finance@facestone.com", cts.Token);
-            if (financeDirectorUser == null)
-            {
-                await db.Users.AddAsync(new UserAccount
-                {
-                    Id = Guid.NewGuid(),
-                    FullName = "مدير الإدارة المالية",
-                    Username = "finance_director",
-                    Email = "director.finance@facestone.com",
-                    PhoneNumber = "+20 10 9988 7766",
-                    CountryCode = "+20",
-                    Role = AppRoles.FinanceDirector,
-                    PasswordHash = HashPassword("Director123!"),
-                    CreatedAt = DateTime.UtcNow
-                }, cts.Token);
-            }
-            else
-            {
-                financeDirectorUser.PasswordHash = HashPassword("Director123!");
-                financeDirectorUser.Role = AppRoles.FinanceDirector;
-            }
-
-            // Ensure Control & Monitoring user exists
-            var controlMonitoringUser = await db.Users.FirstOrDefaultAsync(u => 
-                u.Role == AppRoles.ControlMonitoring || 
-                u.Role == AppRoles.ControlMonitoringDisplay ||
-                u.Username == "control_monitoring" || 
-                u.Email == "control@facestone.com", cts.Token);
-            if (controlMonitoringUser == null)
-            {
-                await db.Users.AddAsync(new UserAccount
-                {
-                    Id = Guid.NewGuid(),
-                    FullName = "مراقب ومراجع العمليات (Control & Monitoring)",
-                    Username = "control_monitoring",
-                    Email = "control@facestone.com",
-                    PhoneNumber = "+20 10 8877 6655",
-                    CountryCode = "+20",
-                    Role = AppRoles.ControlMonitoring,
-                    PasswordHash = HashPassword("Password123!"),
-                    CreatedAt = DateTime.UtcNow
-                }, cts.Token);
-            }
-            else
-            {
-                controlMonitoringUser.PasswordHash = HashPassword("Password123!");
-                controlMonitoringUser.Role = AppRoles.ControlMonitoring;
-            }
-
-            // Ensure Attendance Employee user exists
-            var attendanceEmployeeUser = await db.Users.FirstOrDefaultAsync(u => 
-                u.Role == AppRoles.AttendanceEmployee || 
-                u.Role == AppRoles.AttendanceEmployeeDisplay ||
-                u.Username == "attendance_emp" || 
-                u.Email == "attendance@facestone.com", cts.Token);
-            if (attendanceEmployeeUser == null)
-            {
-                await db.Users.AddAsync(new UserAccount
-                {
-                    Id = Guid.NewGuid(),
-                    FullName = "Tamer Hosny (مسؤول الحضور والانصراف)",
-                    Username = "attendance_emp",
-                    Email = "attendance@facestone.com",
-                    PhoneNumber = "+20 10 9988 7766",
-                    CountryCode = "+20",
-                    Role = AppRoles.AttendanceEmployee,
-                    PasswordHash = HashPassword("Password123!"),
-                    CreatedAt = DateTime.UtcNow
-                }, cts.Token);
-            }
-            else
-            {
-                attendanceEmployeeUser.PasswordHash = HashPassword("Password123!");
-                attendanceEmployeeUser.Role = AppRoles.AttendanceEmployee;
-            }
-
-            await db.SaveChangesAsync(cts.Token);
-
-            // Ensure Physical Laboratory Employee exists
-            var physLabUser = await db.Users.FirstOrDefaultAsync(u => 
-                u.Role == AppRoles.PhysicalLabEmployee || 
-                u.Role == AppRoles.PhysicalLabEmployeeDisplay ||
-                u.Username == "phys_lab" || 
-                u.Email == "phys.lab@facestone.com", cts.Token);
-            if (physLabUser == null)
-            {
-                await db.Users.AddAsync(new UserAccount
-                {
-                    Id = Guid.NewGuid(),
-                    FullName = "Eng. Tarek Mahmoud (مسؤول المعمل الفيزيائي)",
-                    Username = "phys_lab",
-                    Email = "phys.lab@facestone.com",
-                    PhoneNumber = "+20 10 2233 4455",
-                    CountryCode = "+20",
-                    Role = AppRoles.PhysicalLabEmployee,
-                    PasswordHash = HashPassword("Password123!"),
-                    CreatedAt = DateTime.UtcNow
-                }, cts.Token);
-            }
-            else
-            {
-                physLabUser.PasswordHash = HashPassword("Password123!");
-                physLabUser.Role = AppRoles.PhysicalLabEmployee;
-            }
-
-            // Ensure Chemical Laboratory Employee exists
-            var chemLabUser = await db.Users.FirstOrDefaultAsync(u => 
-                u.Role == AppRoles.ChemicalLabEmployee || 
-                u.Role == AppRoles.ChemicalLabEmployeeDisplay ||
-                u.Username == "chem_lab" || 
-                u.Email == "chem.lab@facestone.com", cts.Token);
-            if (chemLabUser == null)
-            {
-                await db.Users.AddAsync(new UserAccount
-                {
-                    Id = Guid.NewGuid(),
-                    FullName = "Chemist Mona Adel (مسؤولة المعمل الكيميائي)",
-                    Username = "chem_lab",
-                    Email = "chem.lab@facestone.com",
-                    PhoneNumber = "+20 10 3344 5577",
-                    CountryCode = "+20",
-                    Role = AppRoles.ChemicalLabEmployee,
-                    PasswordHash = HashPassword("Password123!"),
-                    CreatedAt = DateTime.UtcNow
-                }, cts.Token);
-            }
-            else
-            {
-                chemLabUser.PasswordHash = HashPassword("Password123!");
-                chemLabUser.Role = AppRoles.ChemicalLabEmployee;
-            }
-
-            await db.SaveChangesAsync(cts.Token);
-
-            // Ensure Production Manager exists
-            var prodManagerUser = await db.Users.FirstOrDefaultAsync(u => 
-                u.Role == AppRoles.ProductionManager || 
-                u.Role == AppRoles.ProductionManagerDisplay ||
-                u.Username == "prod_manager" || 
-                u.Email == "prod.manager@facestone.com", cts.Token);
-            if (prodManagerUser == null)
-            {
-                await db.Users.AddAsync(new UserAccount
-                {
-                    Id = Guid.NewGuid(),
-                    FullName = "Eng. Hesham Farouk (مدير الإنتاج)",
-                    Username = "prod_manager",
-                    Email = "prod.manager@facestone.com",
-                    PhoneNumber = "+20 10 4455 8899",
-                    CountryCode = "+20",
-                    Role = AppRoles.ProductionManager,
-                    PasswordHash = HashPassword("Production123!"),
-                    CreatedAt = DateTime.UtcNow
-                }, cts.Token);
-            }
-            else
-            {
-                prodManagerUser.PasswordHash = HashPassword("Production123!");
-                prodManagerUser.Role = AppRoles.ProductionManager;
-            }
-
-            // Ensure Production Manager 2 (Ahmed Nabil) exists with ProductionManager role
-            var prodEmployeeUser = await db.Users.FirstOrDefaultAsync(u => 
-                u.Username == "prod_employee" || 
-                u.Email == "prod.employee@facestone.com", cts.Token);
-            if (prodEmployeeUser == null)
-            {
-                await db.Users.AddAsync(new UserAccount
-                {
-                    Id = Guid.NewGuid(),
-                    FullName = "Ahmed Nabil (مدير الإنتاج - الوردية الثانية)",
-                    Username = "prod_employee",
-                    Email = "prod.employee@facestone.com",
-                    PhoneNumber = "+20 10 7788 9900",
-                    CountryCode = "+20",
-                    Role = AppRoles.ProductionManager,
-                    PasswordHash = HashPassword("Production123!"),
-                    CreatedAt = DateTime.UtcNow
-                }, cts.Token);
-            }
-            else
-            {
-                prodEmployeeUser.FullName = "Ahmed Nabil (مدير الإنتاج - الوردية الثانية)";
-                prodEmployeeUser.PasswordHash = HashPassword("Production123!");
-                prodEmployeeUser.Role = AppRoles.ProductionManager;
-            }
-
-            await db.SaveChangesAsync(cts.Token);
-
-            // Ensure the 4 Attendance Employees exist
-            var attEmployeesToSeed = new[]
-            {
-                new { Id = Guid.Parse("4d921788-cae2-4dc4-ada2-ed6941fc2357"), FullName = "Mohammed Nageh", Username = "mohammed_nageh", Email = "mohammed.nageh@facestone.com" },
-                new { Id = Guid.Parse("c48ab326-6023-4de8-8bc6-9f37cde04841"), FullName = "Abdelkader", Username = "abdelkader", Email = "abdelkader@facestone.com" },
-                new { Id = Guid.Parse("344d322d-b33a-4a8a-aae0-659a2b85ff21"), FullName = "Hassan", Username = "hassan", Email = "hassan@facestone.com" },
-                new { Id = Guid.Parse("0bec6ac6-0eec-429c-acbd-dfc952acbc4e"), FullName = "Ashraf", Username = "ashraf", Email = "ashraf@facestone.com" }
-            };
-
-            foreach (var emp in attEmployeesToSeed)
-            {
-                var existing = await db.Users.FirstOrDefaultAsync(u => u.Id == emp.Id || u.Username == emp.Username || u.FullName == emp.FullName, cts.Token);
-                if (existing == null)
-                {
-                    await db.Users.AddAsync(new UserAccount
-                    {
-                        Id = emp.Id,
-                        FullName = emp.FullName,
-                        Username = emp.Username,
-                        Email = emp.Email,
-                        Role = AppRoles.Employee,
-                        PhoneNumber = "+20 10 0000 0000",
-                        CountryCode = "+20",
-                        PasswordHash = HashPassword("Employee123!"),
-                        CreatedAt = DateTime.UtcNow
-                    }, cts.Token);
-                }
-                else if (string.IsNullOrWhiteSpace(existing.Role) || existing.Role != AppRoles.Employee)
-                {
-                    existing.Role = AppRoles.Employee;
-                }
-            }
-            await db.SaveChangesAsync(cts.Token);
-
-            // Ensure dedicated test account exists for every department
-            await SeedDepartmentTestAccountsAsync(db, logger, cts.Token);
+            // Clean up legacy test/demo accounts and idempotently ensure real employee accounts exist
+            await SynchronizeRealEmployeeAccountsAsync(db, logger, cts.Token);
 
             // Initialize Production Sequences if needed
             var seqTypes = new[] { "ORDER", "BATCH", "OUTPUT", "REWORK", "DAILY_SUBMISSION" };
@@ -3600,100 +3337,7 @@ IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = '2026
                 }, cts.Token);
             }
 
-            // Fake Employees & Financial / Attendance / Lending Records
-            var testEmpId1 = Guid.Parse("11111111-2222-3333-4444-555555555551");
-            if (!await db.Users.AnyAsync(u => u.Id == testEmpId1, cts.Token))
-            {
-                logger.LogInformation("Seeding fake employee accounts and HR/Lending data...");
-                var testUser1 = new UserAccount
-                {
-                    Id = testEmpId1,
-                    FullName = "المهندس أسامة عبد الله - TEST",
-                    Username = "test_engineer",
-                    Email = "test.engineer@facestone.com",
-                    PhoneNumber = "+201099990001",
-                    Role = "SENIOR STRUCTURAL ENGINEER",
-                    PasswordHash = HashPassword("TestPass123!"),
-                    CreatedAt = DateTime.UtcNow.AddMonths(-6)
-                };
-                await db.Users.AddAsync(testUser1, cts.Token);
-
-                await db.EmployeeFinancialRecords.AddAsync(new EmployeeFinancialRecord
-                {
-                    UserId = testEmpId1,
-                    BasicSalary = 18000.00m,
-                    NetSalary = 17200.00m,
-                    Allowances = 1200.00m,
-                    InsuranceDeductions = 2000.00m,
-                    UpdatedAt = DateTime.UtcNow.AddDays(-1)
-                }, cts.Token);
-
-                await db.EmployeeLendings.AddAsync(new EmployeeLending
-                {
-                    UserId = testEmpId1,
-                    LendingAmount = 10000.00m,
-                    PaidAmount = 4000.00m,
-                    RemainingAmount = 6000.00m,
-                    RequestDate = DateTime.UtcNow.AddDays(-20),
-                    ApprovalStatus = "Approved",
-                    ApprovedBy = "الرئيس التنفيذي",
-                    Notes = "سلفة شخصية بخصم شهري 1000 ج.م",
-                    CreatedAt = DateTime.UtcNow.AddDays(-20)
-                }, cts.Token);
-
-                for (int i = 1; i <= 20; i++)
-                {
-                    await db.AttendanceRecords.AddAsync(new AttendanceRecord
-                    {
-                        UserId = testEmpId1,
-                        Date = DateTime.UtcNow.Date.AddDays(-i),
-                        Status = i == 5 ? "Absent" : "Present",
-                        CheckInTime = DateTime.UtcNow.Date.AddDays(-i).AddHours(8).AddMinutes(15),
-                        CheckOutTime = DateTime.UtcNow.Date.AddDays(-i).AddHours(16).AddMinutes(30),
-                        Notes = i == 5 ? "إجازة اعتيادية معتمدة" : "حضور منتظم"
-                    }, cts.Token);
-                }
-            }
-
-            var testEmpId2 = Guid.Parse("11111111-2222-3333-4444-555555555552");
-            if (!await db.Users.AnyAsync(u => u.Id == testEmpId2, cts.Token))
-            {
-                var testUser2 = new UserAccount
-                {
-                    Id = testEmpId2,
-                    FullName = "فني التشغيل عادل مراد - TEST",
-                    Username = "test_operator",
-                    Email = "test.operator@facestone.com",
-                    PhoneNumber = "+201099990002",
-                    Role = "Employee",
-                    PasswordHash = HashPassword("TestPass123!"),
-                    CreatedAt = DateTime.UtcNow.AddMonths(-4)
-                };
-                await db.Users.AddAsync(testUser2, cts.Token);
-
-                await db.EmployeeFinancialRecords.AddAsync(new EmployeeFinancialRecord
-                {
-                    UserId = testEmpId2,
-                    BasicSalary = 9500.00m,
-                    NetSalary = 9100.00m,
-                    Allowances = 600.00m,
-                    InsuranceDeductions = 1000.00m,
-                    UpdatedAt = DateTime.UtcNow.AddDays(-1)
-                }, cts.Token);
-
-                for (int i = 1; i <= 20; i++)
-                {
-                    await db.AttendanceRecords.AddAsync(new AttendanceRecord
-                    {
-                        UserId = testEmpId2,
-                        Date = DateTime.UtcNow.Date.AddDays(-i),
-                        Status = "Present",
-                        CheckInTime = DateTime.UtcNow.Date.AddDays(-i).AddHours(8),
-                        CheckOutTime = DateTime.UtcNow.Date.AddDays(-i).AddHours(16),
-                        Notes = "حضور منتظم"
-                    }, cts.Token);
-                }
-            }
+            // Legacy test employee rows removed — preserve genuine business and operational history.
 
             // ========================================================================
             // CONTROL & MONITORING TEST DATA (Requirement 18: Clearly identifiable TEST data)
@@ -4317,150 +3961,206 @@ IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = '2026
     /// Seeds dedicated, secure, idempotent test accounts for every department in FaceStone.
     /// Works seamlessly in both local development and published MonsterASP SQL Server environments.
     /// </summary>
-    public static async Task SeedDepartmentTestAccountsAsync(FaceStoneDbContext db, ILogger logger, CancellationToken ct = default)
+    /// <summary>
+    /// Idempotently removes legacy test/demo user accounts while preserving business/operational data,
+    /// and creates the 8 official FaceStone employee accounts once using pre-computed secure hashes
+    /// (zero plaintext passwords stored in source code, configuration, logs, or database).
+    /// </summary>
+    public static async Task SynchronizeRealEmployeeAccountsAsync(FaceStoneDbContext db, ILogger logger, CancellationToken ct = default)
     {
-        var testAccounts = new[]
+        var legacyTestUsernames = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "sarah_acc", "alex_stone", "kareem_ceo", "it_admin", "transport_manager",
+            "storage_manager", "factory_manager", "finance_director", "control_monitoring",
+            "attendance_emp", "phys_lab", "chem_lab", "prod_manager", "prod_employee",
+            "mohammed_nageh", "abdelkader", "hassan", "ashraf", "coordinator",
+            "test_engineer", "test_operator", "test_management", "test_finance",
+            "test_transport", "test_storage", "test_laboratory", "test_production",
+            "test_attendance", "test_suppliers", "test_coordinator"
+        };
+
+        var legacyTestUsers = await db.Users
+            .Where(u => legacyTestUsernames.Contains(u.Username) ||
+                        u.Username.ToLower().StartsWith("test_") ||
+                        u.Username.ToLower().StartsWith("demo_") ||
+                        u.FullName.ToUpper().EndsWith("- TEST"))
+            .ToListAsync(ct);
+
+        if (legacyTestUsers.Count > 0)
+        {
+            var removedUsernames = legacyTestUsers.Select(u => u.Username).ToList();
+            db.Users.RemoveRange(legacyTestUsers);
+            await db.SaveChangesAsync(ct);
+
+            await db.AccountAuditLogs.AddAsync(new AccountAuditLog
+            {
+                ActorUsername = "SYSTEM",
+                ActorName = "System Startup",
+                TargetUsername = "LEGACY_TEST_ACCOUNTS",
+                TargetName = $"{legacyTestUsers.Count} Test Accounts",
+                Action = "TEST_ACCOUNTS_CLEANUP",
+                Details = $"Removed legacy test accounts: {string.Join(", ", removedUsernames)}",
+                Timestamp = DateTime.UtcNow
+            }, ct);
+            await db.SaveChangesAsync(ct);
+            logger.LogInformation("[SECURITY] Removed {Count} legacy test/demo accounts from Users table.", legacyTestUsers.Count);
+        }
+
+        // Pre-computed salted SHA256 hashes (compatible with AuthService.HashPassword) — no plaintext passwords in code
+        var realEmployees = new[]
         {
             new
             {
-                Username = "test_management",
-                Email = "test.management@facestone.com",
-                FullName = "مدير إدارة المصنع (Management)",
-                Role = AppRoles.FactoryManager,
-                Password = "Password123!",
-                Phone = "+20 10 9900 0001"
+                FullName = "Mohammed Daha",
+                Username = "m.daha",
+                Email = "m.daha@facestone.com",
+                Phone = "+20 10 0000 0001",
+                Role = AppRoles.CEO,
+                Department = "Management",
+                PasswordHash = "RhsI+atpv56BKOfz1A7vIhiXoNhRodA9Kj1RvYlE3/w="
             },
             new
             {
-                Username = "test_finance",
-                Email = "test.finance@facestone.com",
-                FullName = "المحاسب المالي (Finance)",
-                Role = AppRoles.Accountant,
-                Password = "Password123!",
-                Phone = "+20 10 9900 0002"
+                FullName = "Rashad",
+                Username = "rashad.it",
+                Email = "rashad.it@facestone.com",
+                Phone = "+20 10 0000 0002",
+                Role = AppRoles.IT,
+                Department = "IT / Admin",
+                PasswordHash = "mm3oZG9xEEQcGF9OY8Cms5SZbFVTAJ9NpBk/vTczAYY="
             },
             new
             {
-                Username = "test_transport",
-                Email = "test.transport@facestone.com",
-                FullName = "مسؤول حركة النقل واللوجستيات (Transport)",
+                FullName = "Mohammed Nagah",
+                Username = "m.nagah",
+                Email = "m.nagah@facestone.com",
+                Phone = "+20 10 0000 0003",
                 Role = AppRoles.TransportationManager,
-                Password = "Password123!",
-                Phone = "+20 10 9900 0003"
+                Department = "Transportation & Logistics",
+                PasswordHash = "Zqov3bFHckMVc4YLefMf+5R/ft7qWAQ3u8GJeWkxqg4="
             },
             new
             {
-                Username = "test_storage",
-                Email = "test.storage@facestone.com",
-                FullName = "أمين المستودعات والمخازن (Storage)",
+                FullName = "Mohammed Abdel Kader",
+                Username = "m.abdelkader",
+                Email = "m.abdelkader@facestone.com",
+                Phone = "+20 10 0000 0004",
                 Role = AppRoles.StorageManager,
-                Password = "Password123!",
-                Phone = "+20 10 9900 0004"
+                Department = "Warehouse",
+                PasswordHash = "NEJIlQVblFq5xivpEAOBWA8WDlTEAcwKKtEkPdG+WaA="
             },
             new
             {
-                Username = "test_laboratory",
-                Email = "test.laboratory@facestone.com",
-                FullName = "كيميائي فحص الجودة والمعمل (Laboratory)",
-                Role = AppRoles.PhysicalLabEmployee,
-                Password = "Password123!",
-                Phone = "+20 10 9900 0005"
+                FullName = "Aya",
+                Username = "aya.lab",
+                Email = "aya.lab@facestone.com",
+                Phone = "+20 10 0000 0005",
+                Role = AppRoles.LaboratoryManager,
+                Department = "Laboratory",
+                PasswordHash = "Y1HdHae91rShdmtqdAW6GOQrIU8tiEbYctfHEogvb44="
             },
             new
             {
-                Username = "test_production",
-                Email = "test.production@facestone.com",
-                FullName = "مدير خطوط الإنتاج والتشغيل (Production)",
+                FullName = "Ahmed Fathy",
+                Username = "a.fathy",
+                Email = "a.fathy@facestone.com",
+                Phone = "+20 10 0000 0006",
                 Role = AppRoles.ProductionManager,
-                Password = "Password123!",
-                Phone = "+20 10 9900 0006"
+                Department = "Production",
+                PasswordHash = "bqLczrSPqeI+FV655gHrk0y4dREjL7jS908Ck0U0khw="
             },
             new
             {
-                Username = "test_attendance",
-                Email = "test.attendance@facestone.com",
-                FullName = "مسؤول سجلات الحضور والانصراف (Attendance)",
-                Role = AppRoles.AttendanceEmployee,
-                Password = "Password123!",
-                Phone = "+20 10 9900 0007"
+                FullName = "Hanaa",
+                Username = "hanaa.mgmt",
+                Email = "hanaa.mgmt@facestone.com",
+                Phone = "+20 10 0000 0007",
+                Role = AppRoles.ManagementEmployee,
+                Department = "Management",
+                PasswordHash = "umRPWdC/zfEPtEx2NGm6u511V2UOdfotDswQtoPbEOg="
             },
             new
             {
-                Username = "test_suppliers",
-                Email = "test.suppliers@facestone.com",
-                FullName = "مسؤول الموردين والتعاقدات (Suppliers)",
-                Role = AppRoles.FinanceManager,
-                Password = "Password123!",
-                Phone = "+20 10 9900 0008"
-            },
-            new
-            {
-                Username = "test_coordinator",
-                Email = "test.coordinator@facestone.com",
-                FullName = "مسؤول التنسيق والمتابعة (Coordinator)",
-                Role = AppRoles.Coordinator,
-                Password = "Password123!",
-                Phone = "+20 10 9900 0009"
-            },
-            new
-            {
-                Username = "coordinator",
-                Email = "coordinator@facestone.com",
-                FullName = "مسؤول التنسيق والمتابعة",
-                Role = AppRoles.Coordinator,
-                Password = "Password123!",
-                Phone = "+20 10 9988 7766"
+                FullName = "Rana",
+                Username = "rana.mgmt",
+                Email = "rana.mgmt@facestone.com",
+                Phone = "+20 10 0000 0008",
+                Role = AppRoles.ManagementEmployee,
+                Department = "Management",
+                PasswordHash = "4oJtHAaiYHoc3G9VjrruP270vVyKzyP3fdQIsu4k6gA="
             }
         };
 
-        var passHash = HashPassword("Password123!");
-        bool changed = false;
+        var alreadyInitiallySeeded = await db.AccountAuditLogs
+            .AnyAsync(a => a.Action == "INITIAL_EMPLOYEES_SEEDED", ct);
 
-        foreach (var acc in testAccounts)
+        if (!alreadyInitiallySeeded)
         {
-            var user = await db.Users.FirstOrDefaultAsync(u => u.Username == acc.Username || u.Email == acc.Email, ct);
-            if (user == null)
+            var createdUsers = new List<string>();
+            foreach (var emp in realEmployees)
             {
-                await db.Users.AddAsync(new UserAccount
+                var exists = await db.Users.AnyAsync(
+                    u => u.Username.ToLower() == emp.Username.ToLower() ||
+                         u.Email.ToLower() == emp.Email.ToLower(), ct);
+
+                if (!exists)
                 {
-                    Id = Guid.NewGuid(),
-                    FullName = acc.FullName,
-                    Username = acc.Username,
-                    Email = acc.Email,
-                    PhoneNumber = acc.Phone,
-                    CountryCode = "+20",
-                    Role = acc.Role,
-                    PasswordHash = passHash,
-                    CreatedAt = DateTime.UtcNow
-                }, ct);
-                changed = true;
-                logger.LogInformation("[SEED] Created dedicated test account '{Username}' for department role '{Role}'.", acc.Username, acc.Role);
-            }
-            else
-            {
-                bool userUpdated = false;
-                if (user.Role != acc.Role)
-                {
-                    user.Role = acc.Role;
-                    userUpdated = true;
-                }
-                if (user.PasswordHash != passHash)
-                {
-                    user.PasswordHash = passHash;
-                    userUpdated = true;
-                }
-                if (userUpdated)
-                {
-                    changed = true;
-                    logger.LogInformation("[SEED] Synchronized test account '{Username}' role/credentials.", acc.Username);
+                    await db.Users.AddAsync(new UserAccount
+                    {
+                        Id = Guid.NewGuid(),
+                        FullName = emp.FullName,
+                        Username = emp.Username,
+                        Email = emp.Email,
+                        CountryCode = "+20",
+                        PhoneNumber = emp.Phone,
+                        Role = emp.Role,
+                        Department = emp.Department,
+                        Status = "Active",
+                        IsActive = true,
+                        IsSuspended = false,
+                        MustChangePassword = true,
+                        PasswordHash = emp.PasswordHash,
+                        CreatedAt = DateTime.UtcNow
+                    }, ct);
+                    createdUsers.Add($"{emp.Username} ({emp.Role})");
                 }
             }
-        }
 
-        if (changed)
-        {
             await db.SaveChangesAsync(ct);
-            logger.LogInformation("[SEED] All 8 department test accounts verified in database.");
+
+            await db.AccountAuditLogs.AddAsync(new AccountAuditLog
+            {
+                ActorUsername = "SYSTEM",
+                ActorName = "System Startup",
+                TargetUsername = "ALL_INITIAL_EMPLOYEES",
+                TargetName = "8 Real Employee Accounts",
+                Action = "INITIAL_EMPLOYEES_SEEDED",
+                Details = createdUsers.Count > 0
+                    ? $"Initialized accounts with MustChangePassword=true: {string.Join(", ", createdUsers)}"
+                    : "Verified initial employee accounts already present.",
+                Timestamp = DateTime.UtcNow
+            }, ct);
+            await db.SaveChangesAsync(ct);
+            logger.LogInformation("[SEED] Initial real employee accounts verified/provisioned ({CreatedCount} created).", createdUsers.Count);
+        }
+        else
+        {
+            // On subsequent restarts/deployments: NEVER duplicate accounts, recreate deleted users, or reset passwords.
+            // Only ensure Department/Status metadata is populated if empty.
+            var usersMissingDept = await db.Users
+                .Where(u => string.IsNullOrEmpty(u.Department) || string.IsNullOrEmpty(u.Status))
+                .ToListAsync(ct);
+            if (usersMissingDept.Count > 0)
+            {
+                foreach (var u in usersMissingDept)
+                {
+                    if (string.IsNullOrWhiteSpace(u.Department))
+                        u.Department = AppRoles.GetDefaultDepartmentForRole(u.Role);
+                    if (string.IsNullOrWhiteSpace(u.Status))
+                        u.Status = u.IsSuspended ? "Suspended" : (u.IsActive ? "Active" : "Inactive");
+                }
+                await db.SaveChangesAsync(ct);
+            }
         }
     }
 

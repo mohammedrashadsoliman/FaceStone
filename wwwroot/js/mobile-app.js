@@ -1,4 +1,4 @@
-﻿/* ==========================================================================
+/* ==========================================================================
    FACESTONE MOBILE APPLICATION CONTROLLER (PWA)
    Service Worker Registration, Bottom Navigation, Touch Gestures, Camera & Install Prompt
    ========================================================================== */
@@ -361,7 +361,7 @@
       const isAccountant = role.includes('ACCOUNT');
       const isTransManager = role.includes('TRANSPORT');
       const isStorageManager = role.includes('STORAGE');
-      const isFactoryManager = role.includes('FACTORY');
+      const isFactoryManager = role.includes('FACTORY') || role.includes('MANAGEMENT');
 
       const hasFinance = (isCeo || isIt || isAccountant);
       const hasTrans = (isCeo || isIt || isTransManager);

@@ -38,7 +38,7 @@
   <!-- Control & Monitoring Department Stylesheet -->
   <link rel="stylesheet" href="/css/control-monitoring.css?v=20261007_v3">
   <!-- Storage Department Stylesheet (Item Card & Material Management) -->
-  <link rel="stylesheet" href="/css/storage.css?v=20261012_v1">
+  <link rel="stylesheet" href="/css/storage.css?v=20261212_equipment">
   <link rel="stylesheet" href="/css/laboratory.css?v=20261027_v2">
   <!-- Production Department Stylesheet (Orders, In-Process QC, Output & Traceability) -->
   <link rel="stylesheet" href="/css/production.css?v=20261025_v1">
@@ -366,9 +366,489 @@
             </div>
           </div>
 
+          <!-- IT ADMINISTRATION & ACCOUNTS CARD -->
+          <div class="dept-card dept-card-it-admin" id="card-dept-it-admin" style="display: none;">
+            <div class="dept-card-top">
+              <div class="dept-card-icon-wrap" style="background: rgba(30, 58, 138, 0.12); color: #1E3A8A;">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                  <circle cx="12" cy="10" r="3"/>
+                </svg>
+              </div>
+              <span class="dept-card-badge active" style="background: #DBEAFE; color: #1E40AF;">صلاحية تقنية المعلومات (IT)</span>
+            </div>
+            <div class="dept-card-body">
+              <h3 class="dept-card-title">إدارة تقنية المعلومات والحسابات</h3>
+              <p class="dept-card-tagline">إدارة الموظفين، الصلاحيات، وكلمات المرور</p>
+              <p class="dept-card-desc">
+                إنشاء وتعديل حسابات الموظفين، تعيين الصلاحيات والأقسام، إعادة ضبط كلمات المرور، حظر أو تفعيل الحسابات، ومتابعة سجل التدقيق الأمني.
+              </p>
+            </div>
+            <div class="dept-card-footer">
+              <button type="button" class="btn-enter-dept" id="btn-enter-it-admin" style="background: #1E3A8A; color: #FFFFFF;">
+                <span>دخول لوحة إدارة الحسابات</span>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+              </button>
+            </div>
+          </div>
+
         </div>
       </div>
       
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       IT Administrator Account Management Dashboard
+       ======================================================================== -->
+  <div class="transportation-page-root" id="it-admin-page-root" dir="rtl" style="display: none;">
+    <style>
+      .it-kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+      .it-kpi-card { background: #fff; border: 1px solid #E2E8F0; border-radius: 14px; padding: 1.15rem 1.25rem; box-shadow: 0 1px 3px rgba(15,23,42,0.05); }
+      .it-kpi-label { font-size: 0.82rem; font-weight: 700; color: #64748B; margin-bottom: 0.35rem; }
+      .it-kpi-val { font-size: 1.75rem; font-weight: 900; color: #0F172A; }
+      .it-panel-card { background: #fff; border: 1px solid #E2E8F0; border-radius: 16px; padding: 1.35rem; box-shadow: 0 2px 6px rgba(15,23,42,0.04); margin-bottom: 1.5rem; }
+      .it-toolbar { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; justify-content: space-between; margin-bottom: 1rem; }
+      .it-filters-row { display: flex; flex-wrap: wrap; gap: 0.65rem; flex: 1; }
+      .it-input, .it-select { padding: 0.55rem 0.85rem; border: 1px solid #CBD5E1; border-radius: 9px; font-family: inherit; font-size: 0.86rem; background: #fff; color: #0F172A; min-width: 170px; }
+      .it-btn-primary { background: #1E3A8A; color: #fff; border: none; border-radius: 9px; padding: 0.6rem 1.15rem; font-weight: 700; font-family: inherit; font-size: 0.86rem; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+      .it-btn-primary:hover { background: #1E40AF; }
+      .it-btn-secondary { background: #F1F5F9; color: #334155; border: 1px solid #CBD5E1; border-radius: 9px; padding: 0.55rem 1rem; font-weight: 700; font-family: inherit; font-size: 0.85rem; cursor: pointer; }
+      .it-table-wrap { overflow-x: auto; border: 1px solid #E2E8F0; border-radius: 12px; }
+      .it-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; text-align: right; }
+      .it-table th { background: #F8FAFC; color: #334155; font-weight: 800; padding: 0.85rem 0.9rem; border-bottom: 1px solid #E2E8F0; white-space: nowrap; }
+      .it-table td { padding: 0.8rem 0.9rem; border-bottom: 1px solid #F1F5F9; vertical-align: middle; }
+      .it-table tr:hover td { background: #F8FAFC; }
+      .it-badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 0.74rem; font-weight: 800; }
+      .it-badge-active { background: #DCFCE7; color: #166534; }
+      .it-badge-suspended { background: #FEE2E2; color: #991B1B; }
+      .it-badge-inactive { background: #E2E8F0; color: #475569; }
+      .it-badge-warn { background: #FEF3C7; color: #92400E; }
+      .it-badge-audit { background: #EFF6FF; color: #1E40AF; font-family: monospace; }
+      .it-action-btn { border: 1px solid #CBD5E1; background: #fff; color: #1E293B; border-radius: 7px; padding: 4px 9px; font-size: 0.76rem; font-weight: 700; cursor: pointer; font-family: inherit; }
+      .it-action-btn:hover:not(:disabled) { background: #F1F5F9; }
+      .it-action-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+      .it-btn-suspend { color: #B45309; border-color: #FCD34D; background: #FFFBEB; }
+      .it-btn-activate { color: #15803D; border-color: #86EFAC; background: #F0FDF4; }
+      .it-btn-delete { color: #B91C1C; border-color: #FCA5A5; background: #FEF2F2; }
+      .it-modal-backdrop { position: fixed; inset: 0; background: rgba(15,23,42,0.65); display: none; align-items: center; justify-content: center; z-index: 2200; padding: 1rem; }
+      .it-modal-dialog { background: #fff; border-radius: 16px; width: 100%; max-width: 560px; max-height: 92vh; overflow-y: auto; box-shadow: 0 20px 45px rgba(15,23,42,0.28); }
+      .it-modal-header { padding: 1.1rem 1.35rem; border-bottom: 1px solid #E2E8F0; display: flex; align-items: center; justify-content: space-between; }
+      .it-modal-body { padding: 1.25rem 1.35rem; }
+      .it-modal-footer { padding: 1rem 1.35rem; border-top: 1px solid #E2E8F0; display: flex; justify-content: flex-end; gap: 0.65rem; }
+      .it-form-field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 0.9rem; }
+      .it-form-field label { font-size: 0.82rem; font-weight: 700; color: #334155; }
+    </style>
+
+    <header class="trans-page-header" style="background: linear-gradient(135deg, #0F172A, #1E3A8A);">
+      <div class="trans-brand">
+        <img src="/images/facestone-logo-transparent.png" alt="FaceStone Logo" class="dept-brand-logo-img">
+        <div>
+          <span class="trans-title">FaceStone — IT Administration</span>
+          <span class="trans-tag">إدارة حسابات الموظفين والصلاحيات والأمان</span>
+        </div>
+      </div>
+
+      <div class="trans-header-actions">
+        <div class="trans-user-pill">
+          <div class="trans-user-avatar" id="it-admin-user-avatar">IT</div>
+          <div class="trans-user-meta">
+            <span class="trans-user-name" id="it-admin-user-name">Rashad</span>
+            <span class="trans-user-role" id="it-admin-user-role">مسؤول تقنية المعلومات والحسابات</span>
+          </div>
+        </div>
+        <button type="button" class="btn-back-departments" id="it-admin-back-to-departments-btn">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+          <span>العودة إلى الأقسام</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="trans-main-container" style="max-width: 1380px;">
+      <!-- Overview View (KPIs, All Company Attachments Card for Rashad, Accounts & Audit Logs) -->
+      <div id="it-admin-overview-view">
+      <!-- Summary KPIs -->
+      <div class="it-kpi-grid">
+        <div class="it-kpi-card">
+          <div class="it-kpi-label">إجمالي حسابات الموظفين</div>
+          <div class="it-kpi-val" id="it-kpi-total">0</div>
+        </div>
+        <div class="it-kpi-card" style="border-right: 4px solid #10B981;">
+          <div class="it-kpi-label">الحسابات النشطة</div>
+          <div class="it-kpi-val" id="it-kpi-active" style="color: #059669;">0</div>
+        </div>
+        <div class="it-kpi-card" style="border-right: 4px solid #EF4444;">
+          <div class="it-kpi-label">الحسابات الموقوفة / المحظورة</div>
+          <div class="it-kpi-val" id="it-kpi-suspended" style="color: #DC2626;">0</div>
+        </div>
+        <div class="it-kpi-card" style="border-right: 4px solid #F59E0B;">
+          <div class="it-kpi-label">بانتظار تغيير كلمة المرور الأولى</div>
+          <div class="it-kpi-val" id="it-kpi-pending-pwd" style="color: #D97706;">0</div>
+        </div>
+      </div>
+
+      <!-- Dedicated Card: All Company Attachments (Visible Exclusively to Rashad / IT Admin) -->
+      <div class="it-panel-card" id="card-it-all-attachments" role="button" tabindex="0" style="display: none; cursor: pointer; border: 1.5px solid #BFDBFE; background: linear-gradient(135deg, #FFFFFF 0%, #F8FAFC 65%, #EFF6FF 100%); transition: transform 0.15s ease, box-shadow 0.15s ease;">
+        <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem;">
+          <div style="display: flex; align-items: center; gap: 1rem;">
+            <div style="width: 54px; height: 54px; border-radius: 14px; background: rgba(30, 58, 138, 0.12); color: #1E3A8A; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                <polyline points="14 2 14 8 20 8"/>
+                <line x1="16" y1="13" x2="8" y2="13"/>
+                <line x1="16" y1="17" x2="8" y2="17"/>
+              </svg>
+            </div>
+            <div>
+              <div style="display: flex; align-items: center; gap: 0.65rem; flex-wrap: wrap;">
+                <h2 style="margin: 0; font-size: 1.15rem; font-weight: 900; color: #0F172A;">جميع مرفقات الشركة — All Company Attachments</h2>
+                <span class="it-badge" id="it-att-card-count-badge" style="background: #DBEAFE; color: #1E40AF;">جاري الفحص...</span>
+                <span class="it-badge it-badge-active">للقراءة فقط</span>
+              </div>
+              <p style="margin: 4px 0 0; font-size: 0.84rem; color: #475569;">
+                تصفح ومعاينة وتحميل كافة ملفات PDF و JPEG و JPG المرفوعة عبر جميع أقسام الشركة مع مصدر المعاملة، اسم الرافع، وتاريخ ووقت الرفع.
+              </p>
+            </div>
+          </div>
+          <button type="button" class="it-btn-primary" id="btn-enter-it-attachments" style="padding: 0.65rem 1.25rem;">
+            <span>استعراض جميع المرفقات</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Employee Accounts Management Table -->
+      <div class="it-panel-card">
+        <div class="it-toolbar">
+          <div>
+            <h2 style="margin:0; font-size:1.15rem; font-weight:800; color:#0F172A;">جدول حسابات الموظفين وصلاحيات الوصول</h2>
+            <p style="margin:3px 0 0; font-size:0.82rem; color:#64748B;">تُنفذ جميع الإجراءات مباشرة على قاعدة البيانات وتسري فوراً، دون تخزين أو عرض كلمات المرور كنص عادي.</p>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="it-btn-secondary" id="it-btn-refresh">🔄 تحديث البيانات</button>
+            <button type="button" class="it-btn-primary" id="it-btn-open-create">+ إنشاء حساب موظف جديد</button>
+          </div>
+        </div>
+
+        <div class="it-filters-row" style="margin-bottom: 1rem;">
+          <input type="text" id="it-filter-search" class="it-input" style="flex:1; min-width:220px;" placeholder="بحث بالاسم، اسم المستخدم، البريد أو الهاتف..." />
+          <select id="it-filter-department" class="it-select">
+            <option value="">كل الأقسام</option>
+          </select>
+          <select id="it-filter-role" class="it-select">
+            <option value="">كل الصلاحيات</option>
+          </select>
+          <select id="it-filter-status" class="it-select">
+            <option value="">كل الحالات</option>
+            <option value="Active">نشط (Active)</option>
+            <option value="Suspended">موقوف / محظور (Suspended)</option>
+            <option value="Inactive">غير مفعل (Inactive)</option>
+          </select>
+        </div>
+
+        <div class="it-table-wrap">
+          <table class="it-table">
+            <thead>
+              <tr>
+                <th>الموظف والبريد</th>
+                <th>اسم المستخدم والهاتف</th>
+                <th>الدور / الصلاحية</th>
+                <th>القسم</th>
+                <th>الحالة</th>
+                <th>آخر تسجيل دخول</th>
+                <th>الإجراءات الإدارية</th>
+              </tr>
+            </thead>
+            <tbody id="it-users-tbody">
+              <tr><td colspan="7" style="text-align:center; padding:1.5rem; color:#64748B;">جاري تحميل بيانات الموظفين...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Security & Account Audit Logs -->
+      <div class="it-panel-card">
+        <div style="margin-bottom: 0.85rem;">
+          <h3 style="margin:0; font-size:1.05rem; font-weight:800; color:#0F172A;">سجل التدقيق الأمني لإدارة الحسابات</h3>
+          <p style="margin:3px 0 0; font-size:0.8rem; color:#64748B;">توثيق تلقائي لعمليات الإنشاء، التعديل، تغيير الصلاحيات، إعادة ضبط كلمات المرور، الحظر والتفعيل، والحذف.</p>
+        </div>
+        <div class="it-table-wrap">
+          <table class="it-table">
+            <thead>
+              <tr>
+                <th>التاريخ والوقت</th>
+                <th>القائم بالإجراء</th>
+                <th>نوع العملية</th>
+                <th>الحساب المستهدف</th>
+                <th>التفاصيل</th>
+              </tr>
+            </thead>
+            <tbody id="it-audit-logs-tbody">
+              <tr><td colspan="5" style="text-align:center; padding:1.25rem; color:#64748B;">جاري التحميل...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      </div><!-- End #it-admin-overview-view -->
+
+      <!-- ==================================================================
+           Dedicated View: All Company Attachments (Rashad / IT Admin Only)
+           ================================================================== -->
+      <div id="it-attachments-view" style="display: none;">
+        <div class="it-panel-card" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem;">
+          <div style="display: flex; align-items: center; gap: 0.9rem; flex-wrap: wrap;">
+            <button type="button" class="it-btn-secondary" id="btn-it-attachments-back">
+              ← العودة للوحة تقنية المعلومات
+            </button>
+            <div>
+              <h2 style="margin: 0; font-size: 1.2rem; font-weight: 900; color: #0F172A;">جميع مرفقات الشركة — All Company Attachments</h2>
+              <p style="margin: 3px 0 0; font-size: 0.82rem; color: #64748B;">أرشيف موحد للقراءة فقط لكافة مرفقات PDF و JPEG و JPG المرفوعة من الموظفين عبر كل الأقسام.</p>
+            </div>
+          </div>
+          <div style="display: flex; align-items: center; gap: 0.6rem;">
+            <span class="it-badge it-badge-active">وصول حصري للقراءة فقط (Rashad)</span>
+            <button type="button" class="it-btn-secondary" id="it-att-btn-refresh">🔄 تحديث القائمة</button>
+          </div>
+        </div>
+
+        <!-- Attachments Summary KPIs -->
+        <div class="it-kpi-grid">
+          <div class="it-kpi-card" style="border-right: 4px solid #1E3A8A;">
+            <div class="it-kpi-label">المرفقات المطابقة للبحث</div>
+            <div class="it-kpi-val" id="it-att-kpi-total" style="color: #1E3A8A;">0</div>
+          </div>
+          <div class="it-kpi-card">
+            <div class="it-kpi-label">إجمالي مرفقات الشركة</div>
+            <div class="it-kpi-val" id="it-att-kpi-overall">0</div>
+          </div>
+          <div class="it-kpi-card" style="border-right: 4px solid #DC2626;">
+            <div class="it-kpi-label">مستندات PDF</div>
+            <div class="it-kpi-val" id="it-att-kpi-pdf" style="color: #DC2626;">0</div>
+          </div>
+          <div class="it-kpi-card" style="border-right: 4px solid #0284C7;">
+            <div class="it-kpi-label">صور JPEG / JPG</div>
+            <div class="it-kpi-val" id="it-att-kpi-images" style="color: #0284C7;">0</div>
+          </div>
+        </div>
+
+        <!-- Filters & Table -->
+        <div class="it-panel-card">
+          <div class="it-filters-row" style="margin-bottom: 1rem;">
+            <input type="text" id="it-att-filter-search" class="it-input" style="flex: 2; min-width: 240px;" placeholder="بحث باسم الملف، اسم الموظف، أو مرجع العملية..." />
+            <select id="it-att-filter-department" class="it-select">
+              <option value="ALL">كل الأقسام</option>
+            </select>
+            <select id="it-att-filter-filetype" class="it-select" style="min-width: 140px;">
+              <option value="ALL">كل الأنواع</option>
+              <option value="PDF">PDF</option>
+              <option value="JPEG">JPEG</option>
+              <option value="JPG">JPG</option>
+            </select>
+            <select id="it-att-filter-sourcetype" class="it-select">
+              <option value="ALL">كل مصادر العمليات</option>
+            </select>
+            <input type="date" id="it-att-filter-date-from" class="it-input" style="min-width: 145px;" title="من تاريخ" />
+            <input type="date" id="it-att-filter-date-to" class="it-input" style="min-width: 145px;" title="إلى تاريخ" />
+            <button type="button" class="it-btn-secondary" id="it-att-btn-clear-filters">مسح الفلاتر</button>
+          </div>
+
+          <div class="it-table-wrap">
+            <table class="it-table">
+              <thead>
+                <tr>
+                  <th>اسم الملف</th>
+                  <th>النوع</th>
+                  <th>القسم</th>
+                  <th>المصدر / السجل</th>
+                  <th>رُفع بواسطة</th>
+                  <th>تاريخ الرفع</th>
+                  <th>وقت الرفع</th>
+                  <th>المعاينة والتحميل</th>
+                </tr>
+              </thead>
+              <tbody id="it-att-tbody">
+                <tr><td colspan="8" style="text-align:center; padding:2rem; color:#64748B;">جاري تحميل مرفقات الشركة...</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Pagination -->
+          <div id="it-att-pagination-bar" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem; margin-top: 1rem;">
+            <div style="display: flex; align-items: center; gap: 0.6rem; font-size: 0.84rem; color: #475569;">
+              <span id="it-att-page-info">صفحة 1 من 1</span>
+              <select id="it-att-page-size" class="it-select" style="min-width: 95px; padding: 0.35rem 0.55rem;">
+                <option value="10">10 / صفحة</option>
+                <option value="25" selected>25 / صفحة</option>
+                <option value="50">50 / صفحة</option>
+                <option value="100">100 / صفحة</option>
+              </select>
+            </div>
+            <div style="display: flex; align-items: center; gap: 0.5rem;">
+              <button type="button" class="it-btn-secondary" id="it-att-btn-prev" disabled>السابق</button>
+              <button type="button" class="it-btn-secondary" id="it-att-btn-next" disabled>التالي</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Integrated Read-Only Attachment Preview Modal -->
+      <div class="it-modal-backdrop" id="it-att-preview-modal" role="dialog" aria-modal="true">
+        <div class="it-modal-dialog" style="max-width: 980px; width: 96%;">
+          <div class="it-modal-header">
+            <div style="min-width: 0;">
+              <h3 id="it-att-preview-title" style="margin: 0; font-weight: 800; color: #0F172A; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">معاينة المرفق</h3>
+              <div id="it-att-preview-meta" style="font-size: 0.8rem; color: #64748B; margin-top: 3px;"></div>
+            </div>
+            <button type="button" id="it-att-preview-close" class="it-btn-secondary" style="padding: 4px 10px;">✕</button>
+          </div>
+          <div class="it-modal-body" style="background: #F8FAFC; min-height: 440px; display: flex; align-items: center; justify-content: center;">
+            <div id="it-att-preview-status" style="color: #475569; font-weight: 700;">جاري تحميل المرفق الأصلي للمعاينة...</div>
+            <iframe id="it-att-preview-iframe" title="PDF Preview" style="display: none; width: 100%; height: 68vh; border: 1px solid #CBD5E1; border-radius: 8px; background: #FFFFFF;"></iframe>
+            <img id="it-att-preview-img" alt="Attachment Preview" style="display: none; max-width: 100%; max-height: 68vh; border-radius: 8px; box-shadow: 0 4px 14px rgba(15,23,42,0.12);" />
+          </div>
+          <div class="it-modal-footer" style="justify-content: space-between; flex-wrap: wrap;">
+            <button type="button" class="it-btn-secondary" id="it-att-modal-source-btn" style="display: none;">فتح قسم السجل المرتبط</button>
+            <div style="display: flex; gap: 0.6rem;">
+              <button type="button" class="it-btn-primary" id="it-att-modal-download-btn">تحميل الملف الأصلي</button>
+              <button type="button" class="it-btn-secondary" id="it-att-preview-cancel">إغلاق</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Create / Edit Account Modal -->
+    <div class="it-modal-backdrop" id="it-account-modal" role="dialog" aria-modal="true">
+      <div class="it-modal-dialog">
+        <div class="it-modal-header">
+          <h3 id="it-account-modal-title" style="margin:0; font-weight:800;">إنشاء حساب موظف جديد</h3>
+          <button type="button" id="it-account-modal-close" class="it-btn-secondary" style="padding:4px 10px;">✕</button>
+        </div>
+        <form id="it-account-form">
+          <div class="it-modal-body">
+            <input type="hidden" id="it-acc-id" />
+            <div class="it-form-field">
+              <label for="it-acc-fullname">الاسم الكامل للموظف *</label>
+              <input type="text" id="it-acc-fullname" class="it-input" required placeholder="مثال: Ahmed Fathy" />
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.75rem;">
+              <div class="it-form-field">
+                <label for="it-acc-username">اسم المستخدم (Username) *</label>
+                <input type="text" id="it-acc-username" class="it-input" required placeholder="a.fathy" />
+              </div>
+              <div class="it-form-field">
+                <label for="it-acc-phone">رقم الهاتف</label>
+                <input type="text" id="it-acc-phone" class="it-input" placeholder="+20 10 ..." />
+              </div>
+            </div>
+            <div class="it-form-field">
+              <label for="it-acc-email">البريد الإلكتروني للعمل *</label>
+              <input type="email" id="it-acc-email" class="it-input" required placeholder="name@facestone.com" />
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.75rem;">
+              <div class="it-form-field">
+                <label for="it-acc-role">الدور الوظيفي (الصلاحية) *</label>
+                <select id="it-acc-role" class="it-select" required></select>
+              </div>
+              <div class="it-form-field">
+                <label for="it-acc-department">القسم *</label>
+                <select id="it-acc-department" class="it-select" required></select>
+              </div>
+            </div>
+            <div class="it-form-field" id="it-acc-password-group">
+              <label for="it-acc-password">كلمة المرور الأولية * (8 أحرف على الأقل)</label>
+              <div style="display:flex; gap:8px;">
+                <input type="password" id="it-acc-password" class="it-input" style="flex:1;" minlength="8" placeholder="أدخل أو ولّد كلمة مرور أولية" />
+                <button type="button" id="it-btn-gen-acc-pwd" class="it-btn-secondary">🎲 توليد آمن</button>
+              </div>
+            </div>
+            <div id="it-acc-mustchange-group" style="display:flex; align-items:center; gap:8px; margin-top:4px;">
+              <input type="checkbox" id="it-acc-mustchange" checked />
+              <label for="it-acc-mustchange" style="font-size:0.84rem; font-weight:700; color:#334155;">إلزام الموظف بتغيير كلمة المرور عند أول تسجيل دخول</label>
+            </div>
+          </div>
+          <div class="it-modal-footer">
+            <button type="button" id="it-account-modal-cancel" class="it-btn-secondary">إلغاء</button>
+            <button type="submit" class="it-btn-primary">💾 حفظ البيانات</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Reset Password Modal -->
+    <div class="it-modal-backdrop" id="it-reset-pwd-modal" role="dialog" aria-modal="true">
+      <div class="it-modal-dialog" style="max-width:460px;">
+        <div class="it-modal-header">
+          <h3 style="margin:0; font-weight:800;">🔑 إعادة ضبط كلمة المرور</h3>
+          <button type="button" id="it-reset-pwd-close" class="it-btn-secondary" style="padding:4px 10px;">✕</button>
+        </div>
+        <form id="it-reset-pwd-form">
+          <div class="it-modal-body">
+            <div id="it-reset-pwd-target-info" style="font-weight:800; color:#1E3A8A; margin-bottom:0.75rem; background:#EFF6FF; padding:0.65rem 0.85rem; border-radius:8px;"></div>
+            <p style="font-size:0.8rem; color:#64748B; margin:0 0 1rem;">كلمات المرور مشفرة ولا يمكن عرض كلمة المرور الحالية. أدخل كلمة مرور مؤقتة جديدة للموظف.</p>
+            <div class="it-form-field">
+              <label for="it-reset-pwd-input">كلمة المرور الجديدة * (8 أحرف على الأقل)</label>
+              <div style="display:flex; gap:8px;">
+                <input type="password" id="it-reset-pwd-input" class="it-input" style="flex:1;" required minlength="8" />
+                <button type="button" id="it-btn-gen-reset-pwd" class="it-btn-secondary">🎲 توليد</button>
+              </div>
+            </div>
+            <div class="it-form-field">
+              <label for="it-reset-pwd-confirm">تأكيد كلمة المرور الجديدة *</label>
+              <input type="password" id="it-reset-pwd-confirm" class="it-input" required minlength="8" />
+            </div>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <input type="checkbox" id="it-reset-pwd-require-change" checked />
+              <label for="it-reset-pwd-require-change" style="font-size:0.84rem; font-weight:700; color:#334155;">إلزام الموظف بتغييرها عند تسجيل الدخول القادم</label>
+            </div>
+          </div>
+          <div class="it-modal-footer">
+            <button type="button" id="it-reset-pwd-cancel" class="it-btn-secondary">إلغاء</button>
+            <button type="submit" class="it-btn-primary">تعيين كلمة المرور</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Suspend / Ban Modal -->
+    <div class="it-modal-backdrop" id="it-suspend-modal" role="dialog" aria-modal="true">
+      <div class="it-modal-dialog" style="max-width:440px;">
+        <div class="it-modal-header">
+          <h3 style="margin:0; font-weight:800; color:#B45309;">⛔ حظر / تعليق حساب الموظف</h3>
+          <button type="button" id="it-suspend-close" class="it-btn-secondary" style="padding:4px 10px;">✕</button>
+        </div>
+        <form id="it-suspend-form">
+          <div class="it-modal-body">
+            <div id="it-suspend-target-info" style="font-weight:800; color:#991B1B; margin-bottom:0.85rem; background:#FEF2F2; padding:0.65rem 0.85rem; border-radius:8px;"></div>
+            <div class="it-form-field">
+              <label for="it-suspend-reason">سبب الإيقاف / الحظر (اختياري)</label>
+              <textarea id="it-suspend-reason" class="it-input" rows="3" placeholder="مثال: انتهاء التعاقد أو مراجعة إدارية..."></textarea>
+            </div>
+          </div>
+          <div class="it-modal-footer">
+            <button type="button" id="it-suspend-cancel" class="it-btn-secondary">إلغاء</button>
+            <button type="submit" class="it-btn-primary" style="background:#D97706;">تأكيد الإيقاف الفوري</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Delete Confirmation Modal -->
+    <div class="it-modal-backdrop" id="it-delete-modal" role="dialog" aria-modal="true">
+      <div class="it-modal-dialog" style="max-width:440px;">
+        <div class="it-modal-header">
+          <h3 style="margin:0; font-weight:800; color:#B91C1C;">🗑️ تأكيد حذف حساب موظف</h3>
+          <button type="button" id="it-delete-close" class="it-btn-secondary" style="padding:4px 10px;">✕</button>
+        </div>
+        <div class="it-modal-body">
+          <div id="it-delete-target-info" style="font-weight:800; color:#991B1B; margin-bottom:0.85rem; background:#FEF2F2; padding:0.75rem; border-radius:8px;"></div>
+          <p style="font-size:0.85rem; color:#475569; margin:0;">سيتم حذف بيانات الدخول الخاصة بهذا الموظف نهائياً مع الإبقاء على كافة السجلات التشغيلية والمالية التاريخية دون مساس.</p>
+        </div>
+        <div class="it-modal-footer">
+          <button type="button" id="it-delete-cancel" class="it-btn-secondary">إلغاء</button>
+          <button type="button" id="it-btn-confirm-delete" class="it-btn-primary" style="background:#DC2626;">حذف الحساب نهائياً</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -1588,6 +2068,27 @@
               </span>
             </div>
           </div>
+
+          <!-- CARD 4: الأدوات والمعدات (Tools & Equipment) -->
+          <div class="storage-nav-card card-equipment-theme" id="card-nav-storage-equipment" tabindex="0" role="button">
+            <div class="storage-nav-card-header">
+              <div class="storage-card-icon-wrap icon-equipment-theme">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+              </div>
+              <span class="storage-card-status-badge badge-purple">تتبع العهدة والإعارة</span>
+            </div>
+            <div class="storage-nav-card-body">
+              <h3 class="storage-nav-card-title">الأدوات والمعدات</h3>
+              <span class="storage-nav-card-sub">Tools &amp; Equipment</span>
+              <p class="storage-nav-card-desc">إدارة أدوات ومعدات المصنع، تسجيل تسليم المعدات للموظفين واسترجاعها، ومتابعة السجل التاريخي الكامل لكل معدة.</p>
+            </div>
+            <div class="storage-nav-card-footer">
+              <span class="storage-nav-card-action">
+                <span>فتح الأدوات والمعدات</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+              </span>
+            </div>
+          </div>
         </div>
 
         <!-- Operations Summary KPI Cards -->
@@ -2786,6 +3287,94 @@
       </div>
 
       <!-- ======================================================================
+           VIEW 5: TOOLS & EQUIPMENT MANAGEMENT — الأدوات والمعدات (/storage/equipment)
+           ====================================================================== -->
+      <div id="storage-equipment-view" style="display: none;">
+        <!-- Subview Nav Bar -->
+        <div class="storage-subview-nav" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+          <div class="storage-subview-title-wrap">
+            <button type="button" class="storage-btn-subview-back" id="btn-equipment-back-to-hub">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+              <span>العودة للوحة المستودعات</span>
+            </button>
+            <div>
+              <h2 style="margin: 0; font-size: 1.35rem; font-weight: 800; color: #0F172A;">الأدوات والمعدات</h2>
+              <span style="font-size: 0.8rem; color: #64748B;">TOOLS &amp; EQUIPMENT MANAGEMENT</span>
+            </div>
+          </div>
+
+          <button type="button" class="storage-btn-primary" id="btn-open-add-equipment-modal" style="background: #7C3AED; border-color: #6D28D9; padding: 10px 20px;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            <span>إضافة معدة — Add Equipment</span>
+          </button>
+        </div>
+
+        <!-- Equipment KPI Strip -->
+        <div class="storage-form-grid-3" style="margin-bottom: 1.25rem;">
+          <div class="storage-section-card" style="padding: 1rem 1.25rem; display: flex; justify-content: space-between; align-items: center;">
+            <div>
+              <div style="font-size: 0.8rem; color: #64748B; font-weight: 600;">إجمالي المعدات المسجلة</div>
+              <div id="eq-stat-total" style="font-size: 1.6rem; font-weight: 800; color: #0F172A;">0</div>
+            </div>
+            <span class="storage-badge badge-purple">الكل</span>
+          </div>
+          <div class="storage-section-card" style="padding: 1rem 1.25rem; display: flex; justify-content: space-between; align-items: center;">
+            <div>
+              <div style="font-size: 0.8rem; color: #64748B; font-weight: 600;">متاح بالمستودع</div>
+              <div id="eq-stat-available" style="font-size: 1.6rem; font-weight: 800; color: #059669;">0</div>
+            </div>
+            <span class="storage-badge badge-green">متاح — Available</span>
+          </div>
+          <div class="storage-section-card" style="padding: 1rem 1.25rem; display: flex; justify-content: space-between; align-items: center;">
+            <div>
+              <div style="font-size: 0.8rem; color: #64748B; font-weight: 600;">مُعار حالياً للموظفين</div>
+              <div id="eq-stat-lent" style="font-size: 1.6rem; font-weight: 800; color: #D97706;">0</div>
+            </div>
+            <span class="storage-badge badge-amber">مُعار — Lent</span>
+          </div>
+        </div>
+
+        <!-- Equipment Filter & Table Card -->
+        <div class="storage-section-card">
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1rem;">
+            <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; flex: 1;">
+              <input type="text" id="equipment-search-input" class="storage-input" placeholder="بحث باسم المعدة أو الوصف أو المستلم..." style="max-width: 320px;" />
+              <select id="equipment-filter-status" class="storage-select" style="max-width: 200px;">
+                <option value="ALL">جميع الحالات</option>
+                <option value="Available">متاح — Available</option>
+                <option value="Lent">مُعار — Lent</option>
+              </select>
+            </div>
+            <button type="button" class="storage-btn-ghost" id="btn-refresh-equipment">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6M1 20v-6h6M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+              <span>تحديث</span>
+            </button>
+          </div>
+
+          <div style="overflow-x: auto;">
+            <table class="storage-table" style="width: 100%; border-collapse: collapse; text-align: right;">
+              <thead>
+                <tr>
+                  <th>اسم المعدة</th>
+                  <th>الوصف</th>
+                  <th>الحالة</th>
+                  <th>المستلم الحالي</th>
+                  <th>تاريخ ووقت التسليم</th>
+                  <th>الملاحظات</th>
+                  <th>الإجراءات</th>
+                </tr>
+              </thead>
+              <tbody id="storage-equipment-tbody">
+                <tr>
+                  <td colspan="7" style="text-align: center; padding: 2rem; color: #94A3B8;">جاري التحميل...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ======================================================================
            VIEW 2: ITEM CARD — كارت صنف (/storage/item-card)
            ====================================================================== -->
       <div id="storage-item-card-view" style="display: none;">
@@ -3285,6 +3874,163 @@
           <button type="button" class="storage-btn-primary" id="btn-close-coming-soon" style="width: 100%; justify-content: center;">
             حسناً، فهمت
           </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal 3: Add Equipment Modal (إضافة معدة) -->
+    <div class="storage-modal-backdrop" id="storage-add-equipment-modal" role="dialog" aria-modal="true" style="display: none;" dir="rtl">
+      <div class="storage-modal-box" style="max-width: 560px; width: 95%;">
+        <div class="storage-modal-header" style="display: flex; justify-content: space-between; align-items: center;">
+          <div>
+            <h3 style="margin: 0; font-size: 1.15rem; font-weight: 800; color: #0F172A;">إضافة معدة — Add Equipment</h3>
+            <span style="font-size: 0.8rem; color: #64748B;">تُحفظ المعدة الجديدة بحالة متاح (Available) في المستودع</span>
+          </div>
+          <button type="button" class="storage-modal-close" id="btn-close-add-equipment" style="background: none; border: none; font-size: 1.35rem; cursor: pointer; color: #94A3B8;">✕</button>
+        </div>
+        <form id="add-equipment-form" novalidate>
+          <div class="storage-modal-body">
+            <div class="storage-field" style="margin-bottom: 1rem;">
+              <label class="storage-field-label" for="eq-add-name">
+                <span>اسم المعدة (Equipment Name)</span>
+                <span class="required">*</span>
+              </label>
+              <input type="text" id="eq-add-name" class="storage-input" maxlength="200" placeholder="مثال: شنيور كهربائي، مفتاح عزم، جهاز قياس..." required />
+              <span class="storage-field-error" id="err-eq-add-name"></span>
+            </div>
+            <div class="storage-field" style="margin-bottom: 1rem;">
+              <label class="storage-field-label" for="eq-add-description">الوصف (Description - اختياري)</label>
+              <textarea id="eq-add-description" class="storage-textarea" rows="2" maxlength="1000" placeholder="وصف مختصر للمعدة أو رقمها التسلسلي أو مواصفاتها..."></textarea>
+            </div>
+            <div class="storage-field" style="margin-bottom: 0.5rem;">
+              <label class="storage-field-label" for="eq-add-notes">ملاحظات (Notes - اختياري)</label>
+              <textarea id="eq-add-notes" class="storage-textarea" rows="2" maxlength="1000" placeholder="أية ملاحظات إضافية..."></textarea>
+            </div>
+          </div>
+          <div class="storage-modal-footer">
+            <button type="button" class="storage-btn-secondary" id="btn-cancel-add-equipment">إلغاء</button>
+            <button type="submit" class="storage-btn-primary" id="btn-save-add-equipment" style="background: #7C3AED; border-color: #6D28D9;">حفظ المعدة</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal 4: Lend Equipment Modal (تسليم معدة) -->
+    <div class="storage-modal-backdrop" id="storage-lend-equipment-modal" role="dialog" aria-modal="true" style="display: none;" dir="rtl">
+      <div class="storage-modal-box" style="max-width: 580px; width: 95%;">
+        <div class="storage-modal-header" style="display: flex; justify-content: space-between; align-items: center;">
+          <div>
+            <h3 style="margin: 0; font-size: 1.15rem; font-weight: 800; color: #0F172A;">تسليم معدة — Lend Equipment</h3>
+            <span style="font-size: 0.85rem; color: #6D28D9; font-weight: 700;" id="eq-lend-equipment-name"></span>
+          </div>
+          <button type="button" class="storage-modal-close" id="btn-close-lend-equipment" style="background: none; border: none; font-size: 1.35rem; cursor: pointer; color: #94A3B8;">✕</button>
+        </div>
+        <form id="lend-equipment-form" novalidate>
+          <input type="hidden" id="eq-lend-id" />
+          <div class="storage-modal-body">
+            <div class="storage-field" style="margin-bottom: 1rem;">
+              <label class="storage-field-label" for="eq-lend-employee-select">
+                <span>الموظف المستلم (Employee)</span>
+                <span class="required">*</span>
+              </label>
+              <select id="eq-lend-employee-select" class="storage-select" required>
+                <option value="">-- اختر الموظف المستلم --</option>
+              </select>
+              <span class="storage-field-error" id="err-eq-lend-employee-select"></span>
+            </div>
+            <div class="storage-form-grid-2" style="margin-bottom: 1rem;">
+              <div class="storage-field">
+                <label class="storage-field-label" for="eq-lend-date">
+                  <span>تاريخ التسليم (Date)</span>
+                  <span class="required">*</span>
+                </label>
+                <input type="date" id="eq-lend-date" class="storage-input" required />
+                <span class="storage-field-error" id="err-eq-lend-date"></span>
+              </div>
+              <div class="storage-field">
+                <label class="storage-field-label" for="eq-lend-time">
+                  <span>وقت التسليم (Time)</span>
+                  <span class="required">*</span>
+                </label>
+                <input type="time" id="eq-lend-time" class="storage-input" required />
+                <span class="storage-field-error" id="err-eq-lend-time"></span>
+              </div>
+            </div>
+            <div class="storage-field" style="margin-bottom: 0.5rem;">
+              <label class="storage-field-label" for="eq-lend-notes">ملاحظات التسليم (Notes - اختياري)</label>
+              <textarea id="eq-lend-notes" class="storage-textarea" rows="2" maxlength="1000" placeholder="حالة المعدة عند التسليم أو الغرض من الاستخدام..."></textarea>
+            </div>
+          </div>
+          <div class="storage-modal-footer">
+            <button type="button" class="storage-btn-secondary" id="btn-cancel-lend-equipment">إلغاء</button>
+            <button type="submit" class="storage-btn-primary" id="btn-confirm-lend-equipment" style="background: #7C3AED; border-color: #6D28D9;">تأكيد التسليم — Confirm Lending</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal 5: Return Equipment Modal (استرجاع المعدة) -->
+    <div class="storage-modal-backdrop" id="storage-return-equipment-modal" role="dialog" aria-modal="true" style="display: none;" dir="rtl">
+      <div class="storage-modal-box" style="max-width: 540px; width: 95%;">
+        <div class="storage-modal-header" style="display: flex; justify-content: space-between; align-items: center;">
+          <div>
+            <h3 style="margin: 0; font-size: 1.15rem; font-weight: 800; color: #0F172A;">استرجاع المعدة — Return Equipment</h3>
+            <span style="font-size: 0.85rem; color: #0D9488; font-weight: 700;" id="eq-return-equipment-name"></span>
+          </div>
+          <button type="button" class="storage-modal-close" id="btn-close-return-equipment" style="background: none; border: none; font-size: 1.35rem; cursor: pointer; color: #94A3B8;">✕</button>
+        </div>
+        <form id="return-equipment-form" novalidate>
+          <input type="hidden" id="eq-return-id" />
+          <div class="storage-modal-body">
+            <div style="background: #F0FDFA; border: 1px solid #99F6E4; border-radius: 8px; padding: 0.85rem 1rem; margin-bottom: 1rem; font-size: 0.88rem; color: #115E59;">
+              <div><strong>المستلم الحالي:</strong> <span id="eq-return-holder-name">-</span></div>
+              <div style="margin-top: 4px;"><strong>تاريخ التسليم:</strong> <span id="eq-return-lent-at">-</span></div>
+            </div>
+            <div class="storage-field" style="margin-bottom: 0.5rem;">
+              <label class="storage-field-label" for="eq-return-notes">ملاحظات الاسترجاع (Return Notes - اختياري)</label>
+              <textarea id="eq-return-notes" class="storage-textarea" rows="2" maxlength="1000" placeholder="حالة المعدة عند الإرجاع أو أية ملاحظات..."></textarea>
+            </div>
+          </div>
+          <div class="storage-modal-footer">
+            <button type="button" class="storage-btn-secondary" id="btn-cancel-return-equipment">إلغاء</button>
+            <button type="submit" class="storage-btn-primary" id="btn-confirm-return-equipment" style="background: #0D9488; border-color: #0F766E;">تأكيد الاسترجاع</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal 6: Equipment Lending History Modal (سجل الإعارة) -->
+    <div class="storage-modal-backdrop" id="storage-equipment-history-modal" role="dialog" aria-modal="true" style="display: none;" dir="rtl">
+      <div class="storage-modal-box" style="max-width: 960px; width: 95%;">
+        <div class="storage-modal-header" style="display: flex; justify-content: space-between; align-items: center;">
+          <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
+            <h3 style="margin: 0; font-size: 1.15rem; font-weight: 800; color: #0F172A;">سجل إعارة المعدة: <span id="eq-history-equipment-name">-</span></h3>
+            <span id="eq-history-equipment-status"></span>
+          </div>
+          <button type="button" class="storage-modal-close" id="btn-close-equipment-history" style="background: none; border: none; font-size: 1.35rem; cursor: pointer; color: #94A3B8;">✕</button>
+        </div>
+        <div class="storage-modal-body" style="max-height: 65vh; overflow-y: auto;">
+          <div style="overflow-x: auto;">
+            <table class="storage-table" style="width: 100%; border-collapse: collapse; text-align: right; font-size: 0.85rem;">
+              <thead>
+                <tr>
+                  <th>الموظف</th>
+                  <th>تاريخ ووقت التسليم</th>
+                  <th>ملاحظات التسليم</th>
+                  <th>تاريخ ووقت الاسترجاع</th>
+                  <th>ملاحظات الاسترجاع</th>
+                  <th>بواسطة</th>
+                  <th>الحالة</th>
+                </tr>
+              </thead>
+              <tbody id="eq-history-tbody">
+                <tr><td colspan="7" style="text-align: center; padding: 1.5rem; color: #94A3B8;">جاري تحميل السجل...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="storage-modal-footer">
+          <button type="button" class="storage-btn-secondary" id="btn-footer-close-equipment-history">إغلاق</button>
         </div>
       </div>
     </div>
@@ -7105,463 +7851,6 @@
             <div class="finance-card-title">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
               <span>سجل حركات النقل الفعلية لأمر الشراء</span>
-            </div>
-            <span class="finance-badge-pill" id="po-detail-trans-count-badge">0 نقلات</span>
-          </div>
-          <div class="finance-table-scroll">
-            <table class="finance-table finance-table-compact">
-              <thead>
-                <tr>
-                  <th>رقم التذكرة</th>
-                  <th>تاريخ النقل</th>
-                  <th>رقم الشاحنة</th>
-                  <th>السائق</th>
-                  <th>الوزن الصافي</th>
-                  <th>الهالك</th>
-                  <th>الحالة</th>
-                </tr>
-              </thead>
-              <tbody id="po-detail-trans-tbody">
-                <!-- Loaded dynamically -->
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <!-- Storage Records Table for this PO -->
-        <div class="finance-card">
-          <div class="finance-card-header">
-            <div class="finance-card-title">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
-              <span>سجل حركات المخازن المرتبطة بأمر الشراء</span>
-            </div>
-            <span class="finance-badge-pill" id="po-detail-storage-count-badge">0 حركات</span>
-          </div>
-          <div class="finance-table-scroll">
-            <table class="finance-table finance-table-compact">
-              <thead>
-                <tr>
-                  <th>كود الحركة</th>
-                  <th>تاريخ المعاملة</th>
-                  <th>نوع العملية</th>
-                  <th>المادة</th>
-                  <th>الوزن الداخلي</th>
-                  <th>الوزن الخارجي</th>
-                  <th>الهالك</th>
-                  <th>المستودع</th>
-                </tr>
-              </thead>
-              <tbody id="po-detail-storage-tbody">
-                <!-- Loaded dynamically -->
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-
-      <!-- ==================================================================
-           6. Dedicated Performance Details View (/finance/performance)
-           ================================================================== -->
-      <div id="finance-performance-view" style="display: none;">
-        <!-- Top Back Nav Bar -->
-        <div class="finance-subview-nav">
-          <button type="button" class="finance-btn-subview-back" id="finance-perf-back-btn">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
-            <span>العودة إلى لوحة المالية الرئيسية</span>
-          </button>
-          <div class="finance-subview-title-pill">
-            <span>تقرير أداء المصنع ونسب التنفيذ والشفافية الحسابية</span>
-          </div>
-        </div>
-
-        <!-- Performance Details Header Card -->
-        <div class="finance-perf-header-card">
-          <div class="finance-perf-header-content">
-            <h1>تفاصيل أداء المصنع ونسب الإنجاز</h1>
-            <p>تفكيك كامل للمعادلات المحاسبية والتشغيلية المعتمدة لحساب نسبة الأداء، مع بيان مصدر كل رقم بصورة واضحة وشفافة.</p>
-          </div>
-          <div class="finance-perf-range-controls">
-            <div class="finance-perf-date-inputs">
-              <label>من: <input type="date" id="perf-date-from" class="finance-input" /></label>
-              <label>إلى: <input type="date" id="perf-date-to" class="finance-input" /></label>
-              <button type="button" class="finance-btn-action-primary" id="perf-btn-apply-date">تحديث التقرير</button>
-            </div>
-            <div class="finance-scope-explainer">
-              <span class="badge-scope-range">نطاق الحركات: <span id="perf-range-label">-</span></span>
-              <span class="badge-scope-cumulative">الموقف التراكمي لكافة العقود</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- High-level Dial & Overall Summary -->
-        <div class="finance-perf-card">
-          <div class="finance-perf-dial-block">
-            <span class="finance-perf-title">نسبة التنفيذ / الأداء العام للمصنع</span>
-            <span class="finance-perf-value" id="perf-detail-percentage">0.00%</span>
-            <div class="finance-perf-badge" id="perf-detail-badge">
-              <span id="perf-detail-badge-text">أداء ممتاز</span>
-            </div>
-            <span class="finance-perf-dial-sub" id="perf-detail-formula-sub">المعادلة: (الكمية الفعلية المسلمة / الكمية المتوقعة) × 100</span>
-          </div>
-          <div class="finance-perf-grid">
-            <div class="finance-perf-stat-box">
-              <span class="finance-perf-stat-label">إجمالي الكمية المتوقعة (العقود)</span>
-              <span class="finance-perf-stat-qty" id="perf-detail-expected-qty">0.000 كجم</span>
-              <span class="finance-perf-stat-price" id="perf-detail-expected-price">0.00 ج.م</span>
-            </div>
-            <div class="finance-perf-stat-box highlight">
-              <span class="finance-perf-stat-label">إجمالي الكمية الفعلية المسلمة</span>
-              <span class="finance-perf-stat-qty" id="perf-detail-actual-qty">0.000 كجم</span>
-              <span class="finance-perf-stat-price" id="perf-detail-actual-price">0.00 ج.م</span>
-            </div>
-            <div class="finance-perf-stat-box waste">
-              <span class="finance-perf-stat-label">إجمالي الهالك (نقل + تخزين)</span>
-              <span class="finance-perf-stat-qty" id="perf-detail-total-waste">0.000 كجم</span>
-              <span class="finance-perf-stat-price" id="perf-detail-waste-price">0.00 ج.م</span>
-            </div>
-            <div class="finance-perf-stat-box">
-              <span class="finance-perf-stat-label">إجمالي الكمية المتبقية</span>
-              <span class="finance-perf-stat-qty" id="perf-detail-remaining-qty">0.000 كجم</span>
-              <span class="finance-perf-stat-price" id="perf-detail-remaining-price">0.00 ج.م</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Requirements 11 & 12: Transparent Calculation Breakdown Cards -->
-        <div class="finance-calc-grid">
-          <!-- Card 1: Quantitative Performance Calculation -->
-          <div class="finance-calc-card">
-            <div class="finance-calc-header">
-              <div class="finance-calc-icon" style="background: #EFF6FF; color: #1D4ED8;">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
-              </div>
-              <div>
-                <h3>أولاً: الشفافية الحسابية للكميات (Quantitative Calculation)</h3>
-                <span style="font-size: 0.8rem; color: #64748B;">كيف تم الوصول إلى الكمية المسلمة ونسبة الإنجاز الكمي</span>
-              </div>
-            </div>
-            <div class="finance-calc-steps" id="perf-calc-qty-steps">
-              <!-- Rendered with step-by-step arithmetic -->
-            </div>
-          </div>
-
-          <!-- Card 2: Financial Performance Calculation -->
-          <div class="finance-calc-card">
-            <div class="finance-calc-header">
-              <div class="finance-calc-icon" style="background: #ECFDF5; color: #059669;">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
-              </div>
-              <div>
-                <h3>ثانياً: الشفافية الحسابية للقيم المالية (Financial Calculation)</h3>
-                <span style="font-size: 0.8rem; color: #64748B;">كيف تم الوصول إلى القيمة المستلمة ونسبة الأداء المالي</span>
-              </div>
-            </div>
-            <div class="finance-calc-steps" id="perf-calc-fin-steps">
-              <!-- Rendered with step-by-step arithmetic -->
-            </div>
-          </div>
-
-          <!-- Card 3: Waste Breakdown & Sources -->
-          <div class="finance-calc-card">
-            <div class="finance-calc-header">
-              <div class="finance-calc-icon" style="background: #FEF2F2; color: #DC2626;">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-              </div>
-              <div>
-                <h3>ثالثاً: مصادر وتفكيك الهالك (Waste Breakdown)</h3>
-                <span style="font-size: 0.8rem; color: #64748B;">هالك النقل الفعلي + هالك التخزين الفعلي</span>
-              </div>
-            </div>
-            <div class="finance-calc-steps" id="perf-calc-waste-steps">
-              <!-- Rendered with step-by-step arithmetic -->
-            </div>
-          </div>
-
-          <!-- Card 4: Date Range vs Cumulative Comparison (Requirement 13) -->
-          <div class="finance-calc-card">
-            <div class="finance-calc-header">
-              <div class="finance-calc-icon" style="background: #FFFBEB; color: #D97706;">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-              </div>
-              <div>
-                <h3>رابعاً: مقارنة نشاط النطاق الزمني مقابل الموقف التراكمي (Range vs Cumulative)</h3>
-                <span style="font-size: 0.8rem; color: #64748B;">الفصل الدقيق بين ما تم تنفيذه خلال الفترة وما يخص إجمالي التعاقدات</span>
-              </div>
-            </div>
-            <div class="finance-calc-steps" id="perf-calc-comparison-steps">
-              <!-- Rendered comparison -->
-            </div>
-          </div>
-        </div>
-
-        <!-- Section: PO-by-PO Breakdown Table -->
-        <div class="finance-card" style="margin-top: 1.5rem;">
-          <div class="finance-card-header">
-            <div class="finance-card-title">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-              <span>تفصيل أداء أوامر الشراء الفردية (PO Performance Comparison)</span>
-            </div>
-            <span style="font-size: 0.8rem; color: #64748B;">مقارنة الأداء والكميات لكل أمر شراء في النظام</span>
-          </div>
-          <div class="finance-table-scroll">
-            <table class="finance-table">
-              <thead>
-                <tr>
-                  <th>أمر الشراء</th>
-                  <th>المورد</th>
-                  <th>الكمية المتوقعة</th>
-                  <th>الكمية المسلمة</th>
-                  <th>إجمالي الهالك</th>
-                  <th>الكمية المتبقية</th>
-                  <th>نسبة الأداء</th>
-                  <th>القيمة المتوقعة</th>
-                  <th>القيمة المسلمة</th>
-                  <th>الإجراء</th>
-                </tr>
-              </thead>
-              <tbody id="perf-pos-tbody">
-                <!-- Dynamically populated -->
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <!-- Section: Forecasting (التوقعات) based on real database records -->
-        <div class="finance-card finance-forecast-card" id="perf-forecasting-section" style="margin-top: 1.5rem;">
-          <div class="finance-card-header">
-            <div class="finance-card-title">
-              <div class="finance-calc-icon" style="background: #F0FDF4; color: #16A34A; width: 36px; height: 36px;">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
-              </div>
-              <div>
-                <h3 style="margin: 0; font-size: 1.05rem; font-weight: 800; color: #0F172A;">قسم التوقعات ومسار الاستكمال (Forecasting & Projections)</h3>
-                <span style="font-size: 0.8rem; color: #64748B;">تحليلات مستقبلية مبنية على البيانات الفعلية المسجلة ومعدلات التوريد الحقيقية</span>
-              </div>
-            </div>
-            <span class="finance-badge-pill" style="background: #ECFDF5; color: #065F46; border: 1px solid #A7F3D0;">مبني على بيانات حقيقية</span>
-          </div>
-
-          <!-- Dynamic Real Summary Banner -->
-          <div class="finance-forecast-banner" id="perf-forecast-summary-banner">
-            <span id="perf-forecast-summary-text">جاري احتساب التوقعات بناءً على دورة التوريد...</span>
-          </div>
-
-          <!-- Forecasting KPI Grid -->
-          <div class="finance-forecast-kpi-grid">
-            <div class="finance-forecast-tile">
-              <span class="finance-forecast-label">الكمية المتوقع استكمالها</span>
-              <span class="finance-forecast-val" id="perf-forecast-rem-qty">0.000 كجم</span>
-              <span class="finance-forecast-sub">مجموع المتبقي الفعلي بأوامر الشراء</span>
-            </div>
-            <div class="finance-forecast-tile">
-              <span class="finance-forecast-label">القيمة التعاقدية للمتبقي</span>
-              <span class="finance-forecast-val" id="perf-forecast-rem-val">0.00 ج.م</span>
-              <span class="finance-forecast-sub">المتبقي × سعر الكيلوجرام</span>
-            </div>
-            <div class="finance-forecast-tile highlight">
-              <span class="finance-forecast-label">متوسط وتيرة التوريد اليومي</span>
-              <span class="finance-forecast-val" id="perf-forecast-daily-pace">0.000 كجم/يوم</span>
-              <span class="finance-forecast-sub">محسوب من حركات النقل الفعلية</span>
-            </div>
-            <div class="finance-forecast-tile">
-              <span class="finance-forecast-label">المدة التشغيلية المقدرة للاستكمال</span>
-              <span class="finance-forecast-val" id="perf-forecast-days">0 يوم</span>
-              <span class="finance-forecast-sub">المتبقي / متوسط التوريد اليومي</span>
-            </div>
-            <div class="finance-forecast-tile">
-              <span class="finance-forecast-label">تاريخ الاستكمال المتوقع</span>
-              <span class="finance-forecast-val" id="perf-forecast-date" dir="ltr">-</span>
-              <span class="finance-forecast-sub">توقع تقريبي مبني على الوتيرة الحالية</span>
-            </div>
-            <div class="finance-forecast-tile highlight">
-              <span class="finance-forecast-label">العائد المالي الصافي المتوقع</span>
-              <span class="finance-forecast-val" id="perf-forecast-yield">0.00 ج.م</span>
-              <span class="finance-forecast-sub">القيمة المتوقعة بعد استبعاد الهالك</span>
-            </div>
-          </div>
-        </div>
-      </div> <!-- End 6. finance-performance-view -->
-
-      <!-- ==================================================================
-           8. FINANCE INVOICES VIEW (/finance/invoices)
-           ================================================================== -->
-      <div id="finance-invoices-view" style="display: none;">
-        <!-- Top Back Nav Bar -->
-        <div class="finance-subview-nav">
-          <button type="button" class="finance-btn-subview-back" id="finance-invoices-back-btn">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
-            <span>← العودة إلى المالية</span>
-          </button>
-          <div class="finance-subview-title-pill">
-            <span>منظومة الفواتير — ربط معاملات النقل وأكواد المشاريع وإصدار الفواتير الرسمية</span>
-          </div>
-        </div>
-
-        <!-- Title Banner Card -->
-        <div class="finance-mgmt-title-card" style="margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
-          <div class="finance-mgmt-title-content">
-            <h1>إدارة الفواتير والفوترة (Invoices & Billing)</h1>
-            <p>إصدار الفواتير الرسمية المعتمدة بناءً على معاملات النقل الحقيقية وكود المشروع، مع تحديد سعر الكيلوجرام، وربطها بأوامر الشراء أو الشركات والطباعة.</p>
-          </div>
-          <div>
-            <button type="button" class="finance-btn-filter-action finance-btn-apply" id="fin-inv-btn-create-new" style="background: #0284C7; color: #FFFFFF; font-weight: 700; padding: 12px 22px; border-radius: 12px; font-size: 0.95rem; box-shadow: 0 4px 14px rgba(2, 132, 199, 0.35);">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-              <span>إنشاء فاتورة جديدة</span>
-            </button>
-          </div>
-        </div>
-
-        <!-- 5 Metric KPI Cards -->
-        <div class="finance-stat-cards-grid" style="grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));">
-          <div class="finance-stat-card">
-            <span class="finance-stat-label">إجمالي الفواتير</span>
-            <span class="finance-stat-value" id="fin-inv-stat-total">0</span>
-            <span class="finance-stat-sub">كافة الفواتير المسجلة</span>
-          </div>
-          <div class="finance-stat-card">
-            <span class="finance-stat-label" style="color: #059669;">الفواتير المصدرة</span>
-            <span class="finance-stat-value" id="fin-inv-stat-issued" style="color: #059669;">0</span>
-            <span class="finance-stat-sub">فواتير معتمدة وسارية</span>
-          </div>
-          <div class="finance-stat-card">
-            <span class="finance-stat-label" style="color: #D97706;">مسودات الفواتير</span>
-            <span class="finance-stat-value" id="fin-inv-stat-drafts" style="color: #D97706;">0</span>
-            <span class="finance-stat-sub">قيد الإعداد والتسعير</span>
-          </div>
-          <div class="finance-stat-card">
-            <span class="finance-stat-label" style="color: #2563EB;">الفواتير المطبوعة</span>
-            <span class="finance-stat-value" id="fin-inv-stat-printed" style="color: #2563EB;">0</span>
-            <span class="finance-stat-sub">تمت طباعتها رسمياً</span>
-          </div>
-          <div class="finance-stat-card">
-            <span class="finance-stat-label">إجمالي المبالغ المفوترة</span>
-            <span class="finance-stat-value" id="fin-inv-stat-amount" style="font-size: 1.35rem; color: #0F172A;">0.00 ج.م</span>
-            <span class="finance-stat-sub">قيمة الفواتير المعتمدة</span>
-          </div>
-        </div>
-
-        <!-- Search & Filter Card -->
-        <div class="finance-card" style="margin-top: 1.5rem;">
-          <div class="finance-card-header">
-            <div class="finance-card-title">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
-              <span>أدوات تصفية وبحث الفواتير</span>
-            </div>
-            <div class="finance-filter-actions">
-              <button type="button" class="finance-btn-filter-action finance-btn-apply" id="fin-inv-filter-apply-btn">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="20 6 9 17 4 12"/></svg>
-                <span>تطبيق الفلترة</span>
-              </button>
-              <button type="button" class="finance-btn-filter-action" id="fin-inv-filter-reset-btn">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
-                <span>إعادة ضبط</span>
-              </button>
-            </div>
-          </div>
-          <div class="finance-filters-grid" style="grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));">
-            <div class="finance-filter-item">
-              <label class="finance-filter-label" for="fin-inv-search-input">البحث الشامل</label>
-              <input type="text" id="fin-inv-search-input" class="finance-input" placeholder="رقم الفاتورة، العميل، أمر الشراء..." />
-            </div>
-            <div class="finance-filter-item">
-              <label class="finance-filter-label" for="fin-inv-filter-status-select">حالة الفاتورة</label>
-              <select id="fin-inv-filter-status-select" class="finance-input finance-select">
-                <option value="ALL">جميع الحالات</option>
-                <option value="ISSUED">معتمدة ومصدرة</option>
-                <option value="DRAFT">مسودة</option>
-                <option value="PRINTED">مطبوعة</option>
-                <option value="CANCELLED">ملغاة</option>
-              </select>
-            </div>
-            <div class="finance-filter-item">
-              <label class="finance-filter-label" for="fin-inv-filter-project-select">كود المشروع</label>
-              <select id="fin-inv-filter-project-select" class="finance-input finance-select">
-                <option value="">جميع المشاريع</option>
-              </select>
-            </div>
-            <div class="finance-filter-item">
-              <label class="finance-filter-label" for="fin-inv-filter-date-from">من تاريخ</label>
-              <input type="date" id="fin-inv-filter-date-from" class="finance-input" />
-            </div>
-            <div class="finance-filter-item">
-              <label class="finance-filter-label" for="fin-inv-filter-date-to">إلى تاريخ</label>
-              <input type="date" id="fin-inv-filter-date-to" class="finance-input" />
-            </div>
-          </div>
-        </div>
-
-        <!-- Invoices Registry Table Card -->
-        <div class="finance-card" style="margin-top: 1.5rem;">
-          <div class="finance-card-header">
-            <div class="finance-card-title">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-              <span>سجل الفواتير المسجلة</span>
-            </div>
-            <span class="finance-card-badge" id="fin-inv-table-count-badge">0 فاتورة</span>
-          </div>
-
-          <div class="finance-table-wrapper" style="overflow-x: auto;">
-            <table class="finance-table" id="fin-invoices-data-table">
-              <thead>
-                <tr>
-                  <th>رقم الفاتورة</th>
-                  <th>تاريخ الفاتورة</th>
-                  <th>كود المشروع</th>
-                  <th>الجهة / أمر الشراء</th>
-                  <th>عدد الشحنات</th>
-                  <th>المجموع الفرعي</th>
-                  <th>الضريبة / الخصم</th>
-                  <th>الإجمالي النهائي</th>
-                  <th>حالة الفاتورة</th>
-                  <th>الطباعة</th>
-                  <th>المسؤول</th>
-                  <th>الإجراءات</th>
-                </tr>
-              </thead>
-              <tbody id="fin-invoices-tbody">
-                <!-- Dynamically populated rows -->
-              </tbody>
-            </table>
-          </div>
-
-          <div class="finance-empty-state" id="fin-invoices-empty" style="display: none; padding: 3rem 1rem; text-align: center;">
-            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" stroke-width="1.8"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M7 15h0M2 10h20M12 15h6"/></svg>
-            <h3 style="margin-top: 1rem; color: #475569;">لا توجد فواتير مطابقة لخيارات البحث</h3>
-            <p style="color: #94A3B8; font-size: 0.9rem;">اضغط على "إنشاء فاتورة جديدة" لإصدار فاتورة جديدة وربطها بمعاملات النقل.</p>
-          </div>
-
-          <div class="finance-loading-state" id="fin-invoices-loading" style="display: none; padding: 3rem 1rem; text-align: center;">
-            <div class="spinner"></div>
-            <p style="margin-top: 1rem; color: #64748B;">جاري تحميل سجل الفواتير من قاعدة البيانات...</p>
-          </div>
-        </div>
-      </div> <!-- End 8. finance-invoices-view -->
-
-    </main> <!-- End finance-mgmt-container -->
-
-  </div> <!-- End finance-management-page-root -->
-
-  <!-- CEO Payment Breakdown Inspection Modal -->
-  <div class="finance-modal-backdrop" id="finance-modal-backdrop" style="display: none;">
-    <div class="finance-modal-card" id="finance-payment-modal" role="dialog" aria-modal="true">
-      <div class="finance-modal-header">
-        <div class="finance-modal-title">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
-          <span>سجل دفعات أمر الشراء: <span id="finance-modal-po-number" dir="ltr" style="font-family: monospace;"></span></span>
-        </div>
-        <button type="button" class="finance-modal-close-btn" id="finance-modal-close-btn" title="إغلاق">✕</button>
-      </div>
-      <div class="finance-modal-body" id="finance-modal-payments-list">
-        <!-- Dynamically loaded payments -->
-      </div>
-    </div>
-  </div>
-
-  <!-- Modal: Create / Edit Invoice (Project Code Only Workflow) -->
-  <div class="finance-modal-backdrop" id="finance-invoice-modal-backdrop" style="display: none;">
-    <div class="finance-modal-card" id="finance-invoice-modal" role="dialog" aria-modal="true" style="max-width: 960px; width: 95vw; max-height: 92vh; display: flex; flex-direction: column;">
-      <div class="finance-modal-header" style="background: linear-gradient(135deg, #0F172A 0%, #1E293B 100%); color: #FFFFFF; border-bottom: none;">
-        <div class="finance-modal-title" style="color: #FFFFFF;">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#38BDF8" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16l4-2 4 2 4-2 4 2V4a2 2 0 0 0-2-2z"/><path d="M9 7h6M9 11h6M9 15h4"/></svg>
           <span id="fin-modal-title-text">إنشاء فاتورة مشروع جديدة — منظومة الفواتير</span>
         </div>
@@ -8152,6 +8441,7 @@
       </form>
     </div>
   </div>
+  </div> <!-- End #finance-management-page-root -->
 
   <!-- ========================================================================
        Global Floating Messenger Widget (FaceStone Global 1-on-1 Chat)
@@ -8336,225 +8626,43 @@
               <input type="password" class="auth-text-input" id="login-pwd-input" required placeholder="••••••••">
             </div>
 
+            <div id="auth-login-error-box" style="display: none; background: #FEF2F2; border: 1px solid #FCA5A5; color: #991B1B; border-radius: 10px; padding: 0.7rem 0.9rem; font-size: 0.84rem; font-weight: 700; margin-bottom: 0.9rem;"></div>
+
             <button type="submit" class="auth-btn-primary">تسجيل الدخول إلى النظام</button>
           </form>
-
-          <!-- ========================================================================
-               Test Accounts Section – حسابات تجريبية لكافة الأقسام
-               ======================================================================== -->
-          <div class="auth-test-accounts-section" aria-label="حسابات تجريبية لكافة الأقسام">
-            <div class="auth-test-header">
-              <div class="auth-test-title-row">
-                <span style="font-size: 1.25rem;">🔐</span>
-                <h2 class="auth-test-title">Test Accounts – حسابات تجريبية</h2>
-                <span class="auth-test-badge-count">8 أقسام</span>
-              </div>
-              <p class="auth-test-subtitle">حسابات حقيقية بقاعدة البيانات لاختبار صلاحيات وواجهات كل قسم. انقر على الزر لتسجيل الدخول التلقائي والانتقال المباشر للقسم.</p>
-            </div>
-
-            <div class="auth-test-grid">
-              <!-- 1. Management -->
-              <div class="auth-test-card">
-                <div class="auth-test-card-top">
-                  <div class="auth-test-icon-wrap" style="background: rgba(15, 42, 92, 0.12); color: #0F2A5C;">🏢</div>
-                  <div class="auth-test-names">
-                    <div class="auth-test-name-ar">الإدارة العامة والرقابة</div>
-                    <div class="auth-test-name-en">Management & Oversight</div>
-                  </div>
-                </div>
-                <div class="auth-test-creds">
-                  <div class="auth-test-cred-item">
-                    <span class="auth-test-cred-lbl">المستخدم:</span>
-                    <span class="auth-test-cred-val">test_management</span>
-                  </div>
-                  <div class="auth-test-cred-item">
-                    <span class="auth-test-cred-lbl">كلمة المرور:</span>
-                    <span class="auth-test-cred-val">Password123!</span>
-                  </div>
-                </div>
-                <button type="button" class="auth-test-btn" onclick="loginAsDepartment('test_management', 'Password123!', '/management')">
-                  <span>تسجيل الدخول بهذا القسم</span>
-                  <span>←</span>
-                </button>
-              </div>
-
-              <!-- 2. Finance -->
-              <div class="auth-test-card">
-                <div class="auth-test-card-top">
-                  <div class="auth-test-icon-wrap" style="background: rgba(16, 185, 129, 0.12); color: #10B981;">💰</div>
-                  <div class="auth-test-names">
-                    <div class="auth-test-name-ar">الإدارة المالية والمحاسبة</div>
-                    <div class="auth-test-name-en">Finance & Accounting</div>
-                  </div>
-                </div>
-                <div class="auth-test-creds">
-                  <div class="auth-test-cred-item">
-                    <span class="auth-test-cred-lbl">المستخدم:</span>
-                    <span class="auth-test-cred-val">test_finance</span>
-                  </div>
-                  <div class="auth-test-cred-item">
-                    <span class="auth-test-cred-lbl">كلمة المرور:</span>
-                    <span class="auth-test-cred-val">Password123!</span>
-                  </div>
-                </div>
-                <button type="button" class="auth-test-btn" onclick="loginAsDepartment('test_finance', 'Password123!', '/finance')">
-                  <span>تسجيل الدخول بهذا القسم</span>
-                  <span>←</span>
-                </button>
-              </div>
-
-              <!-- 3. Transportation & Logistics -->
-              <div class="auth-test-card">
-                <div class="auth-test-card-top">
-                  <div class="auth-test-icon-wrap" style="background: rgba(2, 132, 199, 0.12); color: #0284C7;">🚚</div>
-                  <div class="auth-test-names">
-                    <div class="auth-test-name-ar">إدارة النقل واللوجستيات</div>
-                    <div class="auth-test-name-en">Transportation & Logistics</div>
-                  </div>
-                </div>
-                <div class="auth-test-creds">
-                  <div class="auth-test-cred-item">
-                    <span class="auth-test-cred-lbl">المستخدم:</span>
-                    <span class="auth-test-cred-val">test_transport</span>
-                  </div>
-                  <div class="auth-test-cred-item">
-                    <span class="auth-test-cred-lbl">كلمة المرور:</span>
-                    <span class="auth-test-cred-val">Password123!</span>
-                  </div>
-                </div>
-                <button type="button" class="auth-test-btn" onclick="loginAsDepartment('test_transport', 'Password123!', '/transportation')">
-                  <span>تسجيل الدخول بهذا القسم</span>
-                  <span>←</span>
-                </button>
-              </div>
-
-              <!-- 4. Storage & Warehouse -->
-              <div class="auth-test-card">
-                <div class="auth-test-card-top">
-                  <div class="auth-test-icon-wrap" style="background: rgba(217, 119, 6, 0.12); color: #D97706;">📦</div>
-                  <div class="auth-test-names">
-                    <div class="auth-test-name-ar">إدارة المستودعات والمخازن</div>
-                    <div class="auth-test-name-en">Warehouse & Storage</div>
-                  </div>
-                </div>
-                <div class="auth-test-creds">
-                  <div class="auth-test-cred-item">
-                    <span class="auth-test-cred-lbl">المستخدم:</span>
-                    <span class="auth-test-cred-val">test_storage</span>
-                  </div>
-                  <div class="auth-test-cred-item">
-                    <span class="auth-test-cred-lbl">كلمة المرور:</span>
-                    <span class="auth-test-cred-val">Password123!</span>
-                  </div>
-                </div>
-                <button type="button" class="auth-test-btn" onclick="loginAsDepartment('test_storage', 'Password123!', '/departments/storage')">
-                  <span>تسجيل الدخول بهذا القسم</span>
-                  <span>←</span>
-                </button>
-              </div>
-
-              <!-- 5. Laboratory & QC -->
-              <div class="auth-test-card">
-                <div class="auth-test-card-top">
-                  <div class="auth-test-icon-wrap" style="background: rgba(5, 150, 105, 0.12); color: #059669;">🔬</div>
-                  <div class="auth-test-names">
-                    <div class="auth-test-name-ar">إدارة المعمل ومراقبة الجودة</div>
-                    <div class="auth-test-name-en">Laboratory & Quality Control</div>
-                  </div>
-                </div>
-                <div class="auth-test-creds">
-                  <div class="auth-test-cred-item">
-                    <span class="auth-test-cred-lbl">المستخدم:</span>
-                    <span class="auth-test-cred-val">test_laboratory</span>
-                  </div>
-                  <div class="auth-test-cred-item">
-                    <span class="auth-test-cred-lbl">كلمة المرور:</span>
-                    <span class="auth-test-cred-val">Password123!</span>
-                  </div>
-                </div>
-                <button type="button" class="auth-test-btn" onclick="loginAsDepartment('test_laboratory', 'Password123!', '/laboratory')">
-                  <span>تسجيل الدخول بهذا القسم</span>
-                  <span>←</span>
-                </button>
-              </div>
-
-              <!-- 6. Production & Manufacturing -->
-              <div class="auth-test-card">
-                <div class="auth-test-card-top">
-                  <div class="auth-test-icon-wrap" style="background: rgba(14, 116, 144, 0.12); color: #0E7490;">⚙️</div>
-                  <div class="auth-test-names">
-                    <div class="auth-test-name-ar">إدارة الإنتاج والتشغيل</div>
-                    <div class="auth-test-name-en">Production & Manufacturing</div>
-                  </div>
-                </div>
-                <div class="auth-test-creds">
-                  <div class="auth-test-cred-item">
-                    <span class="auth-test-cred-lbl">المستخدم:</span>
-                    <span class="auth-test-cred-val">test_production</span>
-                  </div>
-                  <div class="auth-test-cred-item">
-                    <span class="auth-test-cred-lbl">كلمة المرور:</span>
-                    <span class="auth-test-cred-val">Password123!</span>
-                  </div>
-                </div>
-                <button type="button" class="auth-test-btn" onclick="loginAsDepartment('test_production', 'Password123!', '/production')">
-                  <span>تسجيل الدخول بهذا القسم</span>
-                  <span>←</span>
-                </button>
-              </div>
-
-              <!-- 7. Attendance & HR -->
-              <div class="auth-test-card">
-                <div class="auth-test-card-top">
-                  <div class="auth-test-icon-wrap" style="background: rgba(220, 38, 38, 0.12); color: #DC2626;">📋</div>
-                  <div class="auth-test-names">
-                    <div class="auth-test-name-ar">إدارة الحضور والانصراف</div>
-                    <div class="auth-test-name-en">Attendance & HR</div>
-                  </div>
-                </div>
-                <div class="auth-test-creds">
-                  <div class="auth-test-cred-item">
-                    <span class="auth-test-cred-lbl">المستخدم:</span>
-                    <span class="auth-test-cred-val">test_attendance</span>
-                  </div>
-                  <div class="auth-test-cred-item">
-                    <span class="auth-test-cred-lbl">كلمة المرور:</span>
-                    <span class="auth-test-cred-val">Password123!</span>
-                  </div>
-                </div>
-                <button type="button" class="auth-test-btn" onclick="loginAsDepartment('test_attendance', 'Password123!', '/attendance')">
-                  <span>تسجيل الدخول بهذا القسم</span>
-                  <span>←</span>
-                </button>
-              </div>
-
-              <!-- 8. Suppliers & Procurement -->
-              <div class="auth-test-card">
-                <div class="auth-test-card-top">
-                  <div class="auth-test-icon-wrap" style="background: rgba(124, 58, 237, 0.12); color: #7C3AED;">🤝</div>
-                  <div class="auth-test-names">
-                    <div class="auth-test-name-ar">إدارة الموردين وعقود التوريد</div>
-                    <div class="auth-test-name-en">Suppliers & Procurement</div>
-                  </div>
-                </div>
-                <div class="auth-test-creds">
-                  <div class="auth-test-cred-item">
-                    <span class="auth-test-cred-lbl">المستخدم:</span>
-                    <span class="auth-test-cred-val">test_suppliers</span>
-                  </div>
-                  <div class="auth-test-cred-item">
-                    <span class="auth-test-cred-lbl">كلمة المرور:</span>
-                    <span class="auth-test-cred-val">Password123!</span>
-                  </div>
-                </div>
-                <button type="button" class="auth-test-btn" onclick="loginAsDepartment('test_suppliers', 'Password123!', '/finance/suppliers')">
-                  <span>تسجيل الدخول بهذا القسم</span>
-                  <span>←</span>
-                </button>
-              </div>
-            </div>
-          </div>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       Mandatory First-Login / Password Reset Change Modal
+       ======================================================================== -->
+  <div class="auth-overlay-backdrop" id="force-change-password-modal" role="dialog" aria-modal="true" aria-labelledby="force-pwd-title" dir="rtl" style="display: none; z-index: 2500;">
+    <div class="auth-card-modal" style="max-width: 480px;">
+      <div class="auth-modal-header">
+        <img src="/images/facestone-logo-transparent.png" alt="FaceStone Logo" class="auth-brand-logo-img">
+        <h2 class="auth-modal-title" id="force-pwd-title" style="font-size: 1.25rem;">تغيير كلمة المرور الإلزامي</h2>
+        <p class="auth-modal-subtitle" id="force-pwd-subtitle">لأمان حسابك، يجب تغيير كلمة المرور الأولية عند أول تسجيل دخول قبل الدخول للأقسام.</p>
+      </div>
+      <div class="auth-modal-body">
+        <form id="force-change-password-form">
+          <div class="auth-form-field">
+            <label class="auth-field-label" for="force-pwd-current">كلمة المرور الحالية</label>
+            <input type="password" class="auth-text-input" id="force-pwd-current" required placeholder="أدخل كلمة المرور الحالية">
+          </div>
+          <div class="auth-form-field">
+            <label class="auth-field-label" for="force-pwd-new">كلمة المرور الجديدة (8 أحرف على الأقل)</label>
+            <input type="password" class="auth-text-input" id="force-pwd-new" required minlength="8" placeholder="أدخل كلمة مرور شخصية قوية">
+          </div>
+          <div class="auth-form-field">
+            <label class="auth-field-label" for="force-pwd-confirm">تأكيد كلمة المرور الجديدة</label>
+            <input type="password" class="auth-text-input" id="force-pwd-confirm" required minlength="8" placeholder="أعد كتابة كلمة المرور الجديدة">
+          </div>
+          <div id="force-pwd-error-box" style="display: none; background: #FEF2F2; border: 1px solid #FCA5A5; color: #991B1B; border-radius: 10px; padding: 0.65rem 0.85rem; font-size: 0.82rem; font-weight: 700; margin-bottom: 0.85rem;"></div>
+          <button type="submit" class="auth-btn-primary">حفظ كلمة المرور الجديدة والمتابعة</button>
+          <button type="button" id="force-pwd-logout-btn" style="width:100%; margin-top:0.65rem; background:transparent; border:1px solid #CBD5E1; border-radius:10px; height:40px; color:#475569; font-weight:700; cursor:pointer; font-family:inherit;">تسجيل الخروج</button>
+        </form>
       </div>
     </div>
   </div>
@@ -9204,6 +9312,7 @@
             <div id="cm-details-timeline" class="cm-timeline">
               <!-- Dynamically populated timeline items -->
             </div>
+          </div>
         </section>
       </div>
     </main>
@@ -10849,20 +10958,21 @@
 
   <!-- Real-Time Client Libraries & Application Modules -->
   <script src="/js/signalr.min.js?v=20260927_management"></script>
-  <script src="/js/api.js?v=20261116_test_accounts"></script>
+  <script src="/js/api.js?v=20261212_auth_fix"></script>
   <script src="/js/map.js?v=20260927_management"></script>
   <script src="/js/realtime.js?v=20260927_management"></script>
   <script src="/js/chat-state.js?v=20260927_management"></script>
-  <script src="/js/chat-app.js?v=20261116_test_accounts"></script>
+  <script src="/js/chat-app.js?v=20261212_auth_fix"></script>
   <script src="/js/transportation.js?v=20261107_live"></script>
-  <script src="/js/storage.js?v=20261107_live"></script>
-  <script src="/js/laboratory.js?v=20261024_v1"></script>
+  <script src="/js/storage.js?v=20261212_dedup_fix"></script>
+  <script src="/js/laboratory.js?v=20261210_it_admin"></script>
   <script src="/js/production.js?v=20261107_live"></script>
-  <script src="/js/management.js?v=20261116_mgmt_v2"></script>
+  <script src="/js/management.js?v=20261210_it_admin"></script>
   <script src="/js/finance.js?v=20261005_redesign"></script>
   <script src="/js/control-monitoring.js?v=20261007_v4"></script>
   <script src="/js/attendance.js?v=20261116_fix"></script>
   <script src="/js/coordination.js?v=20261122_v1"></script>
-  <script src="/js/mobile-app.js?v=20260930_pro"></script>
+  <script src="/js/it-admin.js?v=20261212_it_att"></script>
+  <script src="/js/mobile-app.js?v=20261210_it_admin"></script>
 </body>
 </html>

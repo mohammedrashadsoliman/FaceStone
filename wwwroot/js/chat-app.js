@@ -8,7 +8,11 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 class ChatApp {
-  static init() {
+  static async init() {
+    if (this._initialized) return;
+    this._initialized = true;
+    this._isLoggingOut = false;
+
     this.bindDomElements();
     this.bindStateEvents();
     this.bindRealtimeEvents();
@@ -23,15 +27,28 @@ class ChatApp {
       this.handleRoute();
     });
 
-    if (ChatApi.isAuthenticated()) {
-      const user = ChatApi.getCurrentUser();
-      if (user) {
-        this.onAuthenticated(user);
-      } else {
-        this.fetchProfileAndStart();
+    // Guard against browser bfcache restoring protected views after logout
+    window.addEventListener('pageshow', (e) => {
+      if (!ChatApi.isAuthenticated() || e.persisted) {
+        if (!ChatApi.isAuthenticated()) {
+          this.enforceUnauthenticatedRedirect();
+        } else {
+          this.verifySessionWithServer();
+        }
       }
+    });
+
+    // Synchronize logout across browser tabs immediately
+    window.addEventListener('storage', (e) => {
+      if ((e.key === 'facestone_chat_jwt' || e.key === 'facestone_token') && !ChatApi.getToken()) {
+        this.enforceUnauthenticatedRedirect();
+      }
+    });
+
+    if (ChatApi.isAuthenticated()) {
+      await this.fetchProfileAndStart();
     } else {
-      this.showView('auth');
+      this.enforceUnauthenticatedRedirect();
     }
   }
 
@@ -67,6 +84,12 @@ class ChatApp {
     this.ensureLaboratoryElementsInDom();
     this.ensureProductionElementsInDom();
     this.ensureCoordinationElementsInDom();
+    this.ensureItAdminElementsInDom();
+
+    this.forcePwdModal = document.getElementById('force-change-password-modal');
+    this.forcePwdForm = document.getElementById('force-change-password-form');
+    this.forcePwdErrorBox = document.getElementById('force-pwd-error-box');
+    this.forcePwdLogoutBtn = document.getElementById('force-pwd-logout-btn');
 
     // Transportation Page Elements
     this.transportationPageRoot = document.getElementById('transportation-page-root');
@@ -273,6 +296,65 @@ class ChatApp {
       this.enterDepartment('coordination');
     });
 
+    this.btnEnterItAdmin?.addEventListener('click', () => {
+      this.enterDepartment('it-admin');
+    });
+
+    this.itAdminBackBtn?.addEventListener('click', () => {
+      this.backToDepartments();
+    });
+
+    this.forcePwdLogoutBtn?.addEventListener('click', () => {
+      this.hideForceChangePasswordModal();
+      this.logout();
+    });
+
+    this.forcePwdForm?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const curPwd = document.getElementById('force-pwd-current')?.value || '';
+      const newPwd = document.getElementById('force-pwd-new')?.value || '';
+      const confPwd = document.getElementById('force-pwd-confirm')?.value || '';
+      const submitBtn = this.forcePwdForm.querySelector('button[type="submit"]');
+
+      if (this.forcePwdErrorBox) {
+        this.forcePwdErrorBox.style.display = 'none';
+        this.forcePwdErrorBox.textContent = '';
+      }
+
+      if (newPwd.length < 8) {
+        if (this.forcePwdErrorBox) {
+          this.forcePwdErrorBox.textContent = 'يجب أن لا تقل كلمة المرور الجديدة عن 8 أحرف.';
+          this.forcePwdErrorBox.style.display = 'block';
+        }
+        return;
+      }
+
+      if (newPwd !== confPwd) {
+        if (this.forcePwdErrorBox) {
+          this.forcePwdErrorBox.textContent = 'كلمة المرور الجديدة وتأكيدها غير متطابقين.';
+          this.forcePwdErrorBox.style.display = 'block';
+        }
+        return;
+      }
+
+      this.setBtnLoading(submitBtn, true);
+      const res = await ChatApi.changePassword(curPwd, newPwd, confPwd);
+      this.setBtnLoading(submitBtn, false);
+
+      if (res && res.success && res.data) {
+        this.hideForceChangePasswordModal();
+        this.showToast('تم تغيير كلمة المرور بنجاح. مرحباً بك في نظام FaceStone!');
+        await this.onAuthenticated(res.data.user);
+      } else {
+        const msg = res?.message || 'تعذر تغيير كلمة المرور.';
+        if (this.forcePwdErrorBox) {
+          this.forcePwdErrorBox.textContent = msg;
+          this.forcePwdErrorBox.style.display = 'block';
+        }
+        this.showToast(msg, 'error');
+      }
+    });
+
     this.coordinationBackBtn?.addEventListener('click', () => {
       this.backToDepartments();
     });
@@ -323,9 +405,16 @@ class ChatApp {
       const id = document.getElementById('login-id-input')?.value.trim();
       const pwd = document.getElementById('login-pwd-input')?.value;
       const submitBtn = this.authLoginForm.querySelector('button[type="submit"]');
+      const errBox = document.getElementById('auth-login-error-box');
+      if (errBox) {
+        errBox.style.display = 'none';
+        errBox.textContent = '';
+      }
 
       if (!id || !pwd) {
-        this.showToast('يرجى إدخال اسم المستخدم وكلمة المرور.', 'error');
+        const msg = 'يرجى إدخال اسم المستخدم وكلمة المرور.';
+        if (errBox) { errBox.textContent = msg; errBox.style.display = 'block'; }
+        this.showToast(msg, 'error');
         return;
       }
 
@@ -335,43 +424,14 @@ class ChatApp {
 
       if (res.success && res.data) {
         this.showToast(`مرحباً بك، ${res.data.user.fullName}!`);
-        
-        const targetRoute = window.pendingDeptRedirect;
-        window.pendingDeptRedirect = null;
-
-        if (targetRoute) {
-          // Direct navigation to authorized department dashboard
-          await this.onAuthenticated(res.data.user);
-          if (targetRoute.startsWith('/finance/suppliers')) {
-            await this.enterDepartment('finance', targetRoute);
-          } else if (targetRoute === '/finance' || targetRoute.startsWith('/finance')) {
-            await this.enterDepartment('finance', targetRoute);
-          } else if (targetRoute === '/transportation') {
-            await this.enterDepartment('transportation');
-          } else if (targetRoute === '/storage' || targetRoute === '/departments/storage') {
-            await this.enterDepartment('storage');
-          } else if (targetRoute.startsWith('/management')) {
-            await this.enterDepartment('management', targetRoute);
-          } else if (targetRoute.startsWith('/laboratory')) {
-            await this.enterDepartment('laboratory', targetRoute);
-          } else if (targetRoute.startsWith('/production')) {
-            await this.enterDepartment('production', targetRoute);
-          } else if (targetRoute.startsWith('/coordination')) {
-            await this.enterDepartment('coordination');
-          } else if (targetRoute.startsWith('/attendance')) {
-            await this.enterDepartment('attendance');
-          } else {
-            this.showView('departments');
-          }
-        } else {
-          if (window.location.pathname !== '/departments') {
-            history.replaceState({ view: 'departments' }, '', '/departments');
-          }
-          this.showView('departments');
-          await this.onAuthenticated(res.data.user);
-        }
+        await this.onAuthenticated(res.data.user);
       } else {
-        this.showToast(res.message || 'فشل تسجيل الدخول. يرجى التحقق من صحة البيانات.', 'error');
+        const msg = res.message || 'فشل تسجيل الدخول. يرجى التحقق من صحة البيانات.';
+        if (errBox) {
+          errBox.textContent = msg;
+          errBox.style.display = 'block';
+        }
+        this.showToast(msg, 'error');
       }
     });
 
@@ -510,13 +570,9 @@ class ChatApp {
       }
     });
 
-    // Central Session Expired Event
+    // Central Session Expired Event (triggered by 401 from backend)
     window.addEventListener('chat:session:expired', () => {
-      this.stopTrackingOnSessionExpired();
-      if (window.realTimeChat) {
-        window.realTimeChat.stop();
-      }
-      this.showAuthModal(true);
+      this.enforceUnauthenticatedRedirect();
       this.showToast('انتهت صلاحية الجلسة. يرجى تسجيل الدخول مجدداً.', 'error');
     });
   }
@@ -621,17 +677,77 @@ class ChatApp {
     });
   }
 
+  static async verifySessionWithServer() {
+    if (!ChatApi.isAuthenticated()) {
+      this.enforceUnauthenticatedRedirect();
+      return false;
+    }
+    const res = await ChatApi.getProfile();
+    if (!res || !res.success || !res.data) {
+      ChatApi.clearAuthStorage();
+      this.enforceUnauthenticatedRedirect();
+      return false;
+    }
+    return true;
+  }
+
+  static enforceUnauthenticatedRedirect() {
+    this.stopTrackingOnSessionExpired();
+    if (window.realTimeChat) {
+      window.realTimeChat.stop();
+    }
+    if (typeof chatState !== 'undefined' && chatState?.init) {
+      chatState.init(null);
+    }
+    this.financeInitialized = false;
+    this.hideForceChangePasswordModal();
+    this.closeFloatingChat();
+
+    const profileSheet = document.getElementById('fs-profile-sheet-backdrop');
+    if (profileSheet) profileSheet.classList.remove('active');
+
+    const pwdInput = document.getElementById('login-pwd-input');
+    if (pwdInput) pwdInput.value = '';
+    const errBox = document.getElementById('auth-login-error-box');
+    if (errBox) {
+      errBox.style.display = 'none';
+      errBox.textContent = '';
+    }
+
+    if (window.ItAdminApp) {
+      window.ItAdminApp.users = [];
+      window.ItAdminApp.attItems = [];
+      if (window.ItAdminApp.attachmentsCard) {
+        window.ItAdminApp.attachmentsCard.style.display = 'none';
+      }
+    }
+
+    this.showView('auth');
+    const path = (window.location.pathname || '/').toLowerCase();
+    if (path !== '/login' && path !== '/') {
+      history.replaceState({ view: 'auth' }, '', '/login');
+    }
+  }
+
   static async fetchProfileAndStart() {
     const res = await ChatApi.getProfile();
     if (res.success && res.data) {
-      this.onAuthenticated(res.data);
+      await this.onAuthenticated(res.data);
     } else {
-      this.showView('auth');
+      ChatApi.clearAuthStorage();
+      this.enforceUnauthenticatedRedirect();
     }
   }
 
   static showView(viewName) {
     document.body.classList.toggle('auth-open', viewName === 'auth');
+
+    if (viewName === 'auth') {
+      if (this.chatAppRoot) {
+        this.chatAppRoot.style.display = 'none';
+      }
+      this.closeFloatingChat();
+    }
 
     if (this.authModal) {
       if (viewName === 'auth') {
@@ -780,6 +896,20 @@ class ChatApp {
       }
     }
 
+    if (this.itAdminPageRoot) {
+      this.itAdminPageRoot.style.display = (viewName === 'it-admin') ? 'flex' : 'none';
+      if (viewName === 'it-admin') {
+        const u = chatState.currentUser || ChatApi.getCurrentUser();
+        if (window.ItAdminApp) {
+          window.ItAdminApp.init();
+          window.ItAdminApp.updateUserBadge(u);
+          const targetRoute = window.location.pathname || '/it-admin';
+          window.ItAdminApp.handleRoute(targetRoute);
+        }
+        document.dispatchEvent(new CustomEvent('chat:view:changed', { detail: { view: 'it-admin', user: u } }));
+      }
+    }
+
     if (this.accessDeniedRoot) {
       this.accessDeniedRoot.style.display = (viewName === 'access-denied') ? 'flex' : 'none';
     }
@@ -843,6 +973,13 @@ class ChatApp {
     this.coordinationBackBtn = document.getElementById('coordination-back-to-departments-btn');
   }
 
+  static ensureItAdminElementsInDom() {
+    this.cardDeptItAdmin = document.getElementById('card-dept-it-admin');
+    this.btnEnterItAdmin = document.getElementById('btn-enter-it-admin');
+    this.itAdminPageRoot = document.getElementById('it-admin-page-root');
+    this.itAdminBackBtn = document.getElementById('it-admin-back-to-departments-btn');
+  }
+
   static updateDepartmentCardsVisibility(user, deptRes = null) {
     this.ensureStorageElementsInDom();
     this.ensureManagementElementsInDom();
@@ -852,6 +989,7 @@ class ChatApp {
     this.ensureLaboratoryElementsInDom();
     this.ensureProductionElementsInDom();
     this.ensureCoordinationElementsInDom();
+    this.ensureItAdminElementsInDom();
     if (!user) return;
     const role = (user.role || '').trim().toUpperCase();
 
@@ -861,9 +999,10 @@ class ChatApp {
     const isAccountant = role === 'ACCOUNTANT' || role.includes('ACCOUNT');
     const isTransManager = role === 'TRANSPORTATION_MANAGER' || role === 'TRANSPORTATION MANAGER' || role.includes('TRANSPORT');
     const isStorageManager = role === 'STORAGE_MANAGER' || role === 'STORAGE MANAGER' || role === 'STORAGEMANAGER' || role.includes('STORAGE');
-    const isFactoryManager = role === 'FACTORY_MANAGER' || role === 'FACTORY MANAGER' || role.includes('FACTORY');
+    const isFactoryManager = role === 'FACTORY_MANAGER' || role === 'FACTORY MANAGER' || role === 'MANAGEMENT_EMPLOYEE' || role === 'MANAGEMENT EMPLOYEE' || role.includes('FACTORY') || role.includes('MANAGEMENT');
     const isControlMonitoring = role === 'CONTROL_MONITORING' || role === 'CONTROL MONITORING' || role.includes('CONTROL');
     const isAttendanceEmployee = role === 'ATTENDANCE_EMPLOYEE' || role === 'ATTENDANCE EMPLOYEE' || role.includes('ATTENDANCE');
+    const isLabManager = role === 'LABORATORY_MANAGER' || role === 'LABORATORY MANAGER';
     const isPhysicalLab = role === 'PHYSICAL_LAB_EMPLOYEE' || role === 'PHYSICAL LABORATORY EMPLOYEE' || role.includes('PHYSICAL_LAB');
     const isChemicalLab = role === 'CHEMICAL_LAB_EMPLOYEE' || role === 'CHEMICAL LABORATORY EMPLOYEE' || role.includes('CHEMICAL_LAB');
     const isProdManager = role === 'PRODUCTION_MANAGER' || role === 'PRODUCTION MANAGER' || role.includes('PRODUCTION_MAN');
@@ -876,9 +1015,10 @@ class ChatApp {
     let hasManagement = (isCeo || isIt || isFactoryManager);
     let hasControlMonitoring = (isCeo || isIt || isControlMonitoring);
     let hasAttendance = (isCeo || isIt || isAttendanceEmployee);
-    let hasLaboratory = (isCeo || isIt || isPhysicalLab || isChemicalLab);
+    let hasLaboratory = (isCeo || isIt || isLabManager || isPhysicalLab || isChemicalLab);
     let hasProduction = (isCeo || isIt || isProdManager || isProdEmployee);
     let hasCoordination = (isCeo || isIt || isCoordinator);
+    let hasItAdmin = isIt;
 
     // If server response is available, use it to confirm/override
     if (deptRes && deptRes.success && deptRes.data) {
@@ -909,6 +1049,9 @@ class ChatApp {
       if (typeof deptRes.data.hasCoordinationAccess === 'boolean') {
         hasCoordination = deptRes.data.hasCoordinationAccess;
       }
+      if (typeof deptRes.data.hasItAdminAccess === 'boolean') {
+        hasItAdmin = deptRes.data.hasItAdminAccess;
+      }
       if (Array.isArray(deptRes.data.departments)) {
         const availableDepts = deptRes.data.departments.filter(d => d.isAvailable !== false).map(d => (d.id || '').toLowerCase());
         hasFinance = availableDepts.includes('finance');
@@ -920,6 +1063,7 @@ class ChatApp {
         hasLaboratory = availableDepts.includes('laboratory');
         hasProduction = availableDepts.includes('production');
         hasCoordination = availableDepts.includes('coordination');
+        hasItAdmin = availableDepts.includes('it-admin');
       }
     }
 
@@ -932,6 +1076,11 @@ class ChatApp {
     const cardLaboratory = document.getElementById('card-dept-laboratory') || this.cardDeptLaboratory;
     const cardProduction = document.getElementById('card-dept-production') || this.cardDeptProduction;
     const cardCoordination = document.getElementById('card-dept-coordination') || this.cardDeptCoordination;
+    const cardItAdmin = document.getElementById('card-dept-it-admin') || this.cardDeptItAdmin;
+
+    if (cardItAdmin) {
+      cardItAdmin.style.display = hasItAdmin ? 'flex' : 'none';
+    }
 
     if (cardFinance) {
       cardFinance.style.display = hasFinance ? 'flex' : 'none';
@@ -964,11 +1113,16 @@ class ChatApp {
 
   static handleRoute() {
     if (!ChatApi.isAuthenticated()) {
-      this.showView('auth');
+      this.enforceUnauthenticatedRedirect();
       return;
     }
     const path = window.location.pathname.toLowerCase();
     const hash = window.location.hash.toLowerCase();
+    if (path === '/login' || hash === '#/login') {
+      this.showView('departments');
+      history.replaceState({ view: 'departments' }, '', '/departments');
+      return;
+    }
     if (path === '/finance/chat' || hash === '#/finance/chat') {
       this.enterFinanceChat();
     } else if (path.startsWith('/finance') || hash.startsWith('#/finance')) {
@@ -999,6 +1153,9 @@ class ChatApp {
       this.enterDepartment('production', targetSubRoute);
     } else if (path.startsWith('/coordination') || hash.startsWith('#/coordination')) {
       this.enterDepartment('coordination');
+    } else if (path.startsWith('/it-admin') || hash.startsWith('#/it-admin')) {
+      const targetSubRoute = path.startsWith('/it-admin') ? window.location.pathname : hash.replace('#', '');
+      this.enterDepartment('it-admin', targetSubRoute);
     } else {
       this.showView('departments');
       const u = chatState.currentUser || ChatApi.getCurrentUser();
@@ -1022,6 +1179,8 @@ class ChatApp {
       case 'ATTENDANCE_EMPLOYEE':
       case 'ATTENDANCE EMPLOYEE':
       case 'ATTENDANCE': return 'موظف الحضور والانصراف';
+      case 'LABORATORY_MANAGER':
+      case 'LABORATORY MANAGER': return 'مدير المعمل الفيزيائي والكيميائي';
       case 'PHYSICAL_LAB_EMPLOYEE':
       case 'PHYSICAL LABORATORY EMPLOYEE': return 'موظف المعمل الفيزيائي';
       case 'CHEMICAL_LAB_EMPLOYEE':
@@ -1038,6 +1197,8 @@ class ChatApp {
       case 'STORAGEMANAGER': return 'مدير المستودعات';
       case 'FACTORY_MANAGER':
       case 'FACTORY MANAGER': return 'مدير المصنع';
+      case 'MANAGEMENT_EMPLOYEE':
+      case 'MANAGEMENT EMPLOYEE': return 'موظف إدارة عامة';
       case 'WEIGHBRIDGE_OPERATOR':
       case 'WEIGHBRIDGE OPERATOR': return 'مشغل الميزان';
       case 'QUALITY_CONTROLLER':
@@ -1049,8 +1210,47 @@ class ChatApp {
     }
   }
 
+  static showForceChangePasswordModal(user) {
+    if (this.authModal) {
+      this.authModal.classList.remove('active');
+      this.authModal.style.display = 'none';
+    }
+    if (this.deptSelectionRoot) {
+      this.deptSelectionRoot.style.display = 'none';
+    }
+    if (this.forcePwdModal) {
+      const sub = document.getElementById('force-pwd-subtitle');
+      if (sub && user) {
+        sub.textContent = `مرحباً ${user.fullName || user.username} — لأمان حسابك يجب تغيير كلمة المرور الأولية قبل الدخول لأقسام النظام.`;
+      }
+      ['force-pwd-current', 'force-pwd-new', 'force-pwd-confirm'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+      });
+      if (this.forcePwdErrorBox) {
+        this.forcePwdErrorBox.style.display = 'none';
+        this.forcePwdErrorBox.textContent = '';
+      }
+      this.forcePwdModal.classList.add('active');
+      this.forcePwdModal.style.display = 'flex';
+    }
+  }
+
+  static hideForceChangePasswordModal() {
+    if (this.forcePwdModal) {
+      this.forcePwdModal.classList.remove('active');
+      this.forcePwdModal.style.display = 'none';
+    }
+  }
+
   static async onAuthenticated(user) {
     chatState.init(user);
+
+    if (user && user.mustChangePassword) {
+      this.showForceChangePasswordModal(user);
+      return;
+    }
+    this.hideForceChangePasswordModal();
 
     // Show floating chat button for all authenticated users
     if (this.floatingChatBtn) {
@@ -1133,6 +1333,11 @@ class ChatApp {
     } else if (path.startsWith('/production') || hash.startsWith('#/production')) {
       const targetSubRoute = path.startsWith('/production') ? window.location.pathname : hash.replace('#', '');
       await this.enterDepartment('production', targetSubRoute);
+    } else if (path.startsWith('/coordination') || hash.startsWith('#/coordination')) {
+      await this.enterDepartment('coordination');
+    } else if (path.startsWith('/it-admin') || hash.startsWith('#/it-admin')) {
+      const targetSubRoute = path.startsWith('/it-admin') ? window.location.pathname : hash.replace('#', '');
+      await this.enterDepartment('it-admin', targetSubRoute);
     } else {
       this.showView('departments');
       if (window.location.pathname !== '/departments') {
@@ -1445,6 +1650,30 @@ class ChatApp {
         console.error('Error entering Coordination department:', err);
         this.showToast('حدث خطأ أثناء فتح قسم التنسيق.', 'error');
       }
+    } else if (dept === 'it-admin') {
+      try {
+        const res = await ChatApi.verifyItAdminAccess();
+        if (res && res.success && res.status !== 403) {
+          const targetRoute = (subRoute && subRoute.startsWith('/it-admin')) ? subRoute : '/it-admin';
+          if (window.location.pathname !== targetRoute) {
+            history.pushState({ view: 'it-admin', subRoute: targetRoute }, '', targetRoute);
+          }
+          this.showView('it-admin');
+        } else if (res && res.status === 403) {
+          this.setAccessDeniedDept('IT Administration', 'IT Administrator only');
+          this.showView('access-denied');
+          if (window.location.pathname !== '/it-admin') {
+            history.pushState({ view: 'access-denied' }, '', '/it-admin');
+          }
+        } else if (res && res.status === 401) {
+          // Handled by handleSessionExpired
+        } else {
+          this.showToast(res?.message || 'غير مصرح لك بالوصول لإدارة الحسابات.', 'error');
+        }
+      } catch (err) {
+        console.error('Error entering IT Administration:', err);
+        this.showToast('حدث خطأ أثناء فتح لوحة تقنية المعلومات.', 'error');
+      }
     }
   }
 
@@ -1466,9 +1695,11 @@ class ChatApp {
     else if (deptName === 'Laboratory') deptAr = 'قسم المعمل (الفيزيائي / الكيميائي)';
     else if (deptName === 'Production') deptAr = 'إدارة وقسم الإنتاج';
     else if (deptName === 'Attendance') deptAr = 'قسم الحضور والانصراف';
+    else if (deptName === 'IT Administration') deptAr = 'إدارة تقنية المعلومات والحسابات';
 
     let rolesAr = allowedRoles;
-    if (allowedRoles.includes('Accountants')) rolesAr = 'المحاسبون، تقنية المعلومات، والرئيس التنفيذي';
+    if (allowedRoles.includes('IT Administrator only')) rolesAr = 'مسؤول تقنية المعلومات والحسابات (IT) فقط';
+    else if (allowedRoles.includes('Accountants')) rolesAr = 'المحاسبون، تقنية المعلومات، والرئيس التنفيذي';
     else if (allowedRoles.includes('Transportation Manager')) rolesAr = 'الرئيس التنفيذي، تقنية المعلومات، ومدير النقل';
     else if (allowedRoles.includes('Storage Manager')) rolesAr = 'الرئيس التنفيذي، تقنية المعلومات، ومدير المستودعات';
     else if (allowedRoles.includes('Factory Manager')) rolesAr = 'الرئيس التنفيذي، تقنية المعلومات، ومدير المصنع';
@@ -1631,19 +1862,23 @@ class ChatApp {
     await this.selectConversation(conv);
   }
 
-  static logout() {
-    this.stopTrackingOnSessionExpired();
-    if (this.floatingChatBtn) this.floatingChatBtn.style.display = 'none';
-    this.closeFloatingChat();
-    if (window.realTimeChat) {
-      window.realTimeChat.stop();
-    }
-    this.financeInitialized = false;
-    ChatApi.clearSession();
-    this.showToast('تم تسجيل الخروج بنجاح.');
-    this.showView('auth');
-    if (window.location.pathname !== '/') {
-      history.replaceState({}, '', '/');
+  static async logout() {
+    if (this._isLoggingOut) return;
+    this._isLoggingOut = true;
+    try {
+      this.stopTrackingOnSessionExpired();
+      if (this.floatingChatBtn) this.floatingChatBtn.style.display = 'none';
+      this.closeFloatingChat();
+      if (window.realTimeChat) {
+        window.realTimeChat.stop();
+      }
+      await ChatApi.logoutServerSession();
+      ChatApi.clearSession(true);
+      this.enforceUnauthenticatedRedirect();
+      history.replaceState({ view: 'auth', loggedOut: true }, '', '/login');
+      this.showToast('تم تسجيل الخروج بنجاح.');
+    } finally {
+      this._isLoggingOut = false;
     }
   }
 
@@ -2974,36 +3209,5 @@ window.addEventListener('facestone:realtime:form-rejected', (e) => {
     ChatApp.showRejectionToastCard(e.detail);
   }
 });
-
-// Global Demo Credential Auto-Fill
-window.fillDemoAccount = function(identifier, password) {
-  const idInput = document.getElementById('login-id-input');
-  const pwdInput = document.getElementById('login-pwd-input');
-  if (idInput && pwdInput) {
-    idInput.value = identifier;
-    pwdInput.value = password;
-  }
-};
-
-// Dedicated Department Test Account Auto-Login
-window.loginAsDepartment = function(identifier, password, targetRoute) {
-  const idInput = document.getElementById('login-id-input');
-  const pwdInput = document.getElementById('login-pwd-input');
-  if (idInput && pwdInput) {
-    idInput.value = identifier;
-    pwdInput.value = password;
-  }
-  window.pendingDeptRedirect = targetRoute || null;
-  const form = document.getElementById('auth-login-form');
-  if (form) {
-    if (typeof form.requestSubmit === 'function') {
-      form.requestSubmit();
-    } else {
-      const submitBtn = form.querySelector('button[type="submit"]');
-      if (submitBtn) submitBtn.click();
-      else form.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
-    }
-  }
-};
 
 window.ChatApp = ChatApp;

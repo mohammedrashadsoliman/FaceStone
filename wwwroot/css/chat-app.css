@@ -1986,7 +1986,7 @@ a {
 
 .auth-card-modal {
   width: 95%;
-  max-width: 860px;
+  max-width: 480px;
   max-height: 90vh;
   overflow-y: auto;
   background: #FFFFFF;

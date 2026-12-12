@@ -15,6 +15,8 @@ public static class AppRoles
     public const string Contractor = "Contractor";
     public const string FactoryManager = "FACTORY_MANAGER";
     public const string FactoryManagerDisplay = "Factory Manager";
+    public const string ManagementEmployee = "MANAGEMENT_EMPLOYEE";
+    public const string ManagementEmployeeDisplay = "Management Employee";
     public const string FinanceDirector = "FINANCE_DIRECTOR";
     public const string FinanceDirectorDisplay = "Finance Director";
     public const string FinanceManager = "FINANCE_MANAGER";
@@ -68,7 +70,9 @@ public static class AppRoles
         CEO, 
         IT, 
         FactoryManager,
-        FactoryManagerDisplay 
+        FactoryManagerDisplay,
+        ManagementEmployee,
+        ManagementEmployeeDisplay
     };
 
     public static readonly string[] FinanceAllowedRoles = 
@@ -197,6 +201,8 @@ public static class AppRoles
     // =========================================================================
     // LABORATORY DEPARTMENT ROLES (المعمل الفيزيائي والمعمل الكيميائي)
     // =========================================================================
+    public const string LaboratoryManager = "LABORATORY_MANAGER";
+    public const string LaboratoryManagerDisplay = "Laboratory Manager";
     public const string PhysicalLabEmployee = "PHYSICAL_LAB_EMPLOYEE";
     public const string PhysicalLabEmployeeDisplay = "Physical Laboratory Employee";
     public const string ChemicalLabEmployee = "CHEMICAL_LAB_EMPLOYEE";
@@ -206,6 +212,8 @@ public static class AppRoles
     {
         CEO,
         IT,
+        LaboratoryManager,
+        LaboratoryManagerDisplay,
         PhysicalLabEmployee,
         PhysicalLabEmployeeDisplay
     };
@@ -214,6 +222,8 @@ public static class AppRoles
     {
         CEO,
         IT,
+        LaboratoryManager,
+        LaboratoryManagerDisplay,
         ChemicalLabEmployee,
         ChemicalLabEmployeeDisplay
     };
@@ -222,6 +232,8 @@ public static class AppRoles
     {
         CEO,
         IT,
+        LaboratoryManager,
+        LaboratoryManagerDisplay,
         PhysicalLabEmployee,
         PhysicalLabEmployeeDisplay,
         ChemicalLabEmployee,
@@ -275,7 +287,9 @@ public static class AppRoles
             r.Equals(ChemicalLabEmployeeDisplay, StringComparison.OrdinalIgnoreCase))
             return "CHEMICAL";
         if (r.Equals(CEO, StringComparison.OrdinalIgnoreCase) ||
-            r.Equals(IT, StringComparison.OrdinalIgnoreCase))
+            r.Equals(IT, StringComparison.OrdinalIgnoreCase) ||
+            r.Equals(LaboratoryManager, StringComparison.OrdinalIgnoreCase) ||
+            r.Equals(LaboratoryManagerDisplay, StringComparison.OrdinalIgnoreCase))
             return "ALL";
         return string.Empty;
     }
@@ -363,11 +377,39 @@ public static class AppRoles
         if (r.Contains("FINANCE") || r.Contains("ACCOUNT")) return "المالية";
         if (r.Contains("ATTENDANCE")) return "الحضور والانصراف";
         if (r.Contains("CONTROL")) return "التحكم والمراقبة";
-        if (r.Contains("FACTORY") || r.Contains("MANAGEMENT")) return "إدارة المصنع";
+        if (r.Contains("FACTORY") || r.Contains("MANAGEMENT")) return "الإدارة العامة";
         if (r.Contains("CEO")) return "الإدارة العليا";
         if (r.Contains("IT")) return "تكنولوجيا المعلومات";
         if (r.Contains("COORD")) return "التنسيق والمتابعة";
 
         return "الموظفين";
     }
+
+    public static bool IsItAdministrator(string? role)
+    {
+        if (string.IsNullOrWhiteSpace(role)) return false;
+        return role.Trim().Equals(IT, StringComparison.OrdinalIgnoreCase);
+    }
+
+    public static string GetDefaultDepartmentForRole(string? role)
+    {
+        if (string.IsNullOrWhiteSpace(role)) return "General";
+        var r = role.Trim().ToUpperInvariant();
+
+        if (r == CEO || r == FACTORY_MANAGER_NORM || r == "FACTORY MANAGER" || r == MANAGEMENT_EMPLOYEE_NORM || r == "MANAGEMENT EMPLOYEE")
+            return "Management";
+        if (r == IT) return "IT / Admin";
+        if (r.Contains("TRANSPORT")) return "Transportation & Logistics";
+        if (r.Contains("STORAGE")) return "Warehouse";
+        if (r.Contains("LAB") || r.Contains("PHYSICAL") || r.Contains("CHEMICAL")) return "Laboratory";
+        if (r.Contains("PROD")) return "Production";
+        if (r.Contains("FINANCE") || r.Contains("ACCOUNT") || r == CFO) return "Finance";
+        if (r.Contains("ATTENDANCE")) return "Attendance";
+        if (r.Contains("COORD")) return "Coordination";
+        if (r.Contains("CONTROL")) return "Control & Monitoring";
+        return "General";
+    }
+
+    private const string FACTORY_MANAGER_NORM = "FACTORY_MANAGER";
+    private const string MANAGEMENT_EMPLOYEE_NORM = "MANAGEMENT_EMPLOYEE";
 }

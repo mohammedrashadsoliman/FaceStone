@@ -22,6 +22,69 @@ namespace FaceStone.Web.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("FaceStone.Web.Models.AccountAuditLog", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<string>("ActorName")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<Guid?>("ActorUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ActorUsername")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Details")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("IpAddress")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("TargetName")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<Guid?>("TargetUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("TargetUsername")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("Timestamp")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Action");
+
+                    b.HasIndex("TargetUserId");
+
+                    b.HasIndex("Timestamp");
+
+                    b.ToTable("AccountAuditLogs", (string)null);
+                });
+
             modelBuilder.Entity("FaceStone.Web.Models.AttendanceAttachment", b =>
                 {
                     b.Property<int>("Id")
@@ -111,7 +174,7 @@ namespace FaceStone.Web.Migrations
                     b.Property<bool>("IsTestData")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
-                        .HasDefaultValue(true);
+                        .HasDefaultValue(false);
 
                     b.Property<string>("Notes")
                         .HasMaxLength(500)
@@ -140,6 +203,10 @@ namespace FaceStone.Web.Migrations
 
                     b.Property<Guid?>("UserId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal?>("WorkingHours")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
 
                     b.HasKey("Id");
 
@@ -349,6 +416,9 @@ namespace FaceStone.Web.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("nvarchar(64)");
 
+                    b.Property<int?>("CoordinationTaskId")
+                        .HasColumnType("int");
+
                     b.Property<bool>("HasAttachment")
                         .HasColumnType("bit");
 
@@ -425,6 +495,8 @@ namespace FaceStone.Web.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CoordinationTaskId");
+
                     b.HasIndex("LiveSessionId");
 
                     b.HasIndex("RecipientId", "SentAt");
@@ -438,6 +510,192 @@ namespace FaceStone.Web.Migrations
                     b.HasIndex("SenderId", "IsFromAccountant", "IsReadByAccountant");
 
                     b.ToTable("ChatMessages", (string)null);
+                });
+
+            modelBuilder.Entity("FaceStone.Web.Models.CoordinationNotification", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("GETUTCDATE()");
+
+                    b.Property<bool>("IsRead")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("MessagePreview")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<Guid>("RecipientUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("SenderDepartment")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("SenderName")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<Guid?>("SenderUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int?>("TaskId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedAt");
+
+                    b.HasIndex("RecipientUserId", "IsRead");
+
+                    b.ToTable("CoordinationNotifications", (string)null);
+                });
+
+            modelBuilder.Entity("FaceStone.Web.Models.CoordinationTask", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<Guid>("ChatMessageId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CoordinatorName")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<Guid?>("CoordinatorUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("EmployeeDepartment")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("EmployeeName")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<Guid>("EmployeeUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsCompletionMessageSent")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("LastNote")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("LastUpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("GETUTCDATE()");
+
+                    b.Property<string>("OriginalMessage")
+                        .IsRequired()
+                        .IsUnicode(true)
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasDefaultValue("PENDING");
+
+                    b.Property<DateTime>("SubmissionDate")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("GETUTCDATE()");
+
+                    b.Property<string>("TaskNumber")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ChatMessageId")
+                        .IsUnique();
+
+                    b.HasIndex("EmployeeUserId");
+
+                    b.HasIndex("Status");
+
+                    b.HasIndex("SubmissionDate");
+
+                    b.HasIndex("TaskNumber")
+                        .IsUnique();
+
+                    b.ToTable("CoordinationTasks", (string)null);
+                });
+
+            modelBuilder.Entity("FaceStone.Web.Models.CoordinationTaskHistory", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ChangedByName")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<Guid?>("ChangedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("NewStatus")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("Note")
+                        .IsUnicode(true)
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("PreviousStatus")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<int>("TaskId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("Timestamp")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("GETUTCDATE()");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TaskId");
+
+                    b.HasIndex("Timestamp");
+
+                    b.ToTable("CoordinationTaskHistories", (string)null);
                 });
 
             modelBuilder.Entity("FaceStone.Web.Models.DailyProductionDetail", b =>
@@ -483,7 +741,7 @@ namespace FaceStone.Web.Migrations
                         .ValueGeneratedOnAdd()
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)")
-                        .HasDefaultValue("طن");
+                        .HasDefaultValue("كجم");
 
                     b.HasKey("Id");
 
@@ -972,8 +1230,8 @@ namespace FaceStone.Web.Migrations
                         .HasColumnType("nvarchar(50)");
 
                     b.Property<decimal?>("InvoiceUnitPrice")
-                        .HasPrecision(18, 3)
-                        .HasColumnType("decimal(18, 3)");
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18, 4)");
 
                     b.Property<decimal?>("InvoicedQuantity")
                         .HasPrecision(18, 3)
@@ -998,8 +1256,8 @@ namespace FaceStone.Web.Migrations
                         .HasColumnType("nvarchar(100)");
 
                     b.Property<decimal?>("PoUnitPrice")
-                        .HasPrecision(18, 3)
-                        .HasColumnType("decimal(18, 3)");
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18, 4)");
 
                     b.Property<DateTime?>("PriceChangedAt")
                         .HasColumnType("datetime2");
@@ -1154,11 +1412,11 @@ namespace FaceStone.Web.Migrations
                         .ValueGeneratedOnAdd()
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)")
-                        .HasDefaultValue("طن");
+                        .HasDefaultValue("كجم");
 
                     b.Property<decimal>("UnitPrice")
-                        .HasPrecision(18, 3)
-                        .HasColumnType("decimal(18, 3)");
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18, 4)");
 
                     b.Property<string>("WarehouseExportNumber")
                         .HasMaxLength(100)
@@ -1202,6 +1460,10 @@ namespace FaceStone.Web.Migrations
                         .HasColumnType("nvarchar(50)")
                         .HasDefaultValue("PENDING");
 
+                    b.Property<string>("AssociatedReferenceNumbers")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
                     b.Property<string>("AttachmentFileName")
                         .HasColumnType("nvarchar(max)");
 
@@ -1223,6 +1485,29 @@ namespace FaceStone.Web.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
+                    b.Property<string>("ChemicalApprovalStatus")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasDefaultValue("PENDING");
+
+                    b.Property<DateTime?>("ChemicalApprovedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ChemicalApprovedBy")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<Guid?>("ChemicalApprovedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ChemicalNotes")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ChemicalTestResults")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("ClassifiedProductType")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
@@ -1231,6 +1516,10 @@ namespace FaceStone.Web.Migrations
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("CorrectiveAction")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
@@ -1253,11 +1542,45 @@ namespace FaceStone.Web.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
+                    b.Property<string>("ManufactureNumber")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<string>("NonConformityAction")
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
                     b.Property<string>("Observations")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("OverallStatus")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasDefaultValue("PENDING_PHYSICAL");
+
+                    b.Property<string>("PhysicalApprovalStatus")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasDefaultValue("PENDING");
+
+                    b.Property<DateTime?>("PhysicalApprovedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("PhysicalApprovedBy")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<Guid?>("PhysicalApprovedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("PhysicalNotes")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("PhysicalTestResults")
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("ProductionBatchNumber")
@@ -1267,25 +1590,45 @@ namespace FaceStone.Web.Migrations
                     b.Property<DateTime>("ProductionCompletionDateTime")
                         .HasColumnType("datetime2");
 
+                    b.Property<int?>("ProductionFinishedProductId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("ProductionOrderId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ProductionOrderNumber")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int?>("ProductionProcessId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ProductionProcessNumber")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<int>("ProductionReferenceNumber")
                         .HasColumnType("int");
 
                     b.Property<int?>("ProductionWorkInProcessId")
                         .HasColumnType("int");
 
+                    b.Property<string>("QualityParametersJson")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("QuantityUnit")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)")
-                        .HasDefaultValue("طن");
+                        .HasDefaultValue("كجم");
 
                     b.Property<int?>("RawMaterialReportId")
                         .HasColumnType("int");
 
                     b.Property<string>("RejectionReason")
-                        .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
 
                     b.Property<string>("ResponsibleEmployee")
                         .IsRequired()
@@ -1321,6 +1664,10 @@ namespace FaceStone.Web.Migrations
                     b.Property<DateTime?>("StoragePostedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<decimal>("TargetQuantity")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
                     b.Property<string>("WasteClassification")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
@@ -1338,6 +1685,10 @@ namespace FaceStone.Web.Migrations
                     b.HasIndex("ConformityDecision");
 
                     b.HasIndex("LaboratorySection");
+
+                    b.HasIndex("ProductionFinishedProductId");
+
+                    b.HasIndex("ProductionProcessId");
 
                     b.HasIndex("ProductionReferenceNumber");
 
@@ -1499,7 +1850,9 @@ namespace FaceStone.Web.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<long>("AttachmentFileSize")
-                        .HasColumnType("bigint");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(0L);
 
                     b.Property<string>("AttachmentFileType")
                         .HasColumnType("nvarchar(max)");
@@ -1688,6 +2041,9 @@ namespace FaceStone.Web.Migrations
                     b.Property<DateTime?>("StorageReceivedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<int?>("SupplierId")
+                        .HasColumnType("int");
+
                     b.Property<string>("SupplierName")
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
@@ -1734,6 +2090,8 @@ namespace FaceStone.Web.Migrations
                     b.HasIndex("SampleNumber");
 
                     b.HasIndex("SourceTransportationId");
+
+                    b.HasIndex("SupplierId");
 
                     b.HasIndex("ResponsibleUserId", "SampleNumber")
                         .IsUnique()
@@ -2070,6 +2428,47 @@ namespace FaceStone.Web.Migrations
                         .HasMaxLength(255)
                         .HasColumnType("nvarchar(255)");
 
+                    b.Property<bool>("IsStorageReceived")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<int?>("LaboratoryCertificateId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("LaboratoryCertificateNumber")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime?>("LaboratoryCertifiedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("LaboratoryCertifiedBy")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("LaboratoryConformityStatus")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasDefaultValue("PENDING_INSPECTION");
+
+                    b.Property<string>("LaboratoryCorrectiveAction")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("LaboratoryNotes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("LaboratoryQualityParametersJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("LaboratoryRejectionReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
                     b.Property<string>("ManufactureNumber")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -2095,12 +2494,18 @@ namespace FaceStone.Web.Migrations
                     b.Property<int>("ProductionProcessId")
                         .HasColumnType("int");
 
+                    b.Property<DateTime?>("StorageReceivedDate")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("Unit")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)")
-                        .HasDefaultValue("طن");
+                        .HasDefaultValue("كجم");
+
+                    b.Property<int?>("WarehouseImportOperationId")
+                        .HasColumnType("int");
 
                     b.Property<string>("WeighbridgeAttachmentPath")
                         .HasMaxLength(1000)
@@ -2120,6 +2525,8 @@ namespace FaceStone.Web.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("DestinationStorageLocationId");
+
+                    b.HasIndex("LaboratoryCertificateId");
 
                     b.HasIndex("ManufactureNumber");
 
@@ -2266,7 +2673,7 @@ namespace FaceStone.Web.Migrations
                         .ValueGeneratedOnAdd()
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)")
-                        .HasDefaultValue("طن");
+                        .HasDefaultValue("كجم");
 
                     b.HasKey("Id");
 
@@ -2331,7 +2738,7 @@ namespace FaceStone.Web.Migrations
                         .ValueGeneratedOnAdd()
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)")
-                        .HasDefaultValue("طن");
+                        .HasDefaultValue("كجم");
 
                     b.Property<int>("VersionNumber")
                         .HasColumnType("int");
@@ -2414,7 +2821,7 @@ namespace FaceStone.Web.Migrations
                         .ValueGeneratedOnAdd()
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)")
-                        .HasDefaultValue("طن");
+                        .HasDefaultValue("كجم");
 
                     b.Property<int?>("WarehouseBatchId")
                         .HasColumnType("int");
@@ -2505,7 +2912,7 @@ namespace FaceStone.Web.Migrations
                         .ValueGeneratedOnAdd()
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)")
-                        .HasDefaultValue("طن");
+                        .HasDefaultValue("كجم");
 
                     b.Property<int>("WarehouseBatchId")
                         .HasColumnType("int");
@@ -2653,7 +3060,7 @@ namespace FaceStone.Web.Migrations
                         .ValueGeneratedOnAdd()
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)")
-                        .HasDefaultValue("طن");
+                        .HasDefaultValue("كجم");
 
                     b.HasKey("Id");
 
@@ -2769,7 +3176,7 @@ namespace FaceStone.Web.Migrations
                         .ValueGeneratedOnAdd()
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)")
-                        .HasDefaultValue("طن");
+                        .HasDefaultValue("كجم");
 
                     b.Property<decimal>("WastePercentage")
                         .HasPrecision(18, 2)
@@ -2859,7 +3266,7 @@ namespace FaceStone.Web.Migrations
                         .ValueGeneratedOnAdd()
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)")
-                        .HasDefaultValue("طن");
+                        .HasDefaultValue("كجم");
 
                     b.Property<int>("WarehouseBatchId")
                         .HasColumnType("int");
@@ -3010,7 +3417,7 @@ namespace FaceStone.Web.Migrations
                         .ValueGeneratedOnAdd()
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)")
-                        .HasDefaultValue("طن");
+                        .HasDefaultValue("كجم");
 
                     b.Property<decimal>("WastePercentage")
                         .HasPrecision(18, 2)
@@ -3100,7 +3507,7 @@ namespace FaceStone.Web.Migrations
                         .ValueGeneratedOnAdd()
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)")
-                        .HasDefaultValue("طن");
+                        .HasDefaultValue("كجم");
 
                     b.Property<DateTime?>("RecoveredStockPostedAt")
                         .HasColumnType("datetime2");
@@ -3286,8 +3693,8 @@ namespace FaceStone.Web.Migrations
                         .HasColumnType("nvarchar(150)");
 
                     b.Property<decimal>("PricePerTon")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
 
                     b.Property<decimal>("Quantity")
                         .HasPrecision(18, 3)
@@ -3311,8 +3718,8 @@ namespace FaceStone.Web.Migrations
 
                     b.Property<decimal>("TonPrice")
                         .ValueGeneratedOnAdd()
-                        .HasPrecision(18, 3)
-                        .HasColumnType("decimal(18,3)")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)")
                         .HasDefaultValue(0m);
 
                     b.Property<decimal>("TotalValue")
@@ -3439,6 +3846,40 @@ namespace FaceStone.Web.Migrations
                         .IsUnique();
 
                     b.ToTable("RawMaterials", (string)null);
+                });
+
+            modelBuilder.Entity("FaceStone.Web.Models.RevokedToken", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("RevokedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("GETUTCDATE()");
+
+                    b.Property<string>("TokenKey")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExpiresAt");
+
+                    b.HasIndex("TokenKey")
+                        .IsUnique();
+
+                    b.ToTable("RevokedTokens", (string)null);
                 });
 
             modelBuilder.Entity("FaceStone.Web.Models.StorageClient", b =>
@@ -4458,6 +4899,62 @@ namespace FaceStone.Web.Migrations
                     b.ToTable("SupplierFinancialTransactions", (string)null);
                 });
 
+            modelBuilder.Entity("FaceStone.Web.Models.SupplierMaterial", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DisplayName")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("MaterialClassification")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("MaterialCode")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("MaterialNameAr")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<string>("MaterialNameEn")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<int>("RawMaterialId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("SuppliedCategoryAlias")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("SupplierId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RawMaterialId");
+
+                    b.HasIndex("SupplierId");
+
+                    b.ToTable("SupplierMaterials", (string)null);
+                });
+
             modelBuilder.Entity("FaceStone.Web.Models.Transportation", b =>
                 {
                     b.Property<int>("Id")
@@ -4711,6 +5208,9 @@ namespace FaceStone.Web.Migrations
                     b.Property<int?>("ShippingDurationMinutes")
                         .HasColumnType("int");
 
+                    b.Property<string>("ShippingResponsible")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("ShippingSupervisor")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
@@ -4828,6 +5328,13 @@ namespace FaceStone.Web.Migrations
                         .HasColumnType("datetime2")
                         .HasDefaultValueSql("GETUTCDATE()");
 
+                    b.Property<string>("Department")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasDefaultValue("");
+
                     b.Property<string>("Email")
                         .IsRequired()
                         .HasMaxLength(150)
@@ -4837,6 +5344,27 @@ namespace FaceStone.Web.Migrations
                         .IsRequired()
                         .HasMaxLength(150)
                         .HasColumnType("nvarchar(150)");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
+                    b.Property<bool>("IsSuspended")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<DateTime?>("LastLoginAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("MustChangePassword")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<DateTime?>("PasswordChangedAt")
+                        .HasColumnType("datetime2");
 
                     b.Property<string>("PasswordHash")
                         .IsRequired()
@@ -4854,6 +5382,31 @@ namespace FaceStone.Web.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)")
                         .HasDefaultValue("Employee");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasDefaultValue("Active");
+
+                    b.Property<DateTime?>("SuspendedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("SuspendedBy")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("SuspensionReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
 
                     b.Property<string>("Username")
                         .IsRequired()
@@ -4910,7 +5463,10 @@ namespace FaceStone.Web.Migrations
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
 
-                    b.Property<int>("LaboratoryReportId")
+                    b.Property<int?>("LaboratoryCertificateId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("LaboratoryReportId")
                         .HasColumnType("int");
 
                     b.Property<string>("MaterialClassification")
@@ -4928,6 +5484,9 @@ namespace FaceStone.Web.Migrations
                     b.Property<string>("Notes")
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
+
+                    b.Property<int?>("ProductionFinishedProductId")
+                        .HasColumnType("int");
 
                     b.Property<int?>("ProductionOrderId")
                         .HasColumnType("int");
@@ -4971,7 +5530,11 @@ namespace FaceStone.Web.Migrations
                     b.HasIndex("BatchNumber")
                         .IsUnique();
 
+                    b.HasIndex("LaboratoryCertificateId");
+
                     b.HasIndex("LaboratoryReportId");
+
+                    b.HasIndex("ProductionFinishedProductId");
 
                     b.HasIndex("ProductionOrderId");
 
@@ -4992,6 +5555,148 @@ namespace FaceStone.Web.Migrations
                     b.HasIndex("StorageOperationItemId");
 
                     b.ToTable("WarehouseBatches", (string)null);
+                });
+
+            modelBuilder.Entity("FaceStone.Web.Models.WarehouseEquipment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("ActiveLendingRecordId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ClientRequestId")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("GETUTCDATE()");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("CurrentHolderName")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<Guid?>("CurrentHolderUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("EquipmentName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime?>("LentAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasDefaultValue("Available");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClientRequestId")
+                        .IsUnique()
+                        .HasFilter("[ClientRequestId] IS NOT NULL");
+
+                    b.HasIndex("EquipmentName");
+
+                    b.HasIndex("Status");
+
+                    b.ToTable("WarehouseEquipment", (string)null);
+                });
+
+            modelBuilder.Entity("FaceStone.Web.Models.WarehouseEquipmentLendingRecord", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("GETUTCDATE()");
+
+                    b.Property<string>("EmployeeDepartment")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("EmployeeName")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<Guid>("EmployeeUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("EmployeeUsername")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("EquipmentId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsReturned")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("LendingNotes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTime>("LentAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("LentBy")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("ReturnNotes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTime?>("ReturnedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ReturnedBy")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EmployeeUserId");
+
+                    b.HasIndex("EquipmentId");
+
+                    b.HasIndex("IsReturned");
+
+                    b.HasIndex("LentAt");
+
+                    b.ToTable("WarehouseEquipmentLendingRecords", (string)null);
                 });
 
             modelBuilder.Entity("FaceStone.Web.Models.AttendanceAttachment", b =>
@@ -5031,6 +5736,28 @@ namespace FaceStone.Web.Migrations
                         .IsRequired();
 
                     b.Navigation("Message");
+                });
+
+            modelBuilder.Entity("FaceStone.Web.Models.CoordinationTask", b =>
+                {
+                    b.HasOne("FaceStone.Web.Models.ChatMessage", "ChatMessage")
+                        .WithOne("CoordinationTask")
+                        .HasForeignKey("FaceStone.Web.Models.CoordinationTask", "ChatMessageId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("ChatMessage");
+                });
+
+            modelBuilder.Entity("FaceStone.Web.Models.CoordinationTaskHistory", b =>
+                {
+                    b.HasOne("FaceStone.Web.Models.CoordinationTask", "Task")
+                        .WithMany("Histories")
+                        .HasForeignKey("TaskId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Task");
                 });
 
             modelBuilder.Entity("FaceStone.Web.Models.DailyProductionDetail", b =>
@@ -5127,6 +5854,16 @@ namespace FaceStone.Web.Migrations
 
             modelBuilder.Entity("FaceStone.Web.Models.LaboratoryFinalConformityCertificate", b =>
                 {
+                    b.HasOne("FaceStone.Web.Models.ProductionFinishedProduct", "ProductionFinishedProduct")
+                        .WithMany()
+                        .HasForeignKey("ProductionFinishedProductId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("FaceStone.Web.Models.ProductionProcess", "ProductionProcess")
+                        .WithMany()
+                        .HasForeignKey("ProductionProcessId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("FaceStone.Web.Models.ProductionWorkInProcess", "ProductionWorkInProcess")
                         .WithMany()
                         .HasForeignKey("ProductionWorkInProcessId")
@@ -5136,6 +5873,10 @@ namespace FaceStone.Web.Migrations
                         .WithMany("FinalCertificates")
                         .HasForeignKey("RawMaterialReportId")
                         .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("ProductionFinishedProduct");
+
+                    b.Navigation("ProductionProcess");
 
                     b.Navigation("ProductionWorkInProcess");
 
@@ -5176,11 +5917,18 @@ namespace FaceStone.Web.Migrations
                         .HasForeignKey("SourceTransportationId")
                         .OnDelete(DeleteBehavior.SetNull);
 
+                    b.HasOne("FaceStone.Web.Models.Supplier", "Supplier")
+                        .WithMany()
+                        .HasForeignKey("SupplierId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.Navigation("PurchaseOrder");
 
                     b.Navigation("RawMaterial");
 
                     b.Navigation("SourceTransportation");
+
+                    b.Navigation("Supplier");
                 });
 
             modelBuilder.Entity("FaceStone.Web.Models.ProductionAttachment", b =>
@@ -5225,6 +5973,11 @@ namespace FaceStone.Web.Migrations
                         .WithMany()
                         .HasForeignKey("DestinationStorageLocationId");
 
+                    b.HasOne("FaceStone.Web.Models.LaboratoryFinalConformityCertificate", "LaboratoryCertificate")
+                        .WithMany()
+                        .HasForeignKey("LaboratoryCertificateId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("FaceStone.Web.Models.ProductionOrder", "ProductionOrder")
                         .WithMany("FinishedProducts")
                         .HasForeignKey("ProductionOrderId")
@@ -5237,6 +5990,8 @@ namespace FaceStone.Web.Migrations
                         .IsRequired();
 
                     b.Navigation("DestinationStorageLocation");
+
+                    b.Navigation("LaboratoryCertificate");
 
                     b.Navigation("ProductionOrder");
 
@@ -5733,6 +6488,25 @@ namespace FaceStone.Web.Migrations
                     b.Navigation("Supplier");
                 });
 
+            modelBuilder.Entity("FaceStone.Web.Models.SupplierMaterial", b =>
+                {
+                    b.HasOne("FaceStone.Web.Models.RawMaterial", "RawMaterial")
+                        .WithMany()
+                        .HasForeignKey("RawMaterialId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("FaceStone.Web.Models.Supplier", "Supplier")
+                        .WithMany("AssignedMaterials")
+                        .HasForeignKey("SupplierId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("RawMaterial");
+
+                    b.Navigation("Supplier");
+                });
+
             modelBuilder.Entity("FaceStone.Web.Models.Transportation", b =>
                 {
                     b.HasOne("FaceStone.Web.Models.ProductionOrder", "ProductionOrder")
@@ -5780,11 +6554,20 @@ namespace FaceStone.Web.Migrations
 
             modelBuilder.Entity("FaceStone.Web.Models.WarehouseBatch", b =>
                 {
+                    b.HasOne("FaceStone.Web.Models.LaboratoryFinalConformityCertificate", "LaboratoryCertificate")
+                        .WithMany()
+                        .HasForeignKey("LaboratoryCertificateId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("FaceStone.Web.Models.LaboratoryRawMaterialReport", "LaboratoryReport")
                         .WithMany("Batches")
                         .HasForeignKey("LaboratoryReportId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("FaceStone.Web.Models.ProductionFinishedProduct", "ProductionFinishedProduct")
+                        .WithMany()
+                        .HasForeignKey("ProductionFinishedProductId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("FaceStone.Web.Models.ProductionOrder", "ProductionOrder")
                         .WithMany()
@@ -5818,7 +6601,11 @@ namespace FaceStone.Web.Migrations
                         .HasForeignKey("StorageOperationItemId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.Navigation("LaboratoryCertificate");
+
                     b.Navigation("LaboratoryReport");
+
+                    b.Navigation("ProductionFinishedProduct");
 
                     b.Navigation("ProductionOrder");
 
@@ -5833,6 +6620,17 @@ namespace FaceStone.Web.Migrations
                     b.Navigation("StorageOperationItem");
                 });
 
+            modelBuilder.Entity("FaceStone.Web.Models.WarehouseEquipmentLendingRecord", b =>
+                {
+                    b.HasOne("FaceStone.Web.Models.WarehouseEquipment", "Equipment")
+                        .WithMany("LendingHistory")
+                        .HasForeignKey("EquipmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Equipment");
+                });
+
             modelBuilder.Entity("FaceStone.Web.Models.AttendanceSubmission", b =>
                 {
                     b.Navigation("Attachments");
@@ -5843,6 +6641,13 @@ namespace FaceStone.Web.Migrations
             modelBuilder.Entity("FaceStone.Web.Models.ChatMessage", b =>
                 {
                     b.Navigation("Attachments");
+
+                    b.Navigation("CoordinationTask");
+                });
+
+            modelBuilder.Entity("FaceStone.Web.Models.CoordinationTask", b =>
+                {
+                    b.Navigation("Histories");
                 });
 
             modelBuilder.Entity("FaceStone.Web.Models.DailyProductionSubmission", b =>
@@ -5936,6 +6741,8 @@ namespace FaceStone.Web.Migrations
 
             modelBuilder.Entity("FaceStone.Web.Models.Supplier", b =>
                 {
+                    b.Navigation("AssignedMaterials");
+
                     b.Navigation("FinancialTransactions");
 
                     b.Navigation("PurchaseOrders");
@@ -5948,6 +6755,11 @@ namespace FaceStone.Web.Migrations
                     b.Navigation("OperationItems");
 
                     b.Navigation("ProductionWipTransfers");
+                });
+
+            modelBuilder.Entity("FaceStone.Web.Models.WarehouseEquipment", b =>
+                {
+                    b.Navigation("LendingHistory");
                 });
 #pragma warning restore 612, 618
         }

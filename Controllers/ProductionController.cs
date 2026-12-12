@@ -119,8 +119,8 @@ public class ProductionController : ControllerBase
 
         var shift = _shiftService.GetShiftForEmail(effectiveEmail);
 
-        // If CEO or IT without an explicit production shift mapping, default to First Shift for testing/administration
-        if (string.IsNullOrEmpty(shift) && (effectiveRole == AppRoles.CEO || effectiveRole == AppRoles.IT))
+        // Default shift fallback for CEO, IT, or newly provisioned Production users without an explicit config override
+        if (string.IsNullOrEmpty(shift) && (effectiveRole == AppRoles.CEO || effectiveRole == AppRoles.IT || AppRoles.HasProductionAccess(effectiveRole)))
         {
             shift = Services.ProductionShiftService.FirstShiftMorning;
         }

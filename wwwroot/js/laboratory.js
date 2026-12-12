@@ -320,33 +320,42 @@
       const map = {
         CEO: 'المدير التنفيذي',
         IT: 'مسؤول النظام (IT)',
+        LABORATORY_MANAGER: 'مدير المعمل الفيزيائي والكيميائي',
+        'LABORATORY MANAGER': 'مدير المعمل الفيزيائي والكيميائي',
         LABORATORY: 'موظف معمل معتمد',
         PHYSICAL_LAB: 'فني معمل فيزيائي',
+        PHYSICAL_LAB_EMPLOYEE: 'أخصائي المعمل الفيزيائي',
         CHEMICAL_LAB: 'فني معمل كيميائي',
+        CHEMICAL_LAB_EMPLOYEE: 'أخصائي المعمل الكيميائي',
         MANAGEMENT: 'الإدارة العليا',
         CONTROL_MONITORING: 'التحكم والمراقبة'
       };
-      return map[r] || r;
+      return map[(r || '').toUpperCase()] || r;
     }
 
     static async resolveAccessAndRedirect() {
       try {
         const user = window.ChatApi ? window.ChatApi.getCurrentUser() : null;
         const role = user ? (user.role || '').toUpperCase() : '';
-        const isCeoOrIt = role === 'CEO' || role === 'IT' || role === 'MANAGEMENT';
+        const isFullLabAccess = role === 'CEO' || role === 'IT' || role === 'MANAGEMENT' || role === 'LABORATORY_MANAGER' || role === 'LABORATORY MANAGER';
 
         let hasPhysical = false, hasChemical = false;
         try {
           const res = await window.ChatApi.getDepartments();
-          if (res && res.success && Array.isArray(res.data)) {
-            hasPhysical = res.data.some(d => d.code === 'PHYSICAL_LAB' || d.code === 'LABORATORY');
-            hasChemical = res.data.some(d => d.code === 'CHEMICAL_LAB' || d.code === 'LABORATORY');
+          if (res && res.success && res.data) {
+            if (typeof res.data.hasPhysicalLabAccess === 'boolean' || typeof res.data.hasChemicalLabAccess === 'boolean') {
+              hasPhysical = !!res.data.hasPhysicalLabAccess;
+              hasChemical = !!res.data.hasChemicalLabAccess;
+            } else if (Array.isArray(res.data)) {
+              hasPhysical = res.data.some(d => d.code === 'PHYSICAL_LAB' || d.code === 'LABORATORY');
+              hasChemical = res.data.some(d => d.code === 'CHEMICAL_LAB' || d.code === 'LABORATORY');
+            }
           }
         } catch (e) {
           console.warn('[LaboratoryApp] departments check fallback:', e);
         }
 
-        if (isCeoOrIt) {
+        if (isFullLabAccess) {
           hasPhysical = true;
           hasChemical = true;
         }

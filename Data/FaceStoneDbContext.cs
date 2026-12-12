@@ -11,6 +11,7 @@ public class FaceStoneDbContext : DbContext
     }
 
     public DbSet<UserAccount> Users => Set<UserAccount>();
+    public DbSet<AccountAuditLog> AccountAuditLogs => Set<AccountAuditLog>();
     public DbSet<ChatMessage> ChatMessages => Set<ChatMessage>();
     public DbSet<ChatAttachment> ChatAttachments => Set<ChatAttachment>();
     public DbSet<LiveLocationSession> LiveLocationSessions => Set<LiveLocationSession>();
@@ -42,6 +43,9 @@ public class FaceStoneDbContext : DbContext
     public DbSet<StorageOperationItem> StorageOperationItems => Set<StorageOperationItem>();
     public DbSet<StorageInventoryLedger> StorageInventoryLedger => Set<StorageInventoryLedger>();
     public DbSet<WarehouseBatch> WarehouseBatches => Set<WarehouseBatch>();
+    public DbSet<WarehouseEquipment> WarehouseEquipments => Set<WarehouseEquipment>();
+    public DbSet<WarehouseEquipmentLendingRecord> WarehouseEquipmentLendingRecords => Set<WarehouseEquipmentLendingRecord>();
+    public DbSet<RevokedToken> RevokedTokens => Set<RevokedToken>();
     public DbSet<ProductionWorkInProcess> ProductionWorkInProcess => Set<ProductionWorkInProcess>();
 
     // Laboratory Department Entities
@@ -118,8 +122,52 @@ public class FaceStoneDbContext : DbContext
                   .HasMaxLength(50)
                   .HasDefaultValue("Employee");
 
+            entity.Property(e => e.Department)
+                  .HasMaxLength(100)
+                  .HasDefaultValue(string.Empty);
+
+            entity.Property(e => e.Status)
+                  .HasMaxLength(30)
+                  .HasDefaultValue("Active");
+
+            entity.Property(e => e.IsActive)
+                  .HasDefaultValue(true);
+
+            entity.Property(e => e.IsSuspended)
+                  .HasDefaultValue(false);
+
+            entity.Property(e => e.SuspensionReason)
+                  .HasMaxLength(500);
+
+            entity.Property(e => e.SuspendedBy)
+                  .HasMaxLength(150);
+
+            entity.Property(e => e.MustChangePassword)
+                  .HasDefaultValue(false);
+
+            entity.Property(e => e.UpdatedBy)
+                  .HasMaxLength(150);
+
             entity.Property(e => e.CreatedAt)
                   .HasDefaultValueSql("GETUTCDATE()");
+        });
+
+        modelBuilder.Entity<AccountAuditLog>(entity =>
+        {
+            entity.ToTable("AccountAuditLogs");
+            entity.HasKey(e => e.Id);
+            entity.HasIndex(e => e.Timestamp);
+            entity.HasIndex(e => e.TargetUserId);
+            entity.HasIndex(e => e.Action);
+
+            entity.Property(e => e.ActorUsername).HasMaxLength(100).IsRequired();
+            entity.Property(e => e.ActorName).HasMaxLength(150).IsRequired();
+            entity.Property(e => e.TargetUsername).HasMaxLength(100).IsRequired();
+            entity.Property(e => e.TargetName).HasMaxLength(150).IsRequired();
+            entity.Property(e => e.Action).HasMaxLength(80).IsRequired();
+            entity.Property(e => e.Details).HasMaxLength(1000);
+            entity.Property(e => e.IpAddress).HasMaxLength(64);
+            entity.Property(e => e.Timestamp).HasDefaultValueSql("SYSUTCDATETIME()");
         });
 
         modelBuilder.Entity<ChatMessage>(entity =>
@@ -2682,6 +2730,61 @@ public class FaceStoneDbContext : DbContext
             entity.Property(e => e.Title).HasMaxLength(200).IsRequired();
             entity.Property(e => e.MessagePreview).HasMaxLength(500).IsRequired();
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("GETUTCDATE()");
+        });
+
+        modelBuilder.Entity<WarehouseEquipment>(entity =>
+        {
+            entity.ToTable("WarehouseEquipment");
+            entity.HasKey(e => e.Id);
+            entity.HasIndex(e => e.Status);
+            entity.HasIndex(e => e.EquipmentName);
+
+            entity.Property(e => e.EquipmentName).HasMaxLength(200).IsRequired();
+            entity.Property(e => e.Description).HasMaxLength(1000);
+            entity.Property(e => e.Notes).HasMaxLength(1000);
+            entity.Property(e => e.Status).HasMaxLength(30).HasDefaultValue("Available").IsRequired();
+            entity.Property(e => e.CurrentHolderName).HasMaxLength(150);
+            entity.Property(e => e.CreatedBy).HasMaxLength(150).IsRequired();
+            entity.Property(e => e.ClientRequestId).HasMaxLength(64);
+            entity.HasIndex(e => e.ClientRequestId)
+                  .IsUnique()
+                  .HasFilter("[ClientRequestId] IS NOT NULL");
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("GETUTCDATE()");
+
+            entity.HasMany(e => e.LendingHistory)
+                  .WithOne(h => h.Equipment)
+                  .HasForeignKey(h => h.EquipmentId)
+                  .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<WarehouseEquipmentLendingRecord>(entity =>
+        {
+            entity.ToTable("WarehouseEquipmentLendingRecords");
+            entity.HasKey(e => e.Id);
+            entity.HasIndex(e => e.EquipmentId);
+            entity.HasIndex(e => e.EmployeeUserId);
+            entity.HasIndex(e => e.IsReturned);
+            entity.HasIndex(e => e.LentAt);
+
+            entity.Property(e => e.EmployeeName).HasMaxLength(150).IsRequired();
+            entity.Property(e => e.EmployeeUsername).HasMaxLength(100);
+            entity.Property(e => e.EmployeeDepartment).HasMaxLength(100);
+            entity.Property(e => e.LendingNotes).HasMaxLength(1000);
+            entity.Property(e => e.LentBy).HasMaxLength(150).IsRequired();
+            entity.Property(e => e.ReturnNotes).HasMaxLength(1000);
+            entity.Property(e => e.ReturnedBy).HasMaxLength(150);
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("GETUTCDATE()");
+        });
+
+        modelBuilder.Entity<RevokedToken>(entity =>
+        {
+            entity.ToTable("RevokedTokens");
+            entity.HasKey(e => e.Id);
+            entity.HasIndex(e => e.TokenKey).IsUnique();
+            entity.HasIndex(e => e.ExpiresAt);
+
+            entity.Property(e => e.TokenKey).HasMaxLength(128).IsRequired();
+            entity.Property(e => e.RevokedAt).HasDefaultValueSql("GETUTCDATE()");
         });
     }
 }

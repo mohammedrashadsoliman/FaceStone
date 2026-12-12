@@ -15,6 +15,12 @@
   class StorageManager {
     constructor() {
       this.initialized = false;
+      this.elementsBound = false;
+      this.equipmentEventsBound = false;
+      this.isAddingEquipment = false;
+      this.isLendingEquipment = false;
+      this.isReturningEquipment = false;
+      this.currentAddEquipmentRequestId = null;
       this.locations = [];
       this.clients = [];
       this.materials = [];
@@ -58,16 +64,22 @@
     }
 
     init() {
+      if (this.elementsBound) return;
       if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', () => this.bindElements());
+        if (!this._domReadyQueued) {
+          this._domReadyQueued = true;
+          document.addEventListener('DOMContentLoaded', () => this.bindElements(), { once: true });
+        }
       } else {
         this.bindElements();
       }
     }
 
     bindElements() {
+      if (this.elementsBound) return;
       this.pageRoot = document.getElementById('storage-page-root');
       if (!this.pageRoot) return;
+      this.elementsBound = true;
 
       // Header Elements
       this.btnBackToDepts = document.getElementById('storage-back-to-departments-btn');
@@ -80,17 +92,24 @@
       this.viewImport = document.getElementById('storage-import-view');
       this.viewExport = document.getElementById('storage-export-view');
       this.viewTransfer = document.getElementById('storage-transfer-view');
+      this.viewEquipment = document.getElementById('storage-equipment-view');
       this.viewItemCard = document.getElementById('storage-item-card-view');
 
-      // The 3 Main Dashboard Cards
+      // The 4 Main Dashboard Cards
       this.cardImport = document.getElementById('card-nav-storage-import');
       this.cardExport = document.getElementById('card-nav-storage-export');
       this.cardTransfer = document.getElementById('card-nav-storage-transfer');
+      this.cardEquipment = document.getElementById('card-nav-storage-equipment');
+
+      // Equipment Management State
+      this.equipmentItems = [];
+      this.equipmentEmployees = [];
 
       // Hub Navigation Events
       this.cardImport?.addEventListener('click', () => this.showImportView());
       this.cardExport?.addEventListener('click', () => this.showExportView());
       this.cardTransfer?.addEventListener('click', () => this.showTransferView());
+      this.cardEquipment?.addEventListener('click', () => this.showEquipmentView());
 
       // Pending Production Orders Transfer Events
       document.getElementById('btn-refresh-storage-pending-orders')?.addEventListener('click', () => this.loadPendingProductionOrders());
@@ -108,6 +127,7 @@
       document.getElementById('btn-import-back-to-hub')?.addEventListener('click', () => this.showDashboardHub());
       document.getElementById('btn-export-back-to-hub')?.addEventListener('click', () => this.showDashboardHub());
       document.getElementById('btn-transfer-back-to-hub')?.addEventListener('click', () => this.showDashboardHub());
+      document.getElementById('btn-equipment-back-to-hub')?.addEventListener('click', () => this.showDashboardHub());
       document.getElementById('btn-storage-back-to-hub')?.addEventListener('click', () => this.showDashboardHub());
 
       // Hub Tabs & Refresh
@@ -201,6 +221,9 @@
       // Bind Transfer Form
       this.bindTransferEvents();
 
+      // Bind Tools & Equipment Events
+      this.bindEquipmentEvents();
+
       // Register SignalR real-time updates listener
       this.bindSignalREvents();
 
@@ -236,6 +259,9 @@
         window.realTimeChat.connection.on('OnDepartmentDataChanged', (data) => {
           if (data && data.formType === 'Storage') {
             this.loadHubData();
+            if (this.activeView === 'equipment') {
+              this.loadEquipmentData();
+            }
           }
         });
         window.realTimeChat.connection.on('OnFormApprovalStatusChanged', (data) => {
@@ -256,6 +282,7 @@
       if (this.viewImport) this.viewImport.style.display = 'none';
       if (this.viewExport) this.viewExport.style.display = 'none';
       if (this.viewTransfer) this.viewTransfer.style.display = 'none';
+      if (this.viewEquipment) this.viewEquipment.style.display = 'none';
       if (this.viewItemCard) this.viewItemCard.style.display = 'none';
 
       if (window.location.pathname !== '/storage') {
@@ -271,6 +298,7 @@
       if (this.viewImport) this.viewImport.style.display = 'block';
       if (this.viewExport) this.viewExport.style.display = 'none';
       if (this.viewTransfer) this.viewTransfer.style.display = 'none';
+      if (this.viewEquipment) this.viewEquipment.style.display = 'none';
       if (this.viewItemCard) this.viewItemCard.style.display = 'none';
 
       if (window.location.pathname !== '/storage/import') {
@@ -286,6 +314,7 @@
       if (this.viewImport) this.viewImport.style.display = 'none';
       if (this.viewExport) this.viewExport.style.display = 'block';
       if (this.viewTransfer) this.viewTransfer.style.display = 'none';
+      if (this.viewEquipment) this.viewEquipment.style.display = 'none';
       if (this.viewItemCard) this.viewItemCard.style.display = 'none';
 
       if (window.location.pathname !== '/storage/export') {
@@ -301,6 +330,7 @@
       if (this.viewImport) this.viewImport.style.display = 'none';
       if (this.viewExport) this.viewExport.style.display = 'none';
       if (this.viewTransfer) this.viewTransfer.style.display = 'block';
+      if (this.viewEquipment) this.viewEquipment.style.display = 'none';
       if (this.viewItemCard) this.viewItemCard.style.display = 'none';
 
       if (window.location.pathname !== '/storage/transfer') {
@@ -308,6 +338,25 @@
       }
 
       await this.loadPendingProductionOrders();
+    }
+
+    async showEquipmentView() {
+      this.activeView = 'equipment';
+      if (this.viewHub) this.viewHub.style.display = 'none';
+      if (this.viewImport) this.viewImport.style.display = 'none';
+      if (this.viewExport) this.viewExport.style.display = 'none';
+      if (this.viewTransfer) this.viewTransfer.style.display = 'none';
+      if (this.viewEquipment) this.viewEquipment.style.display = 'block';
+      if (this.viewItemCard) this.viewItemCard.style.display = 'none';
+
+      if (window.location.pathname !== '/storage/equipment') {
+        history.pushState({ view: 'storage', subRoute: '/storage/equipment' }, '', '/storage/equipment');
+      }
+
+      await Promise.all([
+        this.loadEquipmentData(),
+        this.loadEquipmentEmployees()
+      ]);
     }
 
     handleRoute(subRoute) {
@@ -321,6 +370,8 @@
         this.showExportView();
       } else if (subRoute === '/storage/transfer' || subRoute.includes('transfer')) {
         this.showTransferView();
+      } else if (subRoute === '/storage/equipment' || subRoute.includes('equipment')) {
+        this.showEquipmentView();
       } else {
         this.showDashboardHub();
       }
@@ -4269,6 +4320,507 @@ async prepareTransferForm() {
         });
       } catch {
         return dateStr;
+      }
+    }
+
+    // =========================================================================
+    // Tools & Equipment Management (الأدوات والمعدات)
+    // =========================================================================
+
+    bindEquipmentEvents() {
+      if (this.equipmentEventsBound) return;
+      this.equipmentEventsBound = true;
+
+      document.getElementById('btn-open-add-equipment-modal')?.addEventListener('click', () => {
+        this.openAddEquipmentModal();
+      });
+
+      document.getElementById('btn-refresh-equipment')?.addEventListener('click', () => {
+        this.loadEquipmentData();
+      });
+
+      document.getElementById('equipment-filter-status')?.addEventListener('change', () => {
+        this.loadEquipmentData();
+      });
+
+      let eqSearchTimer = null;
+      document.getElementById('equipment-search-input')?.addEventListener('input', () => {
+        clearTimeout(eqSearchTimer);
+        eqSearchTimer = setTimeout(() => this.loadEquipmentData(), 280);
+      });
+
+      // Add Equipment modal & submit
+      document.getElementById('btn-close-add-equipment')?.addEventListener('click', () => this.closeEquipmentModal('storage-add-equipment-modal'));
+      document.getElementById('btn-cancel-add-equipment')?.addEventListener('click', () => this.closeEquipmentModal('storage-add-equipment-modal'));
+      document.getElementById('add-equipment-form')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        this.handleAddEquipmentSubmit();
+      });
+
+      // Lend Equipment modal & submit
+      document.getElementById('btn-close-lend-equipment')?.addEventListener('click', () => this.closeEquipmentModal('storage-lend-equipment-modal'));
+      document.getElementById('btn-cancel-lend-equipment')?.addEventListener('click', () => this.closeEquipmentModal('storage-lend-equipment-modal'));
+      document.getElementById('lend-equipment-form')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        this.handleLendEquipmentSubmit();
+      });
+
+      // Return Equipment modal & submit
+      document.getElementById('btn-close-return-equipment')?.addEventListener('click', () => this.closeEquipmentModal('storage-return-equipment-modal'));
+      document.getElementById('btn-cancel-return-equipment')?.addEventListener('click', () => this.closeEquipmentModal('storage-return-equipment-modal'));
+      document.getElementById('return-equipment-form')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        this.handleReturnEquipmentSubmit();
+      });
+
+      // History modal close
+      document.getElementById('btn-close-equipment-history')?.addEventListener('click', () => this.closeEquipmentModal('storage-equipment-history-modal'));
+      document.getElementById('btn-footer-close-equipment-history')?.addEventListener('click', () => this.closeEquipmentModal('storage-equipment-history-modal'));
+
+      // Close equipment modals when clicking backdrop
+      ['storage-add-equipment-modal', 'storage-lend-equipment-modal', 'storage-return-equipment-modal', 'storage-equipment-history-modal'].forEach((modalId) => {
+        const modal = document.getElementById(modalId);
+        modal?.addEventListener('click', (e) => {
+          if (e.target === modal) {
+            this.closeEquipmentModal(modalId);
+          }
+        });
+      });
+
+      // Event delegation for Equipment table row buttons
+      document.getElementById('storage-equipment-tbody')?.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-eq-action]');
+        if (!btn) return;
+        const eqId = Number(btn.getAttribute('data-eq-id'));
+        const action = btn.getAttribute('data-eq-action');
+        if (!eqId) return;
+
+        if (action === 'lend') {
+          this.openLendEquipmentModal(eqId);
+        } else if (action === 'return') {
+          this.openReturnEquipmentModal(eqId);
+        } else if (action === 'history') {
+          this.openEquipmentHistoryModal(eqId);
+        }
+      });
+    }
+
+    closeEquipmentModal(modalId) {
+      const el = document.getElementById(modalId);
+      if (el) el.style.display = 'none';
+    }
+
+    async loadEquipmentEmployees() {
+      try {
+        const res = await ChatApi.getEquipmentEligibleEmployees();
+        if (res.success && Array.isArray(res.data)) {
+          this.equipmentEmployees = res.data;
+        }
+      } catch (err) {
+        console.error('Error loading equipment employees:', err);
+      }
+    }
+
+    async loadEquipmentData() {
+      const tbody = document.getElementById('storage-equipment-tbody');
+      if (!tbody) return;
+
+      const status = document.getElementById('equipment-filter-status')?.value || 'ALL';
+      const search = document.getElementById('equipment-search-input')?.value?.trim() || '';
+
+      tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; padding: 2rem; color: #94A3B8;">جاري تحميل بيانات الأدوات والمعدات...</td></tr>';
+
+      try {
+        const res = await ChatApi.getWarehouseEquipment(status, search);
+        if (!res.success) {
+          tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; padding: 2rem; color: #DC2626;">${this.escapeHtml(res.message || 'تعذر تحميل الأدوات والمعدات.')}</td></tr>`;
+          return;
+        }
+
+        const items = Array.isArray(res.data) ? res.data : [];
+        this.equipmentItems = items;
+        this.updateEquipmentSummaryCounts(items);
+        this.renderEquipmentTable(items);
+      } catch (err) {
+        console.error('Error loading equipment:', err);
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; padding: 2rem; color: #DC2626;">حدث خطأ أثناء الاتصال بالخادم.</td></tr>';
+      }
+    }
+
+    updateEquipmentSummaryCounts(items) {
+      const total = items.length;
+      const available = items.filter(x => x.status !== 'Lent').length;
+      const lent = items.filter(x => x.status === 'Lent').length;
+
+      const totalEl = document.getElementById('eq-stat-total');
+      const availEl = document.getElementById('eq-stat-available');
+      const lentEl = document.getElementById('eq-stat-lent');
+
+      if (totalEl) totalEl.textContent = total;
+      if (availEl) availEl.textContent = available;
+      if (lentEl) lentEl.textContent = lent;
+    }
+
+    renderEquipmentTable(items) {
+      const tbody = document.getElementById('storage-equipment-tbody');
+      if (!tbody) return;
+
+      if (!items || items.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="7" style="text-align: center; padding: 2.5rem 1rem; color: #64748B;">
+              <div style="font-size: 1.5rem; margin-bottom: 0.4rem;">🔧</div>
+              <div style="font-weight: 700; color: #334155; margin-bottom: 0.2rem;">لا توجد أدوات أو معدات مسجلة حالياً</div>
+              <div style="font-size: 0.85rem; color: #94A3B8;">اضغط على زر "إضافة معدة — Add Equipment" لتسجيل معدة جديدة في المستودع.</div>
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = items.map(item => {
+        const isLent = item.status === 'Lent';
+        const statusBadge = isLent
+          ? '<span class="storage-badge badge-amber" style="font-weight: 700;">مُعار — Lent</span>'
+          : '<span class="storage-badge badge-green" style="font-weight: 700;">متاح — Available</span>';
+
+        const holderDisplay = isLent && item.currentHolderName
+          ? `<strong style="color: #0F172A;">${this.escapeHtml(item.currentHolderName)}</strong>`
+          : '<span style="color: #94A3B8;">—</span>';
+
+        const lentTimeDisplay = isLent && item.lentAt
+          ? `<span style="color: #334155; font-size: 0.85rem;">${this.formatDateTime(item.lentAt)}</span>`
+          : '<span style="color: #94A3B8;">—</span>';
+
+        const descDisplay = item.description
+          ? `<span style="color: #334155;">${this.escapeHtml(item.description)}</span>`
+          : '<span style="color: #94A3B8;">—</span>';
+
+        const notesDisplay = item.notes
+          ? `<span style="color: #475569; font-size: 0.85rem;">${this.escapeHtml(item.notes)}</span>`
+          : '<span style="color: #94A3B8;">—</span>';
+
+        const actionPrimaryBtn = isLent
+          ? `<button type="button" class="storage-btn-primary" data-eq-action="return" data-eq-id="${item.id}" style="padding: 6px 12px; font-size: 0.8rem; background: #0D9488; border-color: #0F766E;">استرجاع المعدة</button>`
+          : `<button type="button" class="storage-btn-primary" data-eq-action="lend" data-eq-id="${item.id}" style="padding: 6px 12px; font-size: 0.8rem; background: #7C3AED; border-color: #6D28D9;">تسليم معدة</button>`;
+
+        const historyCountTag = item.lendingCount > 0 ? ` (${item.lendingCount})` : '';
+        const historyBtn = `<button type="button" class="storage-btn-ghost" data-eq-action="history" data-eq-id="${item.id}" style="padding: 6px 10px; font-size: 0.8rem;">السجل${historyCountTag}</button>`;
+
+        return `
+          <tr>
+            <td><strong style="color: #0F172A;">${this.escapeHtml(item.equipmentName)}</strong></td>
+            <td>${descDisplay}</td>
+            <td>${statusBadge}</td>
+            <td>${holderDisplay}</td>
+            <td>${lentTimeDisplay}</td>
+            <td>${notesDisplay}</td>
+            <td>
+              <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                ${actionPrimaryBtn}
+                ${historyBtn}
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    generateClientRequestId() {
+      if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+        return window.crypto.randomUUID();
+      }
+      return `eq_${Date.now()}_${Math.random().toString(36).slice(2, 11)}`;
+    }
+
+    openAddEquipmentModal() {
+      this.clearAllErrors();
+      this.isAddingEquipment = false;
+      this.currentAddEquipmentRequestId = this.generateClientRequestId();
+      const form = document.getElementById('add-equipment-form');
+      form?.reset();
+      const saveBtn = document.getElementById('btn-save-add-equipment');
+      if (saveBtn) {
+        saveBtn.disabled = false;
+        saveBtn.textContent = 'حفظ المعدة';
+      }
+      const modal = document.getElementById('storage-add-equipment-modal');
+      if (modal) modal.style.display = 'flex';
+      document.getElementById('eq-add-name')?.focus();
+    }
+
+    async handleAddEquipmentSubmit() {
+      if (this.isAddingEquipment) return;
+
+      this.clearAllErrors();
+      const nameInput = document.getElementById('eq-add-name');
+      const descInput = document.getElementById('eq-add-description');
+      const notesInput = document.getElementById('eq-add-notes');
+      const saveBtn = document.getElementById('btn-save-add-equipment');
+
+      const equipmentName = nameInput?.value?.trim() || '';
+      if (!equipmentName) {
+        this.setFieldError('eq-add-name', 'يرجى إدخال اسم المعدة.');
+        return;
+      }
+
+      if (!this.currentAddEquipmentRequestId) {
+        this.currentAddEquipmentRequestId = this.generateClientRequestId();
+      }
+
+      this.isAddingEquipment = true;
+      if (saveBtn) {
+        saveBtn.disabled = true;
+        saveBtn.textContent = 'جاري الحفظ...';
+      }
+      try {
+        const res = await ChatApi.createWarehouseEquipment({
+          equipmentName,
+          description: descInput?.value?.trim() || null,
+          notes: notesInput?.value?.trim() || null,
+          clientRequestId: this.currentAddEquipmentRequestId
+        });
+
+        if (!res.success) {
+          this.showToast('error', res.message || 'تعذر إضافة المعدة.');
+          return;
+        }
+
+        this.currentAddEquipmentRequestId = null;
+        this.closeEquipmentModal('storage-add-equipment-modal');
+        this.showToast('success', res.message || 'تمت إضافة المعدة بنجاح بحالة متاح.');
+        await this.loadEquipmentData();
+      } catch (err) {
+        console.error('Add equipment error:', err);
+        this.showToast('error', 'حدث خطأ أثناء حفظ المعدة.');
+      } finally {
+        this.isAddingEquipment = false;
+        if (saveBtn) {
+          saveBtn.disabled = false;
+          saveBtn.textContent = 'حفظ المعدة';
+        }
+      }
+    }
+
+    async openLendEquipmentModal(equipmentId) {
+      this.clearAllErrors();
+      const item = this.equipmentItems.find(x => x.id === equipmentId);
+      if (!item || item.status === 'Lent') {
+        this.showToast('error', 'هذه المعدة مُعارة بالفعل ولا يمكن تسليمها قبل استرجاعها.');
+        return;
+      }
+
+      if (!this.equipmentEmployees || this.equipmentEmployees.length === 0) {
+        await this.loadEquipmentEmployees();
+      }
+
+      const idEl = document.getElementById('eq-lend-id');
+      const nameEl = document.getElementById('eq-lend-equipment-name');
+      const empSelect = document.getElementById('eq-lend-employee-select');
+      const dateInput = document.getElementById('eq-lend-date');
+      const timeInput = document.getElementById('eq-lend-time');
+      const notesInput = document.getElementById('eq-lend-notes');
+
+      if (idEl) idEl.value = String(item.id);
+      if (nameEl) nameEl.textContent = item.equipmentName;
+      if (notesInput) notesInput.value = '';
+
+      if (empSelect) {
+        empSelect.innerHTML = '<option value="">-- اختر الموظف المستلم --</option>' +
+          (this.equipmentEmployees || []).map(emp => {
+            const deptLabel = emp.department ? ` — ${this.escapeHtml(emp.department)}` : '';
+            return `<option value="${this.escapeHtml(emp.id)}">${this.escapeHtml(emp.fullName)}${deptLabel}</option>`;
+          }).join('');
+      }
+
+      const now = new Date();
+      const yyyy = now.getFullYear();
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const dd = String(now.getDate()).padStart(2, '0');
+      const hh = String(now.getHours()).padStart(2, '0');
+      const min = String(now.getMinutes()).padStart(2, '0');
+
+      if (dateInput) dateInput.value = `${yyyy}-${mm}-${dd}`;
+      if (timeInput) timeInput.value = `${hh}:${min}`;
+
+      const modal = document.getElementById('storage-lend-equipment-modal');
+      if (modal) modal.style.display = 'flex';
+    }
+
+    async handleLendEquipmentSubmit() {
+      if (this.isLendingEquipment) return;
+
+      this.clearAllErrors();
+      const eqId = Number(document.getElementById('eq-lend-id')?.value);
+      const empUserId = document.getElementById('eq-lend-employee-select')?.value?.trim();
+      const lendingDate = document.getElementById('eq-lend-date')?.value?.trim();
+      const lendingTime = document.getElementById('eq-lend-time')?.value?.trim();
+      const notes = document.getElementById('eq-lend-notes')?.value?.trim() || null;
+      const btn = document.getElementById('btn-confirm-lend-equipment');
+
+      let valid = true;
+      if (!empUserId) {
+        this.setFieldError('eq-lend-employee-select', 'يرجى اختيار الموظف المستلم.');
+        valid = false;
+      }
+      if (!lendingDate) {
+        this.setFieldError('eq-lend-date', 'يرجى تحديد تاريخ التسليم.');
+        valid = false;
+      }
+      if (!lendingTime) {
+        this.setFieldError('eq-lend-time', 'يرجى تحديد وقت التسليم.');
+        valid = false;
+      }
+      if (!valid || !eqId) return;
+
+      this.isLendingEquipment = true;
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'جاري التسليم...';
+      }
+      try {
+        const res = await ChatApi.lendWarehouseEquipment(eqId, {
+          employeeUserId: empUserId,
+          lendingDate,
+          lendingTime,
+          notes
+        });
+
+        if (!res.success) {
+          this.showToast('error', res.message || 'تعذر تسجيل تسليم المعدة.');
+          return;
+        }
+
+        this.closeEquipmentModal('storage-lend-equipment-modal');
+        this.showToast('success', res.message || 'تم تسجيل تسليم المعدة بنجاح.');
+        await this.loadEquipmentData();
+      } catch (err) {
+        console.error('Lend equipment error:', err);
+        this.showToast('error', 'حدث خطأ أثناء تسجيل تسليم المعدة.');
+      } finally {
+        this.isLendingEquipment = false;
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = 'تأكيد التسليم — Confirm Lending';
+        }
+      }
+    }
+
+    openReturnEquipmentModal(equipmentId) {
+      this.clearAllErrors();
+      const item = this.equipmentItems.find(x => x.id === equipmentId);
+      if (!item || item.status !== 'Lent') {
+        this.showToast('error', 'هذه المعدة متاحة بالفعل في المستودع.');
+        return;
+      }
+
+      document.getElementById('eq-return-id').value = String(item.id);
+      document.getElementById('eq-return-equipment-name').textContent = item.equipmentName;
+      document.getElementById('eq-return-holder-name').textContent = item.currentHolderName || '-';
+      document.getElementById('eq-return-lent-at').textContent = item.lentAt ? this.formatDateTime(item.lentAt) : '-';
+      const notesEl = document.getElementById('eq-return-notes');
+      if (notesEl) notesEl.value = '';
+
+      const modal = document.getElementById('storage-return-equipment-modal');
+      if (modal) modal.style.display = 'flex';
+    }
+
+    async handleReturnEquipmentSubmit() {
+      if (this.isReturningEquipment) return;
+
+      const eqId = Number(document.getElementById('eq-return-id')?.value);
+      const returnNotes = document.getElementById('eq-return-notes')?.value?.trim() || null;
+      const btn = document.getElementById('btn-confirm-return-equipment');
+      if (!eqId) return;
+
+      this.isReturningEquipment = true;
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'جاري الاسترجاع...';
+      }
+      try {
+        const res = await ChatApi.returnWarehouseEquipment(eqId, {
+          returnNotes
+        });
+
+        if (!res.success) {
+          this.showToast('error', res.message || 'تعذر تأكيد استرجاع المعدة.');
+          return;
+        }
+
+        this.closeEquipmentModal('storage-return-equipment-modal');
+        this.showToast('success', res.message || 'تم استرجاع المعدة للمستودع بنجاح.');
+        await this.loadEquipmentData();
+      } catch (err) {
+        console.error('Return equipment error:', err);
+        this.showToast('error', 'حدث خطأ أثناء تأكيد استرجاع المعدة.');
+      } finally {
+        this.isReturningEquipment = false;
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = 'تأكيد الاسترجاع';
+        }
+      }
+    }
+
+    async openEquipmentHistoryModal(equipmentId) {
+      const modal = document.getElementById('storage-equipment-history-modal');
+      const titleEl = document.getElementById('eq-history-equipment-name');
+      const statusEl = document.getElementById('eq-history-equipment-status');
+      const tbody = document.getElementById('eq-history-tbody');
+
+      if (titleEl) titleEl.textContent = '...';
+      if (statusEl) statusEl.innerHTML = '';
+      if (tbody) tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; padding: 1.5rem; color: #94A3B8;">جاري تحميل سجل الإعارة...</td></tr>';
+      if (modal) modal.style.display = 'flex';
+
+      try {
+        const res = await ChatApi.getWarehouseEquipmentHistory(equipmentId);
+        if (!res.success || !res.data) {
+          if (tbody) tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; padding: 1.5rem; color: #DC2626;">${this.escapeHtml(res.message || 'تعذر تحميل سجل المعدة.')}</td></tr>`;
+          return;
+        }
+
+        const eq = res.data.equipment;
+        const history = Array.isArray(res.data.history) ? res.data.history : [];
+
+        if (titleEl && eq) titleEl.textContent = eq.equipmentName;
+        if (statusEl && eq) {
+          statusEl.innerHTML = eq.status === 'Lent'
+            ? '<span class="storage-badge badge-amber">مُعار — Lent</span>'
+            : '<span class="storage-badge badge-green">متاح — Available</span>';
+        }
+
+        if (!tbody) return;
+        if (history.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; padding: 2rem; color: #64748B;">لا توجد عمليات تسليم سابقة لهذه المعدة.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = history.map(rec => {
+          const deptStr = rec.employeeDepartment ? `<div style="font-size: 0.78rem; color: #64748B;">${this.escapeHtml(rec.employeeDepartment)}</div>` : '';
+          const recStatus = rec.isReturned
+            ? '<span class="storage-badge badge-green">تم الاسترجاع</span>'
+            : '<span class="storage-badge badge-amber">قيد الإعارة</span>';
+          const returnedAtStr = rec.isReturned && rec.returnedAt
+            ? this.formatDateTime(rec.returnedAt)
+            : '<span style="color: #94A3B8;">لم تُسترجع بعد</span>';
+
+          return `
+            <tr>
+              <td><strong>${this.escapeHtml(rec.employeeName)}</strong>${deptStr}</td>
+              <td>${this.formatDateTime(rec.lentAt)}</td>
+              <td>${rec.lendingNotes ? this.escapeHtml(rec.lendingNotes) : '<span style="color:#94A3B8;">—</span>'}</td>
+              <td>${returnedAtStr}</td>
+              <td>${rec.returnNotes ? this.escapeHtml(rec.returnNotes) : '<span style="color:#94A3B8;">—</span>'}</td>
+              <td>${this.escapeHtml(rec.lentBy || '-')}</td>
+              <td>${recStatus}</td>
+            </tr>
+          `;
+        }).join('');
+      } catch (err) {
+        console.error('History load error:', err);
+        if (tbody) tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; padding: 1.5rem; color: #DC2626;">حدث خطأ أثناء تحميل السجل.</td></tr>';
       }
     }
   }

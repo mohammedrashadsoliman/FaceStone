@@ -2945,6 +2945,7 @@
         if (r === 'CEO') roleArabic = 'الرئيس التنفيذي';
         else if (r === 'IT') roleArabic = 'الدعم الفني / IT';
         else if (r === 'FACTORY_MANAGER' || r === 'FACTORY MANAGER') roleArabic = 'مدير المصنع';
+        else if (r === 'MANAGEMENT_EMPLOYEE' || r === 'MANAGEMENT EMPLOYEE') roleArabic = 'موظف إدارة عامة';
         this.userRoleEl.textContent = roleArabic;
       }
       if (this.userAvatarEl) {

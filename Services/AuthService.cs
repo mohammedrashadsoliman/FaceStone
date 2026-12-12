@@ -102,7 +102,7 @@ public class AuthService : IAuthService
             if (foundUser == null)
             {
                 _logger.LogWarning("[AUTH] User lookup result: Not Found for identifier: {Identifier}", trimmedId);
-                return (false, "No account found matching this email, phone, or username in the database.", null);
+                return (false, "لا يوجد حساب مطابق لاسم المستخدم أو البريد الإلكتروني المدخل.", null);
             }
 
             _logger.LogInformation("[AUTH] User lookup result: Found user {Username} ({Role})", foundUser.Username, foundUser.Role);
@@ -111,10 +111,27 @@ public class AuthService : IAuthService
             if (foundUser.PasswordHash != inputHash)
             {
                 _logger.LogWarning("[AUTH] Password verification result: FAILED for user {Username}", foundUser.Username);
-                return (false, "Incorrect password. Please verify your credentials and try again.", null);
+                return (false, "كلمة المرور غير صحيحة. يرجى التحقق من بيانات الدخول والمحاولة مرة أخرى.", null);
             }
 
-            _logger.LogInformation("[AUTH] Password verification result: SUCCESS for user {Username}", foundUser.Username);
+            if (foundUser.IsSuspended || string.Equals(foundUser.Status, "Suspended", StringComparison.OrdinalIgnoreCase))
+            {
+                var reasonSuffix = !string.IsNullOrWhiteSpace(foundUser.SuspensionReason)
+                    ? $" السبب: {foundUser.SuspensionReason}"
+                    : " يرجى التواصل مع مسؤول تقنية المعلومات (IT).";
+                _logger.LogWarning("[AUTH] Login blocked for suspended user {Username}", foundUser.Username);
+                return (false, $"تم إيقاف / حظر هذا الحساب مؤقتاً.{reasonSuffix}", null);
+            }
+
+            if (!foundUser.IsActive || string.Equals(foundUser.Status, "Inactive", StringComparison.OrdinalIgnoreCase))
+            {
+                _logger.LogWarning("[AUTH] Login blocked for inactive user {Username}", foundUser.Username);
+                return (false, "هذا الحساب غير مفعل حالياً. يرجى التواصل مع مسؤول تقنية المعلومات (IT).", null);
+            }
+
+            foundUser.LastLoginAt = DateTime.UtcNow;
+            await _context.SaveChangesAsync();
+
             _logger.LogInformation("[AUTH] Login successful for user {Username} ({Role})", foundUser.Username, foundUser.Role);
             return (true, null, foundUser);
         }
@@ -175,12 +192,15 @@ public class AuthService : IAuthService
 
         var claims = new List<Claim>
         {
+            new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString("N")),
             new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
             new Claim(ClaimTypes.Name, user.FullName),
             new Claim(ClaimTypes.Email, user.Email),
             new Claim(ClaimTypes.Role, user.Role),
             new Claim("username", user.Username),
-            new Claim("phone", user.PhoneNumber)
+            new Claim("phone", user.PhoneNumber),
+            new Claim("department", string.IsNullOrWhiteSpace(user.Department) ? AppRoles.GetDefaultDepartmentForRole(user.Role) : user.Department),
+            new Claim("mustChangePassword", user.MustChangePassword ? "true" : "false")
         };
 
         var tokenDescriptor = new SecurityTokenDescriptor
@@ -199,6 +219,10 @@ public class AuthService : IAuthService
 
     public UserDto MapToUserDto(UserAccount user)
     {
+        var status = string.IsNullOrWhiteSpace(user.Status)
+            ? (user.IsSuspended ? "Suspended" : (user.IsActive ? "Active" : "Inactive"))
+            : user.Status;
+
         return new UserDto
         {
             Id = user.Id,
@@ -208,8 +232,101 @@ public class AuthService : IAuthService
             CountryCode = user.CountryCode,
             PhoneNumber = user.PhoneNumber,
             Role = user.Role,
+            Department = string.IsNullOrWhiteSpace(user.Department) ? AppRoles.GetDefaultDepartmentForRole(user.Role) : user.Department,
+            Status = status,
+            IsActive = user.IsActive,
+            IsSuspended = user.IsSuspended,
+            SuspensionReason = user.SuspensionReason,
+            SuspendedAt = user.SuspendedAt,
+            MustChangePassword = user.MustChangePassword,
+            PasswordChangedAt = user.PasswordChangedAt,
+            LastLoginAt = user.LastLoginAt,
             CreatedAt = user.CreatedAt
         };
+    }
+
+    public async Task<(bool Success, string? ErrorMessage, AuthResponseDto? AuthResponse)> ChangePasswordAsync(
+        Guid userId,
+        ChangePasswordRequestDto model,
+        string? ipAddress = null)
+    {
+        if (model == null || string.IsNullOrWhiteSpace(model.CurrentPassword) || string.IsNullOrWhiteSpace(model.NewPassword))
+        {
+            return (false, "يرجى إدخال كلمة المرور الحالية وكلمة المرور الجديدة.", null);
+        }
+
+        if (model.NewPassword.Length < 8)
+        {
+            return (false, "يجب أن تتكون كلمة المرور الجديدة من 8 أحرف على الأقل.", null);
+        }
+
+        if (!string.Equals(model.NewPassword, model.ConfirmPassword, StringComparison.Ordinal))
+        {
+            return (false, "كلمة المرور الجديدة وتأكيدها غير متطابقين.", null);
+        }
+
+        if (string.Equals(model.NewPassword, model.CurrentPassword, StringComparison.Ordinal))
+        {
+            return (false, "يجب اختيار كلمة مرور جديدة مختلفة عن كلمة المرور الحالية.", null);
+        }
+
+        var user = await _context.Users.FindAsync(userId);
+        if (user == null)
+        {
+            return (false, "الحساب غير موجود.", null);
+        }
+
+        if (user.IsSuspended || !user.IsActive)
+        {
+            return (false, "لا يمكن تغيير كلمة المرور لحساب موقوف أو غير مفعل.", null);
+        }
+
+        var currentHash = HashPassword(model.CurrentPassword);
+        if (user.PasswordHash != currentHash)
+        {
+            return (false, "كلمة المرور الحالية غير صحيحة.", null);
+        }
+
+        if (model.NewPassword.Equals(user.Username, StringComparison.OrdinalIgnoreCase) ||
+            model.NewPassword.Equals(user.FullName, StringComparison.OrdinalIgnoreCase) ||
+            model.NewPassword.Equals(user.Role, StringComparison.OrdinalIgnoreCase))
+        {
+            return (false, "لا يمكن استخدام اسم المستخدم أو الاسم أو الصلاحية وحدها ككلمة مرور.", null);
+        }
+
+        var wasFirstLogin = user.MustChangePassword;
+        user.PasswordHash = HashPassword(model.NewPassword);
+        user.MustChangePassword = false;
+        user.PasswordChangedAt = DateTime.UtcNow;
+        user.UpdatedAt = DateTime.UtcNow;
+        user.UpdatedBy = user.Username;
+
+        await _context.AccountAuditLogs.AddAsync(new AccountAuditLog
+        {
+            ActorUserId = user.Id,
+            ActorUsername = user.Username,
+            ActorName = user.FullName,
+            TargetUserId = user.Id,
+            TargetUsername = user.Username,
+            TargetName = user.FullName,
+            Action = wasFirstLogin ? "FIRST_LOGIN_PASSWORD_CHANGE" : "SELF_PASSWORD_CHANGE",
+            Details = wasFirstLogin
+                ? "Completed mandatory first-login password change."
+                : "Employee changed their own password.",
+            IpAddress = ipAddress,
+            Timestamp = DateTime.UtcNow
+        });
+
+        await _context.SaveChangesAsync();
+
+        var token = GenerateJwtToken(user, out var expiresAt);
+        return (true, null, new AuthResponseDto
+        {
+            Token = token,
+            TokenType = "Bearer",
+            ExpiresAt = expiresAt,
+            User = MapToUserDto(user)
+        });
     }
 
     public string HashPassword(string password)

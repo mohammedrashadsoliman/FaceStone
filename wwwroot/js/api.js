@@ -53,23 +53,31 @@ class ChatApi {
     }
   }
 
+  static clearAuthStorage() {
+    sessionStorage.removeItem(JWT_STORAGE_KEY);
+    sessionStorage.removeItem('facestone_token');
+    sessionStorage.removeItem(USER_STORAGE_KEY);
+    localStorage.removeItem(JWT_STORAGE_KEY);
+    localStorage.removeItem('facestone_token');
+    localStorage.removeItem(USER_STORAGE_KEY);
+  }
+
   static isHandlingSessionExpiry = false;
 
   /**
-   * Central Session Expiration Handler
+   * Central Session Expiration / Termination Handler
    * Prevents duplicate toast notifications and request loops across all concurrent calls.
    */
-  static handleSessionExpired() {
+  static handleSessionExpired(options = { silent: false }) {
+    const silent = !!options?.silent;
     if (this.isHandlingSessionExpiry) {
+      this.clearAuthStorage();
       return;
     }
     this.isHandlingSessionExpiry = true;
 
-    // Clear persistent and tab authentication tokens
-    sessionStorage.removeItem(JWT_STORAGE_KEY);
-    sessionStorage.removeItem(USER_STORAGE_KEY);
-    localStorage.removeItem(JWT_STORAGE_KEY);
-    localStorage.removeItem(USER_STORAGE_KEY);
+    // Clear all persistent and tab authentication tokens and cached user state
+    this.clearAuthStorage();
 
     // Stop real-time WebSocket connection and background polling immediately
     if (window.realTimeChat) {
@@ -81,12 +89,30 @@ class ChatApi {
       window.ChatApp.stopTrackingOnSessionExpired();
     }
 
-    // Dispatch central event exactly once
-    window.dispatchEvent(new CustomEvent('chat:session:expired'));
+    if (!silent) {
+      // Dispatch central event exactly once for unexpected 401 expiry
+      window.dispatchEvent(new CustomEvent('chat:session:expired'));
+    }
   }
 
-  static clearSession() {
-    this.handleSessionExpired();
+  static clearSession(silent = false) {
+    this.handleSessionExpired({ silent });
+  }
+
+  static async logoutServerSession() {
+    const token = this.getToken();
+    if (!token) return;
+    try {
+      await fetch(`${API_BASE_URL}/api/auth/logout`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Accept': 'application/json'
+        }
+      });
+    } catch {
+      // Proceed cleanly with local session termination even if offline
+    }
   }
 
   static isAuthenticated() {
@@ -135,7 +161,7 @@ class ChatApi {
         headers
       });
 
-      if (response.status === 401) {
+      if (response.status === 401 && !isPublicAuthEndpoint) {
         this.handleSessionExpired();
         return {
           success: false,
@@ -191,6 +217,8 @@ class ChatApi {
      Authentication Endpoints (/api/auth)
      ------------------------------------------------------------------------ */
   static async login(identifier, password) {
+    this.clearAuthStorage();
+    this.isHandlingSessionExpiry = false;
     const res = await this.request('/api/auth/login', {
       method: 'POST',
       body: JSON.stringify({ identifier, password })
@@ -220,6 +248,20 @@ class ChatApi {
       method: 'POST',
       body: JSON.stringify({ identifier })
     });
+  }
+
+  static async changePassword(currentPassword, newPassword, confirmPassword) {
+    const res = await this.request('/api/auth/change-password', {
+      method: 'POST',
+      body: JSON.stringify({ currentPassword, newPassword, confirmPassword })
+    });
+
+    if (res.success && res.data) {
+      this.isHandlingSessionExpiry = false;
+      this.setToken(res.data.token);
+      this.setCurrentUser(res.data.user);
+    }
+    return res;
   }
 
   /* ------------------------------------------------------------------------
@@ -481,7 +523,7 @@ class ChatApi {
   }
 
   /* ------------------------------------------------------------------------
-     Users Endpoints (/api/users)
+     Users & IT Account Management Endpoints (/api/users)
      ------------------------------------------------------------------------ */
   static async getUsers(role = null, search = null) {
     const params = new URLSearchParams();
@@ -492,6 +534,118 @@ class ChatApi {
     return await this.request(`/api/users${qs}`, {
       method: 'GET'
     });
+  }
+
+  static async getItAccountsMetadata() {
+    return await this.request('/api/users/metadata', { method: 'GET' });
+  }
+
+  static async getItUsers(filters = {}) {
+    const params = new URLSearchParams();
+    if (filters.role) params.append('role', filters.role);
+    if (filters.department) params.append('department', filters.department);
+    if (filters.status) params.append('status', filters.status);
+    if (filters.search) params.append('search', filters.search);
+    const qs = params.toString() ? `?${params.toString()}` : '';
+    return await this.request(`/api/users${qs}`, { method: 'GET' });
+  }
+
+  static async createItUser(data) {
+    return await this.request('/api/users', {
+      method: 'POST',
+      body: JSON.stringify(data)
+    });
+  }
+
+  static async updateItUser(id, data) {
+    return await this.request(`/api/users/${encodeURIComponent(id)}`, {
+      method: 'PUT',
+      body: JSON.stringify(data)
+    });
+  }
+
+  static async assignItUserRole(id, role, department = null) {
+    return await this.request(`/api/users/${encodeURIComponent(id)}/role`, {
+      method: 'PUT',
+      body: JSON.stringify({ role, department })
+    });
+  }
+
+  static async resetItUserPassword(id, newPassword, requireChangeOnNextLogin = true) {
+    return await this.request(`/api/users/${encodeURIComponent(id)}/reset-password`, {
+      method: 'POST',
+      body: JSON.stringify({ newPassword, requireChangeOnNextLogin })
+    });
+  }
+
+  static async suspendItUser(id, reason = '') {
+    return await this.request(`/api/users/${encodeURIComponent(id)}/suspend`, {
+      method: 'POST',
+      body: JSON.stringify({ reason })
+    });
+  }
+
+  static async activateItUser(id) {
+    return await this.request(`/api/users/${encodeURIComponent(id)}/activate`, {
+      method: 'POST'
+    });
+  }
+
+  static async deleteItUser(id) {
+    return await this.request(`/api/users/${encodeURIComponent(id)}`, {
+      method: 'DELETE'
+    });
+  }
+
+  static async getItAuditLogs(limit = 50, action = '') {
+    const params = new URLSearchParams();
+    if (limit) params.append('limit', limit);
+    if (action) params.append('action', action);
+    const qs = params.toString() ? `?${params.toString()}` : '';
+    return await this.request(`/api/users/audit-logs${qs}`, { method: 'GET' });
+  }
+
+  static async verifyItAdminAccess() {
+    return await this.request('/api/departments/it-admin', { method: 'GET' });
+  }
+
+  static async verifyItAttachmentsAccess() {
+    return await this.request('/api/it-admin/attachments/access', { method: 'GET' });
+  }
+
+  static async getCompanyAttachments(filters = {}) {
+    const params = new URLSearchParams();
+    if (filters.search) params.append('search', filters.search);
+    if (filters.department && filters.department !== 'ALL') params.append('department', filters.department);
+    if (filters.fileType && filters.fileType !== 'ALL') params.append('fileType', filters.fileType);
+    if (filters.sourceType && filters.sourceType !== 'ALL') params.append('sourceType', filters.sourceType);
+    if (filters.dateFrom) params.append('dateFrom', filters.dateFrom);
+    if (filters.dateTo) params.append('dateTo', filters.dateTo);
+    if (filters.page) params.append('page', String(filters.page));
+    if (filters.pageSize) params.append('pageSize', String(filters.pageSize));
+    const qs = params.toString() ? `?${params.toString()}` : '';
+    return await this.request(`/api/it-admin/attachments${qs}`, { method: 'GET' });
+  }
+
+  static async fetchCompanyAttachmentBlob(url) {
+    const token = this.getToken();
+    const headers = {};
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+    const fullUrl = url.startsWith('http') ? url : `${API_BASE_URL}${url}`;
+    const resp = await fetch(fullUrl, { method: 'GET', headers });
+    if (resp.status === 401) {
+      this.handleSessionExpired();
+      throw new Error('انتهت الجلسة، يرجى تسجيل الدخول مرة أخرى.');
+    }
+    if (!resp.ok) {
+      let msg = 'تعذر تحميل المرفق من الخادم.';
+      try {
+        const errJson = await resp.json();
+        if (errJson && errJson.message) msg = errJson.message;
+      } catch { }
+      throw new Error(msg);
+    }
+    return await resp.blob();
   }
 
   /* ------------------------------------------------------------------------
@@ -1542,6 +1696,43 @@ class ChatApi {
     return await this.request('/api/storage/next-numbers', {
       method: 'GET'
     });
+  }
+
+  static async getWarehouseEquipment(status = null, search = null) {
+    const qs = new URLSearchParams();
+    if (status && status !== 'ALL') qs.append('status', status);
+    if (search) qs.append('search', search);
+    const queryStr = qs.toString() ? `?${qs.toString()}` : '';
+    return await this.request(`/api/storage/equipment${queryStr}`, { method: 'GET' });
+  }
+
+  static async getEquipmentEligibleEmployees() {
+    return await this.request('/api/storage/equipment/employees', { method: 'GET' });
+  }
+
+  static async createWarehouseEquipment(data) {
+    return await this.request('/api/storage/equipment', {
+      method: 'POST',
+      body: JSON.stringify(data)
+    });
+  }
+
+  static async lendWarehouseEquipment(equipmentId, data) {
+    return await this.request(`/api/storage/equipment/${encodeURIComponent(equipmentId)}/lend`, {
+      method: 'POST',
+      body: JSON.stringify(data)
+    });
+  }
+
+  static async returnWarehouseEquipment(equipmentId, data = {}) {
+    return await this.request(`/api/storage/equipment/${encodeURIComponent(equipmentId)}/return`, {
+      method: 'POST',
+      body: JSON.stringify(data)
+    });
+  }
+
+  static async getWarehouseEquipmentHistory(equipmentId) {
+    return await this.request(`/api/storage/equipment/${encodeURIComponent(equipmentId)}/history`, { method: 'GET' });
   }
 
   static async submitStorageImport(data) {

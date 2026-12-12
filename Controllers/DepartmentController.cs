@@ -43,6 +43,7 @@ public class DepartmentController : ControllerBase
         var hasLaboratory = !isAuth || AppRoles.HasLaboratoryAccess(role);
         var hasProduction = !isAuth || AppRoles.HasProductionAccess(role);
         var hasCoordination = !isAuth || AppRoles.HasCoordinationAccess(role);
+        var hasItAdmin = isAuth && AppRoles.IsItAdministrator(role);
         var hasPhysicalLab = !isAuth || AppRoles.HasPhysicalLabAccess(role);
         var hasChemicalLab = !isAuth || AppRoles.HasChemicalLabAccess(role);
         var labRedirectSection = AppRoles.GetDefaultLaboratorySection(role);
@@ -162,6 +163,20 @@ public class DepartmentController : ControllerBase
             });
         }
 
+        if (hasItAdmin)
+        {
+            departments.Add(new DepartmentSummaryDto
+            {
+                Id = "it-admin",
+                Name = "IT_ADMIN",
+                DisplayName = "IT Administration & Account Management",
+                Description = "إدارة حسابات الموظفين، الصلاحيات، كلمات المرور، الإيقاف والحظر، وسجل الرقابة الأمني.",
+                Icon = "it-admin",
+                IsAvailable = true,
+                Route = "/it-admin"
+            });
+        }
+
  // Control & Monitoring department is hidden from interface as per system requirements
 
         _logger.LogInformation("Departments requested by user with role '{Role}'. Finance: {HasFinance}, Trans: {HasTrans}, Storage: {HasStorage}, Mgmt: {HasMgmt}, Control: {HasControl}, Lab: {HasLab}", role, hasFinance, hasTransportation, hasStorage, hasManagement, hasControlMonitoring, hasLaboratory);
@@ -180,6 +195,7 @@ public class DepartmentController : ControllerBase
             HasChemicalLabAccess = hasChemicalLab,
             HasProductionAccess = hasProduction,
             HasCoordinationAccess = hasCoordination,
+            HasItAdminAccess = hasItAdmin,
             LaboratorySectionRedirect = labRedirectSection,
             Departments = departments
         }));
@@ -352,6 +368,7 @@ public class DepartmentController : ControllerBase
     [HttpGet("/storage")]
     [HttpGet("/storage/item-card")]
     [HttpGet("/storage/add-item")]
+    [HttpGet("/storage/equipment")]
     [HttpGet("/departments/storage")]
     public IActionResult HandleStorageDirect()
     {
@@ -677,6 +694,51 @@ public class DepartmentController : ControllerBase
         }
 
         return Ok(ApiResponse.Ok("FaceStone Production Department."));
+    }
+
+    /// <summary>
+    /// Backend authorization guard for IT Administration / Account Management.
+    /// Restricted strictly to IT Administrator role.
+    /// </summary>
+    [HttpGet("it-admin")]
+    [HttpGet("/api/departments/it-admin")]
+    [Authorize(Roles = "IT")]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status403Forbidden)]
+    public IActionResult VerifyItAdminAccess()
+    {
+        return Ok(ApiResponse.Ok("Access Granted: Authorized for IT Administration."));
+    }
+
+    [HttpGet("/login")]
+    [AllowAnonymous]
+    public IActionResult HandleLoginDirect()
+    {
+        return ServeSpaIndex();
+    }
+
+    [HttpGet("/it-admin")]
+    [HttpGet("/it-admin/{*subpath}")]
+    public IActionResult HandleItAdminDirect()
+    {
+        if (ShouldServeSpaHtml())
+        {
+            return ServeSpaIndex();
+        }
+
+        if (!User.Identity?.IsAuthenticated ?? true)
+        {
+            return Unauthorized(ApiResponse.Fail("Authentication required."));
+        }
+
+        var role = User.FindFirst(ClaimTypes.Role)?.Value ?? string.Empty;
+        if (!AppRoles.IsItAdministrator(role))
+        {
+            return StatusCode(StatusCodes.Status403Forbidden,
+                ApiResponse.Fail("Access Denied: Restricted exclusively to the IT Administrator."));
+        }
+
+        return Ok(ApiResponse.Ok("FaceStone IT Administration."));
     }
 
     private IActionResult ServeSpaIndex()

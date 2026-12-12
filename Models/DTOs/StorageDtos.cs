@@ -953,4 +953,96 @@ public class AvailableFinishedProductDto
     public int RawMaterialId { get; set; }
 }
 
+// ============================================================================
+// WAREHOUSE TOOLS & EQUIPMENT DTOs (الأدوات والمعدات)
+// ============================================================================
+
+public class WarehouseEquipmentDto
+{
+    public int Id { get; set; }
+    public string EquipmentName { get; set; } = string.Empty;
+    public string? Description { get; set; }
+    public string? Notes { get; set; }
+    public string Status { get; set; } = "Available";
+    public string StatusArabic => Status == "Lent" ? "مُعار" : "متاح";
+    public Guid? CurrentHolderUserId { get; set; }
+    public string? CurrentHolderName { get; set; }
+    public DateTime? LentAt { get; set; }
+    public int? ActiveLendingRecordId { get; set; }
+    public string CreatedBy { get; set; } = string.Empty;
+    public DateTime CreatedAt { get; set; }
+    public int LendingCount { get; set; }
+}
+
+public class CreateWarehouseEquipmentDto
+{
+    [Required(ErrorMessage = "اسم المعدة مطلوب.")]
+    [MaxLength(200)]
+    public string EquipmentName { get; set; } = string.Empty;
+
+    [MaxLength(1000)]
+    public string? Description { get; set; }
+
+    [MaxLength(1000)]
+    public string? Notes { get; set; }
+
+    [MaxLength(64)]
+    public string? ClientRequestId { get; set; }
+}
+
+public class LendWarehouseEquipmentDto
+{
+    [Required(ErrorMessage = "يرجى اختيار الموظف المستلم للمعدة.")]
+    public Guid EmployeeUserId { get; set; }
+
+    public DateTime? LentAt { get; set; }
+    public string? LendingDate { get; set; }
+    public string? LendingTime { get; set; }
+
+    [MaxLength(1000)]
+    public string? Notes { get; set; }
+}
+
+public class ReturnWarehouseEquipmentDto
+{
+    [MaxLength(1000)]
+    public string? ReturnNotes { get; set; }
+
+    public DateTime? ReturnedAt { get; set; }
+}
+
+public class WarehouseEquipmentLendingRecordDto
+{
+    public int Id { get; set; }
+    public int EquipmentId { get; set; }
+    public string EquipmentName { get; set; } = string.Empty;
+    public Guid EmployeeUserId { get; set; }
+    public string EmployeeName { get; set; } = string.Empty;
+    public string? EmployeeUsername { get; set; }
+    public string? EmployeeDepartment { get; set; }
+    public DateTime LentAt { get; set; }
+    public string? LendingNotes { get; set; }
+    public string LentBy { get; set; } = string.Empty;
+    public bool IsReturned { get; set; }
+    public DateTime? ReturnedAt { get; set; }
+    public string? ReturnNotes { get; set; }
+    public string? ReturnedBy { get; set; }
+    public DateTime CreatedAt { get; set; }
+}
+
+public class WarehouseEquipmentHistoryResponseDto
+{
+    public WarehouseEquipmentDto Equipment { get; set; } = new();
+    public List<WarehouseEquipmentLendingRecordDto> History { get; set; } = new();
+}
+
+public class WarehouseEquipmentEmployeeOptionDto
+{
+    public Guid Id { get; set; }
+    public string FullName { get; set; } = string.Empty;
+    public string Username { get; set; } = string.Empty;
+    public string Role { get; set; } = string.Empty;
+    public string Department { get; set; } = string.Empty;
+}
+
 

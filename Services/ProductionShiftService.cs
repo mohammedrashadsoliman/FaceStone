@@ -17,8 +17,7 @@ public class ProductionShiftService : IProductionShiftService
     // Default built-in verified mapping as fallback if configuration is missing
     private static readonly Dictionary<string, string> DefaultMappings = new(StringComparer.OrdinalIgnoreCase)
     {
-        { "prod.manager@facestone.com", FirstShiftMorning },
-        { "prod.employee@facestone.com", SecondShiftEvening }
+        { "a.fathy@facestone.com", FirstShiftMorning }
     };
 
     public ProductionShiftService(IConfiguration configuration, ILogger<ProductionShiftService> logger)

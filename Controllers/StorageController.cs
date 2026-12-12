@@ -5822,4 +5822,443 @@ public class StorageController : ControllerBase
             return StatusCode(StatusCodes.Status500InternalServerError, ApiResponse.Fail("حدث خطأ أثناء تأكيد نقل المواد: " + ex.Message));
         }
     }
+
+    // =========================================================================
+    // WAREHOUSE TOOLS & EQUIPMENT MANAGEMENT (الأدوات والمعدات)
+    // =========================================================================
+
+    private static WarehouseEquipmentDto MapEquipmentToDto(WarehouseEquipment eq, int lendingCount)
+    {
+        return new WarehouseEquipmentDto
+        {
+            Id = eq.Id,
+            EquipmentName = eq.EquipmentName,
+            Description = eq.Description,
+            Notes = eq.Notes,
+            Status = eq.Status,
+            CurrentHolderUserId = eq.CurrentHolderUserId,
+            CurrentHolderName = eq.Status == "Lent" ? eq.CurrentHolderName : null,
+            LentAt = eq.Status == "Lent" ? eq.LentAt : null,
+            ActiveLendingRecordId = eq.Status == "Lent" ? eq.ActiveLendingRecordId : null,
+            CreatedBy = eq.CreatedBy,
+            CreatedAt = eq.CreatedAt,
+            LendingCount = lendingCount
+        };
+    }
+
+    /// <summary>
+    /// List all Warehouse-registered tools and equipment (initially empty until added by Warehouse Manager).
+    /// </summary>
+    [HttpGet("equipment")]
+    [ProducesResponseType(typeof(ApiResponse<List<WarehouseEquipmentDto>>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetWarehouseEquipment([FromQuery] string? status = null, [FromQuery] string? search = null)
+    {
+        var query = _db.WarehouseEquipments.AsNoTracking().AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(status) && !status.Equals("ALL", StringComparison.OrdinalIgnoreCase))
+        {
+            var st = status.Trim();
+            query = query.Where(e => e.Status == st);
+        }
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var s = search.Trim().ToLower();
+            query = query.Where(e =>
+                e.EquipmentName.ToLower().Contains(s) ||
+                (e.Description != null && e.Description.ToLower().Contains(s)) ||
+                (e.Notes != null && e.Notes.ToLower().Contains(s)) ||
+                (e.CurrentHolderName != null && e.CurrentHolderName.ToLower().Contains(s)));
+        }
+
+        var items = await query
+            .OrderByDescending(e => e.CreatedAt)
+            .ThenByDescending(e => e.Id)
+            .Select(e => new WarehouseEquipmentDto
+            {
+                Id = e.Id,
+                EquipmentName = e.EquipmentName,
+                Description = e.Description,
+                Notes = e.Notes,
+                Status = e.Status,
+                CurrentHolderUserId = e.CurrentHolderUserId,
+                CurrentHolderName = e.Status == "Lent" ? e.CurrentHolderName : null,
+                LentAt = e.Status == "Lent" ? e.LentAt : null,
+                ActiveLendingRecordId = e.Status == "Lent" ? e.ActiveLendingRecordId : null,
+                CreatedBy = e.CreatedBy,
+                CreatedAt = e.CreatedAt,
+                LendingCount = e.LendingHistory.Count()
+            })
+            .ToListAsync();
+
+        return Ok(ApiResponse<List<WarehouseEquipmentDto>>.Ok(items));
+    }
+
+    /// <summary>
+    /// Dynamically load active factory employees from Users database for equipment lending.
+    /// </summary>
+    [HttpGet("equipment/employees")]
+    [ProducesResponseType(typeof(ApiResponse<List<WarehouseEquipmentEmployeeOptionDto>>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetEquipmentEligibleEmployees()
+    {
+        var employees = await _db.Users
+            .AsNoTracking()
+            .Where(u => u.IsActive && !u.IsSuspended)
+            .OrderBy(u => u.FullName)
+            .Select(u => new WarehouseEquipmentEmployeeOptionDto
+            {
+                Id = u.Id,
+                FullName = u.FullName,
+                Username = u.Username,
+                Role = u.Role,
+                Department = string.IsNullOrWhiteSpace(u.Department)
+                    ? AppRoles.GetDefaultDepartmentForRole(u.Role)
+                    : u.Department
+            })
+            .ToListAsync();
+
+        return Ok(ApiResponse<List<WarehouseEquipmentEmployeeOptionDto>>.Ok(employees));
+    }
+
+    /// <summary>
+    /// Add a new tool or equipment item with initial status "Available".
+    /// </summary>
+    [HttpPost("equipment")]
+    [ProducesResponseType(typeof(ApiResponse<WarehouseEquipmentDto>), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> CreateWarehouseEquipment([FromBody] CreateWarehouseEquipmentDto dto)
+    {
+        if (dto == null || string.IsNullOrWhiteSpace(dto.EquipmentName))
+        {
+            return BadRequest(ApiResponse.Fail("اسم المعدة مطلوب."));
+        }
+
+        var actorName = User.Identity?.Name ?? User.FindFirst(ClaimTypes.Name)?.Value ?? "مدير المستودع";
+        var clientRequestId = string.IsNullOrWhiteSpace(dto.ClientRequestId)
+            ? null
+            : dto.ClientRequestId.Trim();
+
+        if (clientRequestId != null)
+        {
+            if (clientRequestId.Length > 64)
+            {
+                clientRequestId = clientRequestId.Substring(0, 64);
+            }
+
+            var existingByReq = await _db.WarehouseEquipments
+                .AsNoTracking()
+                .FirstOrDefaultAsync(e => e.ClientRequestId == clientRequestId);
+
+            if (existingByReq != null)
+            {
+                var existingHistCount = await _db.WarehouseEquipmentLendingRecords
+                    .CountAsync(r => r.EquipmentId == existingByReq.Id);
+                return Ok(ApiResponse<WarehouseEquipmentDto>.Ok(
+                    MapEquipmentToDto(existingByReq, existingHistCount),
+                    "تمت إضافة المعدة بنجاح بحالة متاح."));
+            }
+        }
+
+        var equipment = new WarehouseEquipment
+        {
+            EquipmentName = dto.EquipmentName.Trim(),
+            Description = string.IsNullOrWhiteSpace(dto.Description) ? null : dto.Description.Trim(),
+            Notes = string.IsNullOrWhiteSpace(dto.Notes) ? null : dto.Notes.Trim(),
+            Status = "Available",
+            CurrentHolderUserId = null,
+            CurrentHolderName = null,
+            LentAt = null,
+            ActiveLendingRecordId = null,
+            CreatedBy = actorName,
+            ClientRequestId = clientRequestId,
+            CreatedAt = DateTime.UtcNow
+        };
+
+        try
+        {
+            await _db.WarehouseEquipments.AddAsync(equipment);
+            await _db.SaveChangesAsync();
+        }
+        catch (DbUpdateException) when (clientRequestId != null)
+        {
+            var raced = await _db.WarehouseEquipments
+                .AsNoTracking()
+                .FirstOrDefaultAsync(e => e.ClientRequestId == clientRequestId);
+            if (raced != null)
+            {
+                var histCount = await _db.WarehouseEquipmentLendingRecords
+                    .CountAsync(r => r.EquipmentId == raced.Id);
+                return Ok(ApiResponse<WarehouseEquipmentDto>.Ok(
+                    MapEquipmentToDto(raced, histCount),
+                    "تمت إضافة المعدة بنجاح بحالة متاح."));
+            }
+            throw;
+        }
+
+        try
+        {
+            await _hubContext.Clients.All.SendAsync("OnDepartmentDataChanged", new
+            {
+                formType = "Storage",
+                action = "EQUIPMENT_CREATED",
+                equipmentId = equipment.Id,
+                timestamp = DateTime.UtcNow
+            });
+        }
+        catch { }
+
+        return StatusCode(StatusCodes.Status201Created,
+            ApiResponse<WarehouseEquipmentDto>.Ok(MapEquipmentToDto(equipment, 0), "تمت إضافة المعدة بنجاح بحالة متاح."));
+    }
+
+    /// <summary>
+    /// Lend an Available equipment item to an employee from the database inside a serializable transaction.
+    /// </summary>
+    [HttpPost("equipment/{id:int}/lend")]
+    [ProducesResponseType(typeof(ApiResponse<WarehouseEquipmentDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> LendWarehouseEquipment(int id, [FromBody] LendWarehouseEquipmentDto dto)
+    {
+        if (dto == null || dto.EmployeeUserId == Guid.Empty)
+        {
+            return BadRequest(ApiResponse.Fail("يرجى اختيار الموظف المستلم للمعدة."));
+        }
+
+        DateTime lentAt;
+        if (dto.LentAt.HasValue)
+        {
+            lentAt = dto.LentAt.Value;
+        }
+        else if (!string.IsNullOrWhiteSpace(dto.LendingDate))
+        {
+            var timePart = string.IsNullOrWhiteSpace(dto.LendingTime) ? "00:00" : dto.LendingTime.Trim();
+            if (!DateTime.TryParse($"{dto.LendingDate.Trim()} {timePart}", out lentAt))
+            {
+                return BadRequest(ApiResponse.Fail("تاريخ أو وقت التسليم غير صالح."));
+            }
+        }
+        else
+        {
+            return BadRequest(ApiResponse.Fail("يرجى تحديد تاريخ ووقت التسليم."));
+        }
+
+        var employee = await _db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == dto.EmployeeUserId);
+        if (employee == null)
+        {
+            return BadRequest(ApiResponse.Fail("الموظف المحدد غير موجود في قاعدة البيانات."));
+        }
+        if (!employee.IsActive || employee.IsSuspended)
+        {
+            return BadRequest(ApiResponse.Fail("لا يمكن تسليم معدة لموظف موقوف أو غير نشط."));
+        }
+
+        var actorName = User.Identity?.Name ?? User.FindFirst(ClaimTypes.Name)?.Value ?? "مدير المستودع";
+
+        using var dbTx = await _db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+        try
+        {
+            var equipment = await _db.WarehouseEquipments.FirstOrDefaultAsync(e => e.Id == id);
+            if (equipment == null)
+            {
+                await dbTx.RollbackAsync();
+                return NotFound(ApiResponse.Fail("المعدة غير موجودة."));
+            }
+
+            var hasUnreturned = await _db.WarehouseEquipmentLendingRecords
+                .AnyAsync(r => r.EquipmentId == id && !r.IsReturned);
+
+            if (string.Equals(equipment.Status, "Lent", StringComparison.OrdinalIgnoreCase) ||
+                equipment.ActiveLendingRecordId.HasValue ||
+                hasUnreturned)
+            {
+                await dbTx.RollbackAsync();
+                return BadRequest(ApiResponse.Fail("لا يمكن تسليم هذه المعدة لأنها مُعارة حالياً. يجب استرجاعها أولاً."));
+            }
+
+            var record = new WarehouseEquipmentLendingRecord
+            {
+                EquipmentId = equipment.Id,
+                EmployeeUserId = employee.Id,
+                EmployeeName = employee.FullName,
+                EmployeeUsername = employee.Username,
+                EmployeeDepartment = string.IsNullOrWhiteSpace(employee.Department)
+                    ? AppRoles.GetDefaultDepartmentForRole(employee.Role)
+                    : employee.Department,
+                LentAt = lentAt,
+                LendingNotes = string.IsNullOrWhiteSpace(dto.Notes) ? null : dto.Notes.Trim(),
+                LentBy = actorName,
+                IsReturned = false,
+                CreatedAt = DateTime.UtcNow
+            };
+
+            await _db.WarehouseEquipmentLendingRecords.AddAsync(record);
+            await _db.SaveChangesAsync();
+
+            equipment.Status = "Lent";
+            equipment.CurrentHolderUserId = employee.Id;
+            equipment.CurrentHolderName = employee.FullName;
+            equipment.LentAt = lentAt;
+            equipment.ActiveLendingRecordId = record.Id;
+            equipment.UpdatedAt = DateTime.UtcNow;
+
+            await _db.SaveChangesAsync();
+            await dbTx.CommitAsync();
+
+            var totalCount = await _db.WarehouseEquipmentLendingRecords.CountAsync(r => r.EquipmentId == id);
+
+            try
+            {
+                await _hubContext.Clients.All.SendAsync("OnDepartmentDataChanged", new
+                {
+                    formType = "Storage",
+                    action = "EQUIPMENT_LENT",
+                    equipmentId = equipment.Id,
+                    timestamp = DateTime.UtcNow
+                });
+            }
+            catch { }
+
+            return Ok(ApiResponse<WarehouseEquipmentDto>.Ok(
+                MapEquipmentToDto(equipment, totalCount),
+                $"تم تسليم المعدة ({equipment.EquipmentName}) إلى {employee.FullName} بنجاح."));
+        }
+        catch (Exception ex)
+        {
+            await dbTx.RollbackAsync();
+            _logger.LogError(ex, "Error lending Warehouse equipment #{Id}.", id);
+            return StatusCode(StatusCodes.Status500InternalServerError, ApiResponse.Fail("حدث خطأ أثناء تسليم المعدة."));
+        }
+    }
+
+    /// <summary>
+    /// Register return of a Lent equipment item, restoring status to Available while preserving lending history.
+    /// </summary>
+    [HttpPost("equipment/{id:int}/return")]
+    [ProducesResponseType(typeof(ApiResponse<WarehouseEquipmentDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> ReturnWarehouseEquipment(int id, [FromBody] ReturnWarehouseEquipmentDto? dto)
+    {
+        var actorName = User.Identity?.Name ?? User.FindFirst(ClaimTypes.Name)?.Value ?? "مدير المستودع";
+
+        using var dbTx = await _db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+        try
+        {
+            var equipment = await _db.WarehouseEquipments.FirstOrDefaultAsync(e => e.Id == id);
+            if (equipment == null)
+            {
+                await dbTx.RollbackAsync();
+                return NotFound(ApiResponse.Fail("المعدة غير موجودة."));
+            }
+
+            if (!string.Equals(equipment.Status, "Lent", StringComparison.OrdinalIgnoreCase))
+            {
+                await dbTx.RollbackAsync();
+                return BadRequest(ApiResponse.Fail("هذه المعدة متاحة بالفعل في المستودع ولا يمكن إرجاعها."));
+            }
+
+            WarehouseEquipmentLendingRecord? activeRecord = null;
+            if (equipment.ActiveLendingRecordId.HasValue)
+            {
+                activeRecord = await _db.WarehouseEquipmentLendingRecords
+                    .FirstOrDefaultAsync(r => r.Id == equipment.ActiveLendingRecordId.Value && r.EquipmentId == id && !r.IsReturned);
+            }
+            if (activeRecord == null)
+            {
+                activeRecord = await _db.WarehouseEquipmentLendingRecords
+                    .Where(r => r.EquipmentId == id && !r.IsReturned)
+                    .OrderByDescending(r => r.Id)
+                    .FirstOrDefaultAsync();
+            }
+
+            if (activeRecord != null)
+            {
+                activeRecord.IsReturned = true;
+                activeRecord.ReturnedAt = dto?.ReturnedAt ?? DateTime.UtcNow;
+                activeRecord.ReturnNotes = string.IsNullOrWhiteSpace(dto?.ReturnNotes) ? null : dto!.ReturnNotes.Trim();
+                activeRecord.ReturnedBy = actorName;
+            }
+
+            equipment.Status = "Available";
+            equipment.CurrentHolderUserId = null;
+            equipment.CurrentHolderName = null;
+            equipment.LentAt = null;
+            equipment.ActiveLendingRecordId = null;
+            equipment.UpdatedAt = DateTime.UtcNow;
+
+            await _db.SaveChangesAsync();
+            await dbTx.CommitAsync();
+
+            var totalCount = await _db.WarehouseEquipmentLendingRecords.CountAsync(r => r.EquipmentId == id);
+
+            try
+            {
+                await _hubContext.Clients.All.SendAsync("OnDepartmentDataChanged", new
+                {
+                    formType = "Storage",
+                    action = "EQUIPMENT_RETURNED",
+                    equipmentId = equipment.Id,
+                    timestamp = DateTime.UtcNow
+                });
+            }
+            catch { }
+
+            return Ok(ApiResponse<WarehouseEquipmentDto>.Ok(
+                MapEquipmentToDto(equipment, totalCount),
+                $"تم استرجاع المعدة ({equipment.EquipmentName}) وعادت إلى حالة متاح."));
+        }
+        catch (Exception ex)
+        {
+            await dbTx.RollbackAsync();
+            _logger.LogError(ex, "Error returning Warehouse equipment #{Id}.", id);
+            return StatusCode(StatusCodes.Status500InternalServerError, ApiResponse.Fail("حدث خطأ أثناء استرجاع المعدة."));
+        }
+    }
+
+    /// <summary>
+    /// Retrieve full lending and return history for a specific equipment item.
+    /// </summary>
+    [HttpGet("equipment/{id:int}/history")]
+    [ProducesResponseType(typeof(ApiResponse<WarehouseEquipmentHistoryResponseDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetWarehouseEquipmentHistory(int id)
+    {
+        var equipment = await _db.WarehouseEquipments.AsNoTracking().FirstOrDefaultAsync(e => e.Id == id);
+        if (equipment == null)
+        {
+            return NotFound(ApiResponse.Fail("المعدة غير موجودة."));
+        }
+
+        var history = await _db.WarehouseEquipmentLendingRecords
+            .AsNoTracking()
+            .Where(h => h.EquipmentId == id)
+            .OrderByDescending(h => h.LentAt)
+            .ThenByDescending(h => h.Id)
+            .Select(h => new WarehouseEquipmentLendingRecordDto
+            {
+                Id = h.Id,
+                EquipmentId = h.EquipmentId,
+                EquipmentName = equipment.EquipmentName,
+                EmployeeUserId = h.EmployeeUserId,
+                EmployeeName = h.EmployeeName,
+                EmployeeUsername = h.EmployeeUsername,
+                EmployeeDepartment = h.EmployeeDepartment,
+                LentAt = h.LentAt,
+                LendingNotes = h.LendingNotes,
+                LentBy = h.LentBy,
+                IsReturned = h.IsReturned,
+                ReturnedAt = h.ReturnedAt,
+                ReturnNotes = h.ReturnNotes,
+                ReturnedBy = h.ReturnedBy,
+                CreatedAt = h.CreatedAt
+            })
+            .ToListAsync();
+
+        return Ok(ApiResponse<WarehouseEquipmentHistoryResponseDto>.Ok(new WarehouseEquipmentHistoryResponseDto
+        {
+            Equipment = MapEquipmentToDto(equipment, history.Count),
+            History = history
+        }));
+    }
 }
