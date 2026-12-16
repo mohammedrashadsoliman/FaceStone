@@ -2276,6 +2276,36 @@ public class ProductionController : ControllerBase
     }
 
     /// <summary>
+    /// Retrieve active Warehouse Storage Locations for Production users (Destination Warehouse selection).
+    /// </summary>
+    [HttpGet("storage-locations")]
+    [ProducesResponseType(typeof(ApiResponse<List<StorageLocationDto>>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetProductionStorageLocations()
+    {
+        var (isAuth, _, _, _) = GetAuthenticatedUser();
+        if (!isAuth)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, ApiResponse.Fail("غير مصرح لك باستعراض المستودعات."));
+        }
+
+        var locations = await _db.StorageLocations
+            .AsNoTracking()
+            .Where(l => l.IsActive)
+            .OrderBy(l => l.Id)
+            .Select(l => new StorageLocationDto
+            {
+                Id = l.Id,
+                Name = l.Name,
+                Code = l.Code,
+                Description = l.Description,
+                IsActive = l.IsActive
+            })
+            .ToListAsync();
+
+        return Ok(ApiResponse<List<StorageLocationDto>>.Ok(locations));
+    }
+
+    /// <summary>
     /// Retrieve next auto-suggested identifiers for Production Process and Manufacture Number.
     /// </summary>
     [HttpGet("next-numbers")]
@@ -2287,8 +2317,13 @@ public class ProductionController : ControllerBase
         var nextProcessVal = seq?.NextValue ?? 1;
         var nextProcessNum = $"PRD-{year}-{nextProcessVal:D6}";
 
-        var countMfg = await _db.ProductionFinishedProducts.CountAsync();
-        var nextMfgNum = $"MFG-{year}-{(countMfg + 1):D4}";
+        var nextMfgIdx = await _db.ProductionFinishedProducts.CountAsync() + 1;
+        var nextMfgNum = $"MFG-{year}-{nextMfgIdx:D4}";
+        while (await _db.ProductionFinishedProducts.AnyAsync(f => f.ManufactureNumber == nextMfgNum))
+        {
+            nextMfgIdx++;
+            nextMfgNum = $"MFG-{year}-{nextMfgIdx:D4}";
+        }
 
         return Ok(ApiResponse<object>.Ok(new
         {
@@ -2408,6 +2443,7 @@ public class ProductionController : ControllerBase
     {
         var orders = await _db.ProductionOrders
             .AsNoTracking()
+            .Include(o => o.StorageLocation)
             .Include(o => o.Items)
             .Include(o => o.Transfers)
             .Include(o => o.FinishedProducts)
@@ -2428,6 +2464,8 @@ public class ProductionController : ControllerBase
             ProductDescription = order.ProductDescription,
             RequestedQuantity = order.RequestedQuantity,
             Unit = order.Unit,
+            StorageLocationId = order.StorageLocationId,
+            StorageLocationName = order.StorageLocationName ?? order.StorageLocation?.Name,
             TotalPlannedRawMaterialQuantity = order.TotalPlannedRawMaterialQuantity,
             TotalTransferredQuantity = order.TotalTransferredQuantity > 0 ? order.TotalTransferredQuantity : order.Transfers.Sum(t => t.TransferredQuantity),
             LinkedProductionProcessId = order.LinkedProductionProcessId,
@@ -2964,21 +3002,72 @@ public class ProductionController : ControllerBase
             .AsNoTracking()
             .Include(p => p.Materials)
             .Include(p => p.FinishedProducts)
+            .Include(p => p.StorageLocation)
             .Include(p => p.ProductionOrder)
+                .ThenInclude(o => o!.StorageLocation)
+            .Include(p => p.ProductionOrder)
+                .ThenInclude(o => o!.Items)
             .Where(p => p.Status != "CANCELLED")
             .OrderByDescending(p => p.CreatedAt)
             .ToListAsync();
 
         var list = processes.Select(p =>
         {
-            var totalInput = p.TotalInputQuantity > 0 
-                ? p.TotalInputQuantity 
-                : p.Materials.Sum(m => m.ConsumedQuantity);
+            var consumedList = p.Materials.Select(m => new ProductionProcessMaterialDto
+            {
+                Id = m.Id,
+                ProductionProcessId = m.ProductionProcessId,
+                WarehouseBatchId = m.WarehouseBatchId,
+                BatchNumber = m.BatchNumber,
+                LaboratoryReportId = m.LaboratoryReportId,
+                ProductionReferenceNumber = m.ProductionReferenceNumber,
+                SampleCode = m.SampleCode,
+                RawMaterialId = m.RawMaterialId,
+                MaterialName = m.MaterialName,
+                MaterialClassification = m.MaterialClassification,
+                StorageLocationId = m.StorageLocationId,
+                StorageLocationName = !string.IsNullOrWhiteSpace(m.StorageLocationName) ? m.StorageLocationName : (p.StorageLocationName ?? p.StorageLocation?.Name ?? string.Empty),
+                AvailableQuantityBefore = m.AvailableQuantityBefore,
+                ConsumedQuantity = m.ConsumedQuantity,
+                RemainingQuantityAfter = m.RemainingQuantityAfter,
+                Unit = m.Unit
+            }).ToList();
+
+            if (consumedList.Count == 0 && p.ProductionOrder != null && p.ProductionOrder.Items.Count > 0)
+            {
+                consumedList = p.ProductionOrder.Items.Select(i => new ProductionProcessMaterialDto
+                {
+                    Id = i.Id,
+                    ProductionProcessId = p.Id,
+                    WarehouseBatchId = i.WarehouseBatchId ?? 0,
+                    BatchNumber = i.BatchNumber ?? string.Empty,
+                    ProductionReferenceNumber = i.ProductionReferenceNumber ?? 0,
+                    SampleCode = i.SampleCode ?? string.Empty,
+                    RawMaterialId = i.RawMaterialId,
+                    MaterialName = i.MaterialName,
+                    MaterialClassification = i.MaterialType ?? string.Empty,
+                    StorageLocationId = i.StorageLocationId ?? p.ProductionOrder.StorageLocationId,
+                    StorageLocationName = !string.IsNullOrWhiteSpace(i.StorageLocationName)
+                        ? i.StorageLocationName
+                        : (p.ProductionOrder.StorageLocationName ?? p.ProductionOrder.StorageLocation?.Name ?? string.Empty),
+                    AvailableQuantityBefore = i.AvailableQuantityBefore,
+                    ConsumedQuantity = i.IssuedQuantity > 0 ? i.IssuedQuantity : i.RequestedQuantity,
+                    RemainingQuantityAfter = 0m,
+                    Unit = i.Unit
+                }).ToList();
+            }
+
+            var totalInput = p.TotalInputQuantity > 0
+                ? p.TotalInputQuantity
+                : (consumedList.Count > 0 ? consumedList.Sum(m => m.ConsumedQuantity) : (p.ProductionOrder?.TotalTransferredQuantity ?? 0m));
             var totalOutput = p.FinishedProducts.Sum(f => f.ManufacturedQuantity);
             var rem = Math.Max(0m, totalInput - totalOutput);
             var targetProduct = !string.IsNullOrWhiteSpace(p.ProductionOrder?.ProductName)
                 ? p.ProductionOrder.ProductName
                 : (p.FinishedProducts.FirstOrDefault()?.FinishedProductName ?? "منتج خط الإنتاج");
+            var sourceWarehouse = !string.IsNullOrWhiteSpace(p.StorageLocationName)
+                ? p.StorageLocationName
+                : (p.StorageLocation?.Name ?? p.ProductionOrder?.StorageLocationName ?? p.ProductionOrder?.StorageLocation?.Name);
 
             return new EligibleProductionProcessDto
             {
@@ -2987,6 +3076,9 @@ public class ProductionController : ControllerBase
                 ProductionOrderId = p.ProductionOrderId,
                 ProductionOrderNumber = p.ProductionOrderNumber ?? p.ProductionOrder?.OrderNumber,
                 TargetProductName = targetProduct,
+                StorageLocationId = p.StorageLocationId ?? p.ProductionOrder?.StorageLocationId,
+                StorageLocationName = sourceWarehouse,
+                TargetQuantity = p.ProductionOrder?.RequestedQuantity ?? totalInput,
                 TotalInputQuantity = totalInput,
                 TotalOutputQuantity = totalOutput,
                 RemainingInputQuantity = rem,
@@ -2994,25 +3086,8 @@ public class ProductionController : ControllerBase
                 ProductionDate = p.ProductionDate,
                 ResponsibleEmployee = p.ResponsibleEmployee,
                 Status = p.Status,
-                ConsumedMaterials = p.Materials.Select(m => new ProductionProcessMaterialDto
-                {
-                    Id = m.Id,
-                    ProductionProcessId = m.ProductionProcessId,
-                    WarehouseBatchId = m.WarehouseBatchId,
-                    BatchNumber = m.BatchNumber,
-                    LaboratoryReportId = m.LaboratoryReportId,
-                    ProductionReferenceNumber = m.ProductionReferenceNumber,
-                    SampleCode = m.SampleCode,
-                    RawMaterialId = m.RawMaterialId,
-                    MaterialName = m.MaterialName,
-                    MaterialClassification = m.MaterialClassification,
-                    StorageLocationId = m.StorageLocationId,
-                    StorageLocationName = m.StorageLocationName,
-                    AvailableQuantityBefore = m.AvailableQuantityBefore,
-                    ConsumedQuantity = m.ConsumedQuantity,
-                    RemainingQuantityAfter = m.RemainingQuantityAfter,
-                    Unit = m.Unit
-                }).ToList()
+                OrderStatusArabic = p.ProductionOrder != null ? GetOrderStatusArabic(p.ProductionOrder.Status) : null,
+                ConsumedMaterials = consumedList
             };
         }).ToList();
 
@@ -3255,6 +3330,7 @@ public class ProductionController : ControllerBase
             Unit = f.Unit,
             DestinationStorageLocationId = f.DestinationStorageLocationId,
             DestinationStorageLocationName = f.DestinationStorageLocationName,
+            SourceStorageLocationName = f.ProductionProcess?.StorageLocationName ?? f.ProductionOrder?.StorageLocationName,
             ProductionDate = f.ProductionDate,
             Notes = f.Notes,
             WeighbridgeAttachmentPath = f.WeighbridgeAttachmentPath,
@@ -3274,6 +3350,38 @@ public class ProductionController : ControllerBase
         }).ToList();
 
         return Ok(ApiResponse<List<ProductionFinishedProductDto>>.Ok(dtos));
+    }
+
+    [HttpGet("finished-products/{id:int}/weighbridge/download")]
+    public async Task<IActionResult> DownloadFinishedProductWeighbridge(int id)
+    {
+        var (isAuth, _, _, _) = GetAuthenticatedUser();
+        if (!isAuth)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, ApiResponse.Fail("غير مصرح."));
+        }
+
+        var fp = await _db.ProductionFinishedProducts.AsNoTracking().FirstOrDefaultAsync(f => f.Id == id);
+        if (fp == null || string.IsNullOrWhiteSpace(fp.WeighbridgeAttachmentPath))
+        {
+            return NotFound(ApiResponse.Fail("مرفق ميزان البسكول غير موجود."));
+        }
+
+        var webRoot = _env.WebRootPath ?? Path.Combine(Directory.GetCurrentDirectory(), "wwwroot");
+        var relPath = fp.WeighbridgeAttachmentPath.TrimStart('/', '\\').Replace('/', Path.DirectorySeparatorChar);
+        var fullPath = Path.GetFullPath(Path.Combine(webRoot, relPath));
+        var expectedBase = Path.GetFullPath(Path.Combine(webRoot, "uploads", "production"));
+        if (!fullPath.StartsWith(expectedBase, StringComparison.OrdinalIgnoreCase) || !System.IO.File.Exists(fullPath))
+        {
+            return NotFound(ApiResponse.Fail("ملف تذكرة الميزان غير موجود على الخادم."));
+        }
+
+        var contentType = !string.IsNullOrWhiteSpace(fp.WeighbridgeFileType)
+            ? fp.WeighbridgeFileType
+            : (fullPath.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) ? "application/pdf" : "image/jpeg");
+        var downloadName = !string.IsNullOrWhiteSpace(fp.WeighbridgeFileName) ? fp.WeighbridgeFileName : Path.GetFileName(fullPath);
+        var bytes = await System.IO.File.ReadAllBytesAsync(fullPath);
+        return File(bytes, contentType, downloadName);
     }
 
     /// <summary>
@@ -3327,6 +3435,8 @@ public class ProductionController : ControllerBase
                 .Include(p => p.Materials)
                 .Include(p => p.FinishedProducts)
                 .Include(p => p.StorageLocation)
+                .Include(p => p.Attachments)
+                .Include(p => p.ProductionOrder)
                 .FirstOrDefaultAsync(p => p.Id == targetProcessId.Value);
         }
         else if (parentOrder?.LinkedProductionProcessId.HasValue == true)
@@ -3335,6 +3445,8 @@ public class ProductionController : ControllerBase
                 .Include(p => p.Materials)
                 .Include(p => p.FinishedProducts)
                 .Include(p => p.StorageLocation)
+                .Include(p => p.Attachments)
+                .Include(p => p.ProductionOrder)
                 .FirstOrDefaultAsync(p => p.Id == parentOrder.LinkedProductionProcessId.Value);
         }
 
@@ -3419,10 +3531,10 @@ public class ProductionController : ControllerBase
             if (process == null && parentOrder != null)
             {
                 var year = (dto.ProductionDate ?? DateTime.UtcNow).Year;
-                var seq = await _db.ProductionSequences.FirstOrDefaultAsync(s => s.SequenceType == "PRD_PROC");
+                var seq = await _db.ProductionSequences.FirstOrDefaultAsync(s => s.SequenceType == "PROCESS");
                 if (seq == null)
                 {
-                    seq = new ProductionSequence { SequenceType = "PRD_PROC", NextValue = 1 };
+                    seq = new ProductionSequence { SequenceType = "PROCESS", NextValue = 1 };
                     _db.ProductionSequences.Add(seq);
                 }
                 var processNumber = $"PRD-{year}-{seq.NextValue:D6}";
@@ -3490,9 +3602,9 @@ public class ProductionController : ControllerBase
                 parentOrder.CurrentStage = "قيد التصنيع في قسم الإنتاج";
                 await _db.SaveChangesAsync();
             }
-            else
+            else if (process != null)
             {
-                if (!process.ProductionOrderId.HasValue)
+                if (parentOrder != null && !process.ProductionOrderId.HasValue)
                 {
                     process.ProductionOrderId = parentOrder.Id;
                     process.ProductionOrderNumber = parentOrder.OrderNumber;
@@ -3500,7 +3612,9 @@ public class ProductionController : ControllerBase
             }
 
             // Mass balance validation
-            var totalInput = process.TotalInputQuantity > 0 ? process.TotalInputQuantity : parentOrder.TotalTransferredQuantity;
+            var totalInput = process!.TotalInputQuantity > 0
+                ? process.TotalInputQuantity
+                : (parentOrder?.TotalTransferredQuantity ?? 0m);
             if (process.TotalInputQuantity <= 0 && totalInput > 0)
             {
                 process.TotalInputQuantity = totalInput;

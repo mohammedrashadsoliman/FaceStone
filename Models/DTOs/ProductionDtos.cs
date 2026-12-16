@@ -210,6 +210,7 @@ public class ProductionOutputDto
     public string? NextStage { get; set; }
     public int? DestinationStorageLocationId { get; set; }
     public string? DestinationStorageLocationName { get; set; }
+    public string? SourceStorageLocationName { get; set; }
     public string LaboratoryConformityStatus { get; set; } = string.Empty;
     public int? LaboratoryCertificateId { get; set; }
     public bool IsStorageReceived { get; set; }
@@ -403,6 +404,7 @@ public class CreateFinishedProductRequestDto
     public string Unit { get; set; } = MeasurementUnit.KilogramAr;
     public int? DestinationStorageLocationId { get; set; }
     public string? DestinationStorageLocationName { get; set; }
+    public string? SourceStorageLocationName { get; set; }
     public DateTime? ProductionDate { get; set; }
     public string? Notes { get; set; }
 }
@@ -441,6 +443,7 @@ public class ProductionFinishedProductDto
     public string Unit { get; set; } = MeasurementUnit.KilogramAr;
     public int? DestinationStorageLocationId { get; set; }
     public string? DestinationStorageLocationName { get; set; }
+    public string? SourceStorageLocationName { get; set; }
     public DateTime ProductionDate { get; set; }
     public string? Notes { get; set; }
     public string? WeighbridgeAttachmentPath { get; set; }
@@ -528,6 +531,9 @@ public class EligibleProductionProcessDto
     public int? ProductionOrderId { get; set; }
     public string? ProductionOrderNumber { get; set; }
     public string TargetProductName { get; set; } = string.Empty;
+    public int? StorageLocationId { get; set; }
+    public string? StorageLocationName { get; set; }
+    public decimal TargetQuantity { get; set; }
     public decimal TotalInputQuantity { get; set; }
     public decimal TotalOutputQuantity { get; set; }
     public decimal RemainingInputQuantity { get; set; }
@@ -535,6 +541,7 @@ public class EligibleProductionProcessDto
     public DateTime ProductionDate { get; set; }
     public string ResponsibleEmployee { get; set; } = string.Empty;
     public string Status { get; set; } = string.Empty;
+    public string? OrderStatusArabic { get; set; }
     public List<ProductionProcessMaterialDto> ConsumedMaterials { get; set; } = new();
 }
 
@@ -599,6 +606,8 @@ public class EligibleProductionOrderForFinishedDto
     public string? ProductDescription { get; set; }
     public decimal RequestedQuantity { get; set; }
     public string Unit { get; set; } = MeasurementUnit.KilogramAr;
+    public int? StorageLocationId { get; set; }
+    public string? StorageLocationName { get; set; }
     public decimal TotalPlannedRawMaterialQuantity { get; set; }
     public decimal TotalTransferredQuantity { get; set; }
     public int? LinkedProductionProcessId { get; set; }

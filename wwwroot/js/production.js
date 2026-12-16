@@ -38,6 +38,7 @@
       this.currentProcessForFinished = null;
       this.currentOrderForFinished = null;
       this.eligibleOrdersForFinished = [];
+      this.isSubmittingFinished = false;
 
       this.bindUiEvents();
       this.initProcessSection();
@@ -211,7 +212,10 @@
       } else if (section === 'finished') {
         this.loadOrdersForFinished();
         this.loadProcessesForFinished();
+        this.loadStorageLocationsForFinished();
+        this.loadFinishedProductsList();
         this.loadNextNumbers();
+        this.ensureDefaultFinishedDate();
       } else if (section === 'history') {
         this.loadTraceabilityHistory();
       } else if (section === 'summary') {
@@ -1772,21 +1776,33 @@
         this.handleFinishedSubmit();
       });
 
+      document.getElementById('btn-refresh-finished-list')?.addEventListener('click', () => this.loadFinishedProductsList());
+      document.getElementById('prd-fin-list-warehouse-filter')?.addEventListener('change', () => this.renderFinishedProductsTable());
+      let finSearchTimer = null;
+      document.getElementById('prd-fin-list-search')?.addEventListener('input', () => {
+        clearTimeout(finSearchTimer);
+        finSearchTimer = setTimeout(() => this.renderFinishedProductsTable(), 250);
+      });
+
       // Load initial lists
       this.loadEligibleProcesses();
       this.loadOrdersForFinished();
       this.loadStorageLocationsForFinished();
+      this.loadFinishedProductsList();
+      this.ensureDefaultFinishedDate();
 
       // Real-time synchronization
       window.addEventListener('facestone:production-order-changed', () => {
         if (this.currentSection === 'finished') {
           this.loadEligibleProcesses();
           this.loadOrdersForFinished();
+          this.loadFinishedProductsList();
         }
       });
       window.addEventListener('facestone:warehouse-inventory-changed', () => {
         if (this.currentSection === 'finished') {
           this.loadStorageLocationsForFinished();
+          this.loadFinishedProductsList();
         }
       });
       window.addEventListener('facestone:data-changed', (e) => {
@@ -1794,26 +1810,65 @@
           this.loadEligibleProcesses();
           this.loadOrdersForFinished();
           this.loadStorageLocationsForFinished();
+          this.loadFinishedProductsList();
         }
       });
     }
 
+    static ensureDefaultFinishedDate() {
+      const dateInput = document.getElementById('prd-fin-completion-date');
+      if (dateInput && !dateInput.value) {
+        const now = new Date();
+        const pad = n => String(n).padStart(2, '0');
+        dateInput.value = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
+      }
+    }
+
+    static showFinishedFeedback(msg, isError = false) {
+      const el = document.getElementById('prd-fin-submit-feedback');
+      if (!el) return;
+      if (!msg) {
+        el.style.display = 'none';
+        el.textContent = '';
+        return;
+      }
+      el.textContent = msg;
+      el.style.display = 'block';
+      el.style.background = isError ? '#fef2f2' : '#ecfdf5';
+      el.style.border = isError ? '1px solid #f87171' : '1px solid #6ee7b7';
+      el.style.color = isError ? '#b91c1c' : '#065f46';
+    }
+
     static async loadStorageLocationsForFinished() {
       const select = document.getElementById('prd-fin-destination-warehouse');
+      const filterSel = document.getElementById('prd-fin-list-warehouse-filter');
       if (!select) return;
+      const prevVal = select.value;
 
       try {
-        const res = await window.ChatApi.getStorageLocations();
+        const res = await window.ChatApi.getProductionStorageLocations();
         let opts = '<option value="">-- اختر مستودع تخزين المنتج النهائي --</option>';
+        let filterOpts = '<option value="">-- كل مستودعات الوجهة --</option>';
         if (res && res.success && Array.isArray(res.data)) {
           this.storageLocationsForFinished = res.data;
           res.data.forEach(loc => {
-            opts += `<option value="${loc.id}">${this.escape(loc.name)} (${this.escape(loc.code || 'WH')})</option>`;
+            const label = `${this.escape(loc.name)} (${this.escape(loc.code || 'WH')})`;
+            opts += `<option value="${loc.id}">${label}</option>`;
+            filterOpts += `<option value="${loc.id}">${this.escape(loc.name)}</option>`;
           });
         }
         select.innerHTML = opts;
+        if (prevVal && Array.from(select.options).some(o => o.value === prevVal)) {
+          select.value = prevVal;
+        }
+        if (filterSel) {
+          const prevFilter = filterSel.value;
+          filterSel.innerHTML = filterOpts;
+          if (prevFilter) filterSel.value = prevFilter;
+        }
       } catch (err) {
         console.error('Error loading storage locations for finished product:', err);
+        this.notify('تعذر تحميل قائمة المستودعات من الخادم: ' + (err.message || ''), 'error');
       }
     }
 
@@ -1891,14 +1946,21 @@
       const transEl = document.getElementById('prd-fin-disp-transferred-qty');
       const procEl = document.getElementById('prd-fin-disp-proc-number');
       const statusEl = document.getElementById('prd-fin-disp-order-status');
+      const srcWhEl = document.getElementById('prd-fin-disp-source-warehouse');
 
+      const targetQtyVal = parseFloat(proc.targetQuantity || proc.totalInputQuantity || 0);
       if (numEl) numEl.textContent = proc.productionOrderNumber || '—';
       if (prodEl) prodEl.textContent = proc.targetProductName || '—';
-      if (targetEl) targetEl.textContent = `${parseFloat(proc.totalInputQuantity).toFixed(3)} ${proc.unit || 'كجم'}`;
+      if (targetEl) targetEl.textContent = `${targetQtyVal.toFixed(3)} ${proc.unit || 'كجم'}`;
       if (transEl) transEl.textContent = `${parseFloat(proc.totalInputQuantity).toFixed(3)} ${proc.unit || 'كجم'}`;
       if (procEl) procEl.textContent = proc.processNumber;
+      if (srcWhEl) {
+        const matWhs = (proc.consumedMaterials || []).map(m => m.storageLocationName).filter(Boolean);
+        const uniqWhs = Array.from(new Set(matWhs));
+        srcWhEl.textContent = proc.storageLocationName || (uniqWhs.length ? uniqWhs.join('، ') : '—');
+      }
       if (statusEl) {
-        statusEl.textContent = proc.status === 'COMPLETED' ? 'مكتملة' : 'قيد المعالجة (IN_PROGRESS)';
+        statusEl.textContent = proc.orderStatusArabic || (proc.status === 'COMPLETED' ? 'مكتملة' : 'قيد المعالجة (IN_PROGRESS)');
         statusEl.style.background = proc.status === 'COMPLETED' ? '#dcfce7' : '#fef3c7';
         statusEl.style.color = proc.status === 'COMPLETED' ? '#15803d' : '#92400e';
       }
@@ -1913,17 +1975,19 @@
       // Auto-fill target quantity as READ-ONLY
       const targetQtyInp = document.getElementById('prd-fin-target-quantity');
       if (targetQtyInp) {
-        targetQtyInp.value = `${parseFloat(proc.targetQuantity || proc.totalInputQuantity || 0).toFixed(3)} كجم`;
+        targetQtyInp.value = `${targetQtyVal.toFixed(3)} كجم`;
       }
 
-      // Render consumed materials formula table
+      // Render consumed materials + Warehouse table (9 columns)
       const matTbody = document.getElementById('prd-fin-consumed-materials-tbody');
       if (matTbody) {
         let rows = '';
         (proc.consumedMaterials || []).forEach(m => {
+          const whName = m.storageLocationName || proc.storageLocationName || '—';
           rows += `
             <tr style="border-bottom: 1px solid #e2e8f0;">
               <td style="padding: 6px 10px; font-weight: 700; color: #1e293b;">${this.escape(m.materialName)}</td>
+              <td style="padding: 6px 10px; font-weight: 700; color: #1d4ed8;">${this.escape(whName)}</td>
               <td style="padding: 6px 10px;">${this.escape(m.materialClassification || '—')}</td>
               <td style="padding: 6px 10px;"><span class="prd-badge" style="background: #e0f2fe; color: #0369a1;">${this.escape(m.productionReferenceNumber || '—')}</span></td>
               <td style="padding: 6px 10px; font-weight: 600;">${this.escape(m.batchNumber || '—')}</td>
@@ -1934,7 +1998,7 @@
             </tr>
           `;
         });
-        matTbody.innerHTML = rows || '<tr><td colspan="8" style="text-align: center; color: var(--prd-text-muted); padding: 1rem;">لا توجد مواد مسجلة بالعملية</td></tr>';
+        matTbody.innerHTML = rows || '<tr><td colspan="9" style="text-align: center; color: var(--prd-text-muted); padding: 1rem;">لا توجد مواد مسجلة بالعملية</td></tr>';
       }
 
       // Next manufacture number auto-suggest
@@ -2013,12 +2077,18 @@
       const transEl = document.getElementById('prd-fin-disp-transferred-qty');
       const procEl = document.getElementById('prd-fin-disp-proc-number');
       const statusEl = document.getElementById('prd-fin-disp-order-status');
+      const srcWhEl = document.getElementById('prd-fin-disp-source-warehouse');
 
       if (numEl) numEl.textContent = order.orderNumber;
       if (prodEl) prodEl.textContent = order.productName;
-      if (targetEl) targetEl.textContent = `${parseFloat(order.targetQuantity).toFixed(3)} ${order.unit || 'كجم'}`;
-      if (transEl) transEl.textContent = `${parseFloat(order.totalTransferredQuantity).toFixed(3)} ${order.unit || 'كجم'}`;
+      if (targetEl) targetEl.textContent = `${parseFloat(order.requestedQuantity || order.targetQuantity || 0).toFixed(3)} ${order.unit || 'كجم'}`;
+      if (transEl) transEl.textContent = `${parseFloat(order.totalTransferredQuantity || 0).toFixed(3)} ${order.unit || 'كجم'}`;
       if (procEl) procEl.textContent = order.linkedProductionProcessNumber || 'سيتم الربط/الإنشاء التلقائي';
+      if (srcWhEl) {
+        const trWhs = (order.items || []).map(i => i.storageLocationName).concat((order.transfers || []).map(t => t.storageLocationName)).filter(Boolean);
+        const uniqWhs = Array.from(new Set(trWhs));
+        srcWhEl.textContent = order.storageLocationName || (uniqWhs.length ? uniqWhs.join('، ') : '—');
+      }
       if (statusEl) {
         statusEl.textContent = order.statusArabic || order.status;
         statusEl.style.background = '#dcfce7';
@@ -2032,28 +2102,47 @@
       }
       const targetQtyInp = document.getElementById('prd-fin-target-quantity');
       if (targetQtyInp) {
-        targetQtyInp.value = `${parseFloat(order.targetQuantity || 0).toFixed(3)} ${order.unit || 'كجم'}`;
+        targetQtyInp.value = `${parseFloat(order.requestedQuantity || order.targetQuantity || 0).toFixed(3)} ${order.unit || 'كجم'}`;
       }
 
-      // Render consumed materials formula table
+      // Render consumed materials formula + Warehouse table from order.items & order.transfers
       const matTbody = document.getElementById('prd-fin-consumed-materials-tbody');
-      if (matTbody && order.materials) {
+      if (matTbody) {
         let rows = '';
-        order.materials.forEach(m => {
+        const sourceItems = (Array.isArray(order.items) && order.items.length > 0)
+          ? order.items
+          : (Array.isArray(order.transfers) ? order.transfers.map(t => ({
+              materialName: t.materialName,
+              storageLocationName: t.storageLocationName,
+              materialType: 'RAW_MATERIAL',
+              productionReferenceNumber: '',
+              batchNumber: t.batchNumber,
+              sampleCode: '',
+              requestedQuantity: t.transferredQuantity,
+              issuedQuantity: t.transferredQuantity,
+              unit: t.unit
+            })) : []);
+
+        sourceItems.forEach(m => {
+          const whName = m.storageLocationName || order.storageLocationName || '—';
+          const planned = parseFloat(m.requestedQuantity || 0);
+          const issued = parseFloat(m.issuedQuantity || m.transferredQuantity || 0);
+          const avail = issued > 0 ? issued : planned;
           rows += `
             <tr style="border-bottom: 1px solid #e2e8f0;">
               <td style="padding: 6px 10px; font-weight: 700; color: #1e293b;">${this.escape(m.materialName)}</td>
-              <td style="padding: 6px 10px;">${this.escape(m.materialClassification || '—')}</td>
-              <td style="padding: 6px 10px;"><span class="prd-badge" style="background: #e0f2fe; color: #0369a1;">${this.escape(m.laboratoryReferenceNumber || '—')}</span></td>
+              <td style="padding: 6px 10px; font-weight: 700; color: #1d4ed8;">${this.escape(whName)}</td>
+              <td style="padding: 6px 10px;">${this.escape(m.materialType || m.materialClassification || '—')}</td>
+              <td style="padding: 6px 10px;"><span class="prd-badge" style="background: #e0f2fe; color: #0369a1;">${this.escape(m.productionReferenceNumber || '—')}</span></td>
               <td style="padding: 6px 10px; font-weight: 600;">${this.escape(m.batchNumber || '—')}</td>
               <td style="padding: 6px 10px; color: #64748b;">${this.escape(m.sampleCode || '—')}</td>
-              <td style="padding: 6px 10px; font-weight: 600;">${parseFloat(m.plannedQuantity).toFixed(3)} ${this.escape(m.unit || 'كجم')}</td>
-              <td style="padding: 6px 10px; font-weight: 700; color: #0284c7;">${parseFloat(m.transferredQuantity).toFixed(3)} ${this.escape(m.unit || 'كجم')}</td>
-              <td style="padding: 6px 10px; font-weight: 700; color: #059669;">${parseFloat(m.availableToProduction).toFixed(3)} ${this.escape(m.unit || 'كجم')}</td>
+              <td style="padding: 6px 10px; font-weight: 600;">${planned.toFixed(3)} ${this.escape(m.unit || 'كجم')}</td>
+              <td style="padding: 6px 10px; font-weight: 700; color: #0284c7;">${issued.toFixed(3)} ${this.escape(m.unit || 'كجم')}</td>
+              <td style="padding: 6px 10px; font-weight: 700; color: #059669;">${avail.toFixed(3)} ${this.escape(m.unit || 'كجم')}</td>
             </tr>
           `;
         });
-        matTbody.innerHTML = rows || '<tr><td colspan="8" style="text-align: center; color: var(--prd-text-muted); padding: 1rem;">لا توجد مواد مسجلة بأمر الإنتاج</td></tr>';
+        matTbody.innerHTML = rows || '<tr><td colspan="9" style="text-align: center; color: var(--prd-text-muted); padding: 1rem;">لا توجد مواد مسجلة بأمر الإنتاج</td></tr>';
       }
 
       this.updateWasteCalculation();
@@ -2097,8 +2186,8 @@
       const diffEl = document.getElementById('prd-fin-quantity-difference');
       const targetInput = document.getElementById('prd-fin-target-quantity');
       let targetQty = 0;
-      if (this.currentOrderForFinished && this.currentOrderForFinished.targetQuantity) {
-        targetQty = parseFloat(this.currentOrderForFinished.targetQuantity) || 0;
+      if (this.currentOrderForFinished && (this.currentOrderForFinished.requestedQuantity || this.currentOrderForFinished.targetQuantity)) {
+        targetQty = parseFloat(this.currentOrderForFinished.requestedQuantity || this.currentOrderForFinished.targetQuantity) || 0;
       } else if (this.currentProcessForFinished && this.currentProcessForFinished.targetQuantity) {
         targetQty = parseFloat(this.currentProcessForFinished.targetQuantity) || 0;
       } else {
@@ -2135,12 +2224,14 @@
       const orderCard = document.getElementById('prd-fin-order-details-card');
       if (orderCard) orderCard.style.display = 'none';
       this.updateWasteCalculation();
+      this.ensureDefaultFinishedDate();
       this.loadNextNumbers();
     }
 
     static async handleFinishedSubmit() {
       if (this.isSubmittingFinished) return;
-      this.isSubmittingFinished = true;
+      this.showFinishedFeedback('');
+
       const procSelect = document.getElementById('prd-fin-process-select');
       const procIdVal = procSelect?.value ? parseInt(procSelect.value, 10) : null;
 
@@ -2148,25 +2239,33 @@
       const orderIdVal = orderSelect?.value ? parseInt(orderSelect.value, 10) : null;
 
       if (!procIdVal && !orderIdVal && !this.currentProcessForFinished && !this.currentOrderForFinished) {
-        this.notify('يرجى اختيار رقم عملية الإنتاج (Process Number) أو أمر الإنتاج المسؤول عن تصنيع المنتج النهائي', 'error');
+        const msg = 'يرجى اختيار رقم عملية الإنتاج (Process Number) أو أمر الإنتاج المسؤول عن تصنيع المنتج النهائي';
+        this.notify(msg, 'error');
+        this.showFinishedFeedback(msg, true);
         return;
       }
 
       const productName = document.getElementById('prd-fin-product-name')?.value?.trim();
       if (!productName) {
-        this.notify('يرجى اختيار أو إدخال اسم المنتج النهائي المصنع', 'error');
+        const msg = 'يرجى اختيار أو إدخال اسم المنتج النهائي المصنع';
+        this.notify(msg, 'error');
+        this.showFinishedFeedback(msg, true);
         return;
       }
 
       const mfgNumber = document.getElementById('prd-fin-mfg-number')?.value?.trim();
       if (!mfgNumber) {
-        this.notify('يرجى إدخال رقم التصنيع (Manufacture Number)', 'error');
+        const msg = 'يرجى إدخال رقم التصنيع (Manufacture Number)';
+        this.notify(msg, 'error');
+        this.showFinishedFeedback(msg, true);
         return;
       }
 
       const qty = parseFloat(document.getElementById('prd-fin-quantity')?.value);
       if (isNaN(qty) || qty <= 0) {
-        this.notify('يرجى إدخال كمية مصنعة موجبة أكبر من الصفر', 'error');
+        const msg = 'يرجى إدخال كمية مصنعة موجبة أكبر من الصفر';
+        this.notify(msg, 'error');
+        this.showFinishedFeedback(msg, true);
         return;
       }
 
@@ -2178,34 +2277,45 @@
       }
 
       if (inputQty > 0 && qty > inputQty) {
-        this.notify(`خطأ في تدقيق الكتلة: كمية الناتج المصنع (${qty} كجم) أكبر من إجمالي المواد المستلمة للإنتاج (${inputQty} كجم). الهالك لا يمكن أن يكون سالباً!`, 'error');
+        const msg = `خطأ في تدقيق الكتلة: كمية الناتج المصنع (${qty} كجم) أكبر من إجمالي المواد المستلمة للإنتاج (${inputQty} كجم). الهالك لا يمكن أن يكون سالباً!`;
+        this.notify(msg, 'error');
+        this.showFinishedFeedback(msg, true);
         return;
       }
 
       const destWarehouseSelect = document.getElementById('prd-fin-destination-warehouse');
       const destLocationId = destWarehouseSelect?.value ? parseInt(destWarehouseSelect.value, 10) : null;
       if (!destLocationId || destLocationId <= 0) {
-        this.notify('يرجى اختيار مستودع وجهة تخزين المنتج النهائي (Destination Warehouse)', 'error');
+        const msg = 'يرجى اختيار مستودع وجهة تخزين المنتج النهائي (Destination Warehouse)';
+        this.notify(msg, 'error');
+        this.showFinishedFeedback(msg, true);
         destWarehouseSelect?.focus();
         return;
       }
 
       const fileInput = document.getElementById('prd-fin-weighbridge-file');
       if (!fileInput || !fileInput.files || fileInput.files.length === 0) {
-        this.notify('يرجى إرفاق تذكرة ميزان البسكول للمنتج التام النهائي (PDF, JPG, PNG) — المرفق إلزامي', 'error');
+        const msg = 'يرجى إرفاق تذكرة ميزان البسكول للمنتج التام النهائي (PDF, JPG, PNG) — المرفق إلزامي';
+        this.notify(msg, 'error');
+        this.showFinishedFeedback(msg, true);
         fileInput?.focus();
         return;
       }
 
       const file = fileInput.files[0];
       const validExts = ['.pdf', '.jpg', '.jpeg', '.png'];
-      const ext = file.name.substring(file.name.lastIndexOf('.')).toLowerCase();
+      const dotIdx = file.name.lastIndexOf('.');
+      const ext = dotIdx >= 0 ? file.name.substring(dotIdx).toLowerCase() : '';
       if (!validExts.includes(ext)) {
-        this.notify('نوع ملف ميزان البسكول غير مدعوم. الصيغ المسموحة: PDF, JPG, PNG', 'error');
+        const msg = 'نوع ملف ميزان البسكول غير مدعوم. الصيغ المسموحة: PDF, JPG, PNG';
+        this.notify(msg, 'error');
+        this.showFinishedFeedback(msg, true);
         return;
       }
       if (file.size > 25 * 1024 * 1024) {
-        this.notify('حجم ملف ميزان البسكول يتجاوز الحد الأقصى المسموح (25 ميجابايت)', 'error');
+        const msg = 'حجم ملف ميزان البسكول يتجاوز الحد الأقصى المسموح (25 ميجابايت)';
+        this.notify(msg, 'error');
+        this.showFinishedFeedback(msg, true);
         return;
       }
 
@@ -2235,30 +2345,36 @@
       formData.append('Notes', notes);
       formData.append('weighbridgeFile', file);
 
+      this.isSubmittingFinished = true;
       const submitBtn = document.getElementById('prd-fin-btn-submit');
       if (submitBtn) {
         submitBtn.disabled = true;
-        submitBtn.textContent = 'جاري اعتماد المنتج النهائي وإيداعه بالمستودع...';
+        submitBtn.textContent = 'جاري حفظ واعتماد المنتج النهائي...';
       }
 
       try {
         const res = await window.ChatApi.submitFinishedProduct(formData);
         if (res && res.success && res.data) {
           const p = res.data;
-          this.notify(`تم تسجيل واعتماد المنتج النهائي برقم تصنيع: ${mfgNumber} بنجاح وإيداعه في المستودع! كمية الهالك: ${p.totalWasteQuantity} كجم (${parseFloat(p.wastePercentage).toFixed(2)}%).`, 'success');
+          const okMsg = `تم حفظ واعتماد المنتج النهائي برقم تصنيع: ${mfgNumber} بنجاح! كمية الهالك: ${parseFloat(p.totalWasteQuantity || 0).toFixed(3)} كجم (${parseFloat(p.wastePercentage || 0).toFixed(2)}%).`;
+          this.notify(okMsg, 'success');
+          this.showFinishedFeedback(okMsg, false);
           this.resetFinishedForm();
-          this.loadEligibleProcesses();
-          this.loadOrdersForFinished();
-          this.showSection('history');
-          setTimeout(() => {
-            this.loadTraceabilityHistory({ query: mfgNumber });
-          }, 300);
+          await Promise.all([
+            this.loadFinishedProductsList(),
+            this.loadEligibleProcesses(),
+            this.loadOrdersForFinished()
+          ]);
         } else {
-          this.notify(res?.message || 'فشل اعتماد المنتج النهائي', 'error');
+          const errMsg = res?.message || 'فشل اعتماد المنتج النهائي';
+          this.notify(errMsg, 'error');
+          this.showFinishedFeedback(errMsg, true);
         }
       } catch (err) {
         console.error('Error submitting finished product:', err);
-        this.notify('حدث خطأ أثناء اعتماد المنتج النهائي: ' + (err.message || 'خطأ غير معروف'), 'error');
+        const errMsg = 'حدث خطأ أثناء اعتماد المنتج النهائي: ' + (err.message || 'خطأ غير معروف');
+        this.notify(errMsg, 'error');
+        this.showFinishedFeedback(errMsg, true);
       } finally {
         this.isSubmittingFinished = false;
         if (submitBtn) {
@@ -2266,6 +2382,168 @@
           submitBtn.textContent = 'حفظ واعتماد المنتج النهائي';
         }
       }
+    }
+
+    static async loadFinishedProductsList() {
+      const tbody = document.getElementById('prd-fin-list-tbody');
+      if (tbody) {
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; padding: 2rem; color: var(--prd-text-muted);">جاري تحميل المنتجات النهائية المسجلة...</td></tr>';
+      }
+      try {
+        const res = await window.ChatApi.getProductionFinishedProducts();
+        if (res && res.success && Array.isArray(res.data)) {
+          this.savedFinishedProducts = res.data;
+          this.renderFinishedProductsTable();
+        } else {
+          this.savedFinishedProducts = [];
+          if (tbody) {
+            tbody.innerHTML = `<tr><td colspan="8" style="text-align: center; padding: 2rem; color: #ef4444;">${this.escape(res?.message || 'تعذر تحميل المنتجات النهائية')}</td></tr>`;
+          }
+        }
+      } catch (err) {
+        console.error('Error loading finished products:', err);
+        if (tbody) {
+          tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; padding: 2rem; color: #ef4444;">حدث خطأ أثناء تحميل المنتجات النهائية المسجلة</td></tr>';
+        }
+      }
+    }
+
+    static renderFinishedProductsTable() {
+      const tbody = document.getElementById('prd-fin-list-tbody');
+      const countEl = document.getElementById('prd-fin-list-count');
+      if (!tbody) return;
+
+      const q = document.getElementById('prd-fin-list-search')?.value?.trim().toLowerCase() || '';
+      const whFilter = document.getElementById('prd-fin-list-warehouse-filter')?.value || '';
+
+      let list = this.savedFinishedProducts || [];
+      if (q) {
+        list = list.filter(f =>
+          (f.manufactureNumber || '').toLowerCase().includes(q) ||
+          (f.finishedProductName || '').toLowerCase().includes(q) ||
+          (f.productionOrderNumber || '').toLowerCase().includes(q) ||
+          (f.processNumber || '').toLowerCase().includes(q) ||
+          (f.destinationStorageLocationName || '').toLowerCase().includes(q));
+      }
+      if (whFilter) {
+        list = list.filter(f => String(f.destinationStorageLocationId || '') === String(whFilter));
+      }
+
+      if (countEl) countEl.textContent = String(list.length);
+
+      if (list.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; padding: 2rem; color: var(--prd-text-muted);">لا توجد منتجات نهائية مسجلة مطابقة للبحث.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = list.map(f => {
+        const st = f.laboratoryConformityStatus || 'PENDING_PHYSICAL';
+        let statusBadge = '<span class="prd-badge" style="background:#fef3c7;color:#92400e;">⏱️ بانتظار الفحص المخبري</span>';
+        if (st === 'APPROVED' || st === 'CONFORMS') {
+          statusBadge = '<span class="prd-badge" style="background:#dcfce7;color:#166534;">✅ معتمد مخبرياً</span>';
+        } else if (st === 'REJECTED' || st === 'NON_CONFORMING') {
+          statusBadge = '<span class="prd-badge" style="background:#fee2e2;color:#991b1b;">❌ مرفوض مخبرياً</span>';
+        } else if (st === 'PENDING_CHEMICAL') {
+          statusBadge = '<span class="prd-badge" style="background:#e0f2fe;color:#0369a1;">🔬 بانتظار الكيميائي</span>';
+        }
+
+        const srcWh = f.sourceStorageLocationName || '—';
+        const dstWh = f.destinationStorageLocationName || '—';
+        const dlUrl = `/api/production/finished-products/${f.id}/weighbridge/download`;
+        const attBtn = f.weighbridgeAttachmentPath
+          ? `<a href="${this.escape(f.weighbridgeAttachmentPath)}" target="_blank" class="prd-btn prd-btn-outline" style="padding: 3px 8px; font-size: 0.75rem; text-decoration: none;" title="${this.escape(f.weighbridgeFileName || 'تذكرة البسكول')}">📄 البسكول</a>`
+          : '<span style="color:#94a3b8;font-size:0.75rem;">—</span>';
+
+        return `
+          <tr style="border-bottom: 1px solid #e2e8f0;">
+            <td style="padding: 0.65rem 0.75rem; font-weight: 800; color: var(--prd-navy-dark);">${this.escape(f.manufactureNumber)}</td>
+            <td style="padding: 0.65rem 0.75rem;">
+              <strong style="color: #059669;">${this.escape(f.finishedProductName)}</strong>
+              ${f.notes ? `<div style="font-size: 0.75rem; color: #64748b;">${this.escape(f.notes)}</div>` : ''}
+            </td>
+            <td style="padding: 0.65rem 0.75rem;">
+              <div style="font-weight: 700; color: #1d4ed8;">${this.escape(f.productionOrderNumber || '—')}</div>
+              <div style="font-size: 0.75rem; color: #64748b;">${this.escape(f.processNumber || '—')}</div>
+            </td>
+            <td style="padding: 0.65rem 0.75rem; font-weight: 800; color: #059669;">${parseFloat(f.manufacturedQuantity || 0).toFixed(3)} ${this.escape(f.unit || 'كجم')}</td>
+            <td style="padding: 0.65rem 0.75rem; font-size: 0.8rem;">
+              <div><span style="color:#64748b;">المصدر:</span> <strong>${this.escape(srcWh)}</strong></div>
+              <div><span style="color:#059669;">الوجهة:</span> <strong>${this.escape(dstWh)}</strong></div>
+            </td>
+            <td style="padding: 0.65rem 0.75rem; white-space: nowrap;">${this.escape(this.formatDateTime(f.productionDate))}</td>
+            <td style="padding: 0.65rem 0.75rem;">${statusBadge}</td>
+            <td style="padding: 0.65rem 0.75rem; text-align: center;">
+              <div style="display: inline-flex; gap: 6px; flex-wrap: wrap; justify-content: center;">
+                ${attBtn}
+                <button type="button" class="prd-btn prd-btn-outline" onclick="ProductionApp.viewFinishedProductDetails(${f.id})" style="padding: 3px 9px; font-size: 0.75rem; font-weight: 700;">
+                  عرض التفاصيل
+                </button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    static viewFinishedProductDetails(fpId) {
+      const f = (this.savedFinishedProducts || []).find(x => x.id === fpId);
+      if (!f) return;
+      const modal = document.getElementById('prd-modal-finished-details');
+      const titleEl = document.getElementById('prd-fin-detail-modal-title');
+      const bodyEl = document.getElementById('prd-fin-detail-modal-content');
+      if (!modal || !bodyEl) return;
+
+      if (titleEl) titleEl.textContent = `تفاصيل المنتج النهائي: ${f.manufactureNumber}`;
+      const dlLink = f.weighbridgeAttachmentPath
+        ? `<a href="${this.escape(f.weighbridgeAttachmentPath)}" target="_blank" class="prd-btn prd-btn-primary" style="background:#0284c7;border-color:#0284c7;text-decoration:none;font-size:0.84rem;padding:0.45rem 1rem;">📄 فتح / تحميل تذكرة البسكول (${this.escape(f.weighbridgeFileName || 'مرفق')})</a>`
+        : '<span style="color:#64748b;">لا يوجد مرفق</span>';
+
+      bodyEl.innerHTML = `
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0.9rem; margin-bottom: 1.15rem;">
+          <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:0.75rem;">
+            <span style="font-size:0.76rem;color:#64748b;display:block;">رقم التصنيع (Manufacture #)</span>
+            <strong style="font-size:1.05rem;color:#0f172a;">${this.escape(f.manufactureNumber)}</strong>
+          </div>
+          <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:0.75rem;">
+            <span style="font-size:0.76rem;color:#64748b;display:block;">اسم المنتج النهائي</span>
+            <strong style="color:#059669;">${this.escape(f.finishedProductName)}</strong>
+          </div>
+          <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:0.75rem;">
+            <span style="font-size:0.76rem;color:#64748b;display:block;">رقم أمر الإنتاج</span>
+            <strong style="color:#1d4ed8;">${this.escape(f.productionOrderNumber || '—')}</strong>
+          </div>
+          <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:0.75rem;">
+            <span style="font-size:0.76rem;color:#64748b;display:block;">رقم عملية الإنتاج</span>
+            <strong>${this.escape(f.processNumber || '—')}</strong>
+          </div>
+          <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:0.75rem;">
+            <span style="font-size:0.76rem;color:#64748b;display:block;">الكمية المصنعة الفعلية</span>
+            <strong style="color:#059669;">${parseFloat(f.manufacturedQuantity || 0).toFixed(3)} ${this.escape(f.unit || 'كجم')}</strong>
+          </div>
+          <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:0.75rem;">
+            <span style="font-size:0.76rem;color:#64748b;display:block;">تاريخ ووقت الإنتاج</span>
+            <strong>${this.escape(this.formatDateTime(f.productionDate))}</strong>
+          </div>
+          <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:0.75rem;">
+            <span style="font-size:0.76rem;color:#64748b;display:block;">المستودع المصدر للمواد الخام</span>
+            <strong>${this.escape(f.sourceStorageLocationName || '—')}</strong>
+          </div>
+          <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:0.75rem;">
+            <span style="font-size:0.76rem;color:#166534;display:block;">مستودع وجهة التخزين</span>
+            <strong style="color:#15803d;">${this.escape(f.destinationStorageLocationName || '—')}</strong>
+          </div>
+        </div>
+        <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:0.85rem;margin-bottom:1rem;">
+          <div style="font-size:0.8rem;color:#64748b;">حالة فحص المختبر: <strong style="color:#0f172a;">${this.escape(f.laboratoryConformityStatusArabic || f.laboratoryConformityStatus || '—')}</strong></div>
+          <div style="font-size:0.82rem;color:#334155;margin-top:0.4rem;">ملاحظات: <strong>${this.escape(f.notes || 'لا توجد ملاحظات')}</strong></div>
+          <div style="font-size:0.75rem;color:#64748b;margin-top:0.4rem;">تم التسجيل بواسطة: ${this.escape(f.createdBy || '—')}</div>
+        </div>
+        <div style="display:flex;justify-content:flex-start;gap:0.75rem;flex-wrap:wrap;">
+          ${dlLink}
+          ${f.productionProcessId ? `<button type="button" class="prd-btn prd-btn-outline" onclick="ProductionApp.closeModal('prd-modal-finished-details'); ProductionApp.showTraceabilityModal(${f.productionProcessId});">فتح سلسلة التتبع الكاملة</button>` : ''}
+        </div>
+      `;
+      this.openModal('prd-modal-finished-details');
     }
     /* ----------------------------------------------------------------------
        3. TRACEABILITY & HISTORY SECTION (سجل وعمليات التتبع)

@@ -2405,6 +2405,19 @@ class ChatApi {
     return await this.request(`/api/production/processes/by-number/${encodeURIComponent(processNumber)}`, { method: 'GET' });
   }
 
+  static async getProductionStorageLocations() {
+    return await this.request('/api/production/storage-locations', { method: 'GET' });
+  }
+
+  static async getProductionFinishedProducts(params = {}) {
+    const qs = new URLSearchParams();
+    if (params.processId) qs.set('processId', String(params.processId));
+    if (params.orderId) qs.set('orderId', String(params.orderId));
+    if (params.search) qs.set('search', params.search);
+    const queryStr = qs.toString() ? `?${qs.toString()}` : '';
+    return await this.request(`/api/production/finished-products${queryStr}`, { method: 'GET' });
+  }
+
   static async getProductionEligibleOrdersForFinished() {
     return await this.request('/api/production/orders/eligible-for-finished', { method: 'GET' });
   }

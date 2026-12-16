@@ -10850,17 +10850,22 @@
                     <span style="font-size: 0.78rem; color: var(--prd-text-muted); display: block;">حالة أمر الإنتاج</span>
                     <span id="prd-fin-disp-order-status" class="prd-badge" style="background: #fef3c7; color: #92400e; font-size: 0.85rem; padding: 3px 8px;">-</span>
                   </div>
+                  <div style="background: #ffffff; padding: 0.75rem 1rem; border-radius: 8px; border: 1px solid #bfdbfe;">
+                    <span style="font-size: 0.78rem; color: #1e40af; display: block;">المستودع المصدر للمواد الخام</span>
+                    <strong id="prd-fin-disp-source-warehouse" style="font-size: 0.95rem; color: #1d4ed8;">—</strong>
+                  </div>
                 </div>
 
                 <!-- Formula Details Table -->
                 <div style="font-size: 0.88rem; font-weight: 800; color: #1e293b; margin-bottom: 0.4rem; display: flex; align-items: center; gap: 6px;">
-                  <span>🧪 تركيبة المواد الخام وتفاصيل النقل للإنتاج:</span>
+                  <span>🧪 تركيبة المواد الخام وتفاصيل المستودع والنقل للإنتاج:</span>
                 </div>
-                <div class="table-responsive" style="overflow-x: auto; max-height: 220px; border: 1px solid #e2e8f0; border-radius: 8px;">
+                <div class="table-responsive" style="overflow-x: auto; max-height: 240px; border: 1px solid #e2e8f0; border-radius: 8px;">
                   <table class="prd-table" style="width: 100%; border-collapse: collapse; font-size: 0.82rem; text-align: right;">
                     <thead style="background: #f1f5f9; position: sticky; top: 0; z-index: 1;">
                       <tr>
                         <th style="padding: 6px 10px;">اسم الخامة</th>
+                        <th style="padding: 6px 10px;">المستودع</th>
                         <th style="padding: 6px 10px;">نوع المادة</th>
                         <th style="padding: 6px 10px;">رقم مرجع المختبر</th>
                         <th style="padding: 6px 10px;">رقم الدفعة (Batch #)</th>
@@ -11009,16 +11014,81 @@
               </div>
             </div>
 
+            <!-- Inline Save Feedback Banner -->
+            <div id="prd-fin-submit-feedback" style="display: none; margin-bottom: 1rem; padding: 0.85rem 1rem; border-radius: 8px; font-size: 0.88rem; font-weight: 700;"></div>
+
             <!-- Submit Buttons -->
-            <div style="display: flex; gap: 0.75rem; justify-content: flex-end;">
-              <button type="button" id="prd-fin-btn-reset" class="prd-btn prd-btn-outline">إلغاء</button>
+            <div style="display: flex; gap: 0.75rem; justify-content: flex-end; flex-wrap: wrap;">
+              <button type="button" id="prd-fin-btn-reset" class="prd-btn prd-btn-outline">إلغاء / تفريغ الحقول</button>
               <button type="submit" id="prd-fin-btn-submit" class="prd-btn prd-btn-primary" style="background: #10b981; border-color: #10b981; font-weight: 800; min-width: 220px;">
                 حفظ واعتماد المنتج النهائي
               </button>
             </div>
           </form>
         </div>
+
+        <!-- Saved Final Products List (سجل المنتجات النهائية المسجلة) -->
+        <div class="prd-card" id="prd-fin-saved-list-card" style="background: #ffffff; border-radius: var(--prd-radius); padding: 1.75rem; box-shadow: var(--prd-shadow); margin-top: 1.5rem;">
+          <div style="border-bottom: 2px solid var(--prd-border); padding-bottom: 1rem; margin-bottom: 1.15rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.85rem;">
+            <div>
+              <h3 style="margin: 0; font-size: 1.15rem; font-weight: 800; color: var(--prd-navy-dark); display: flex; align-items: center; gap: 0.5rem;">
+                <span style="color: #0284c7;">📦</span>
+                <span>المنتجات النهائية المسجلة — Saved Final Products</span>
+                <span class="prd-badge" id="prd-fin-list-count" style="background: #e0f2fe; color: #0369a1; font-size: 0.8rem;">0</span>
+              </h3>
+              <p style="margin: 0.25rem 0 0; font-size: 0.82rem; color: var(--prd-text-muted);">
+                عرض ومتابعة كافة المنتجات النهائية المحفوظة في قاعدة البيانات SQL Server وارتباطها بأوامر الإنتاج والمستودعات
+              </p>
+            </div>
+            <div style="display: flex; align-items: center; gap: 0.55rem; flex-wrap: wrap;">
+              <input type="text" id="prd-fin-list-search" class="prd-input" placeholder="بحث برقم التصنيع / المنتج / أمر الإنتاج..." style="min-width: 220px; padding: 0.45rem 0.75rem; font-size: 0.84rem;" />
+              <select id="prd-fin-list-warehouse-filter" class="prd-input" style="min-width: 190px; padding: 0.45rem 0.75rem; font-size: 0.84rem;">
+                <option value="">-- كل مستودعات الوجهة --</option>
+              </select>
+              <button type="button" id="btn-refresh-finished-list" class="prd-btn prd-btn-outline" style="padding: 0.45rem 0.85rem; font-size: 0.84rem;">
+                تحديث السجل
+              </button>
+            </div>
+          </div>
+
+          <div class="table-responsive" style="overflow-x: auto;">
+            <table class="prd-table" id="prd-fin-list-table" style="width: 100%; border-collapse: collapse; font-size: 0.84rem; text-align: right;">
+              <thead>
+                <tr style="background: #f8fafc; color: var(--prd-navy-dark); border-bottom: 2px solid #e2e8f0;">
+                  <th style="padding: 0.65rem 0.75rem;">رقم التصنيع (MFG #)</th>
+                  <th style="padding: 0.65rem 0.75rem;">المنتج النهائي</th>
+                  <th style="padding: 0.65rem 0.75rem;">أمر الإنتاج / العملية</th>
+                  <th style="padding: 0.65rem 0.75rem;">الكمية المصنعة</th>
+                  <th style="padding: 0.65rem 0.75rem;">المستودع المصدر ← الوجهة</th>
+                  <th style="padding: 0.65rem 0.75rem;">تاريخ الإنتاج</th>
+                  <th style="padding: 0.65rem 0.75rem;">حالة المختبر</th>
+                  <th style="padding: 0.65rem 0.75rem; text-align: center;">المرفق والتفاصيل</th>
+                </tr>
+              </thead>
+              <tbody id="prd-fin-list-tbody">
+                <tr><td colspan="8" style="text-align: center; padding: 2rem; color: var(--prd-text-muted);">جاري تحميل المنتجات النهائية المسجلة...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
       </section>
+
+      <!-- MODAL: View Saved Final Product Details -->
+      <div class="prd-modal" id="prd-modal-finished-details" style="display: none;">
+        <div class="prd-modal-overlay" onclick="ProductionApp.closeModal('prd-modal-finished-details')"></div>
+        <div class="prd-modal-dialog" style="max-width: 720px; width: 95%;">
+          <div class="prd-modal-header" style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--prd-border); padding: 1rem 1.5rem;">
+            <h3 class="prd-modal-title" id="prd-fin-detail-modal-title" style="margin: 0; font-size: 1.15rem; font-weight: 800; color: var(--prd-navy-dark);">
+              تفاصيل المنتج النهائي المسجل
+            </h3>
+            <button type="button" class="prd-modal-close" onclick="ProductionApp.closeModal('prd-modal-finished-details')" style="background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--prd-text-muted);">&times;</button>
+          </div>
+          <div class="prd-modal-body" id="prd-fin-detail-modal-content" style="padding: 1.5rem; max-height: 75vh; overflow-y: auto;"></div>
+          <div class="prd-modal-footer" style="padding: 1rem 1.5rem; border-top: 1px solid var(--prd-border); display: flex; justify-content: flex-end;">
+            <button type="button" class="prd-btn prd-btn-outline" onclick="ProductionApp.closeModal('prd-modal-finished-details')">إغلاق</button>
+          </div>
+        </div>
+      </div>
 
       <!-- SECTION: Process History & Traceability (سجل وعمليات التتبع) -->
       <section class="prd-section-content" id="prd-sec-history" style="display: none;">
@@ -11233,7 +11303,7 @@
 
   <!-- Real-Time Client Libraries & Application Modules -->
   <script src="/js/signalr.min.js?v=20260927_management"></script>
-  <script src="/js/api.js?v=20261216_borrow_v4"></script>
+  <script src="/js/api.js?v=20261216_fp_fix_v1"></script>
   <script src="/js/map.js?v=20260927_management"></script>
   <script src="/js/realtime.js?v=20260927_management"></script>
   <script src="/js/chat-state.js?v=20260927_management"></script>
@@ -11242,7 +11312,7 @@
   <script src="/js/storage.js?v=20261216_borrow_v4"></script>
   <script src="/js/storage-stores.js?v=20261216_borrow_v4"></script>
   <script src="/js/laboratory.js?v=20261215_chem_hist"></script>
-  <script src="/js/production.js?v=20261107_live"></script>
+  <script src="/js/production.js?v=20261216_fp_fix_v1"></script>
   <script src="/js/management.js?v=20261213_custody"></script>
   <script src="/js/management-custody.js?v=20261213_custody"></script>
   <script src="/js/finance.js?v=20261005_redesign"></script>
