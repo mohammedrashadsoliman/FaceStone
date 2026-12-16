@@ -60,7 +60,12 @@ public class LaboratoryController : ControllerBase
         var stats = new LaboratoryDashboardStatsDto
         {
             PhysicalReportsCount = rawReports.Count(r => r.LaboratorySection == "PHYSICAL"),
-            ChemicalReportsCount = rawReports.Count(r => r.LaboratorySection == "CHEMICAL"),
+            ChemicalReportsCount = rawReports.Count(r =>
+                r.LaboratorySection == "CHEMICAL" ||
+                !string.IsNullOrWhiteSpace(r.ChemicalResultsJson) ||
+                r.ChemicalInspectedAt.HasValue ||
+                (!string.IsNullOrWhiteSpace(r.ChemicalInspectionStatus) &&
+                 !string.Equals(r.ChemicalInspectionStatus, "PENDING", StringComparison.OrdinalIgnoreCase))),
             InProcessTestsCount = inProc.Count,
             FinalCertificatesCount = finalCerts.Count,
             PendingApprovalCount = rawReports.Count(r => r.ApprovalStatus == "PENDING") + finalCerts.Count(c => c.ApprovalStatus == "PENDING"),
@@ -593,15 +598,14 @@ public class LaboratoryController : ControllerBase
         return Ok(ApiResponse<List<LaboratorySupplierDto>>.Ok(dtos));
     }
 
-    [HttpGet("raw-material-reports")]
-    [ProducesResponseType(typeof(ApiResponse<List<RawMaterialReportDto>>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetRawMaterialReports(
-        [FromQuery] string? section = null,
-        [FromQuery] string? decision = null,
-        [FromQuery] string? status = null,
-        [FromQuery] string? search = null,
-        [FromQuery] DateTime? fromDate = null,
-        [FromQuery] DateTime? toDate = null)
+    private IQueryable<LaboratoryRawMaterialReport> BuildRawMaterialReportsQuery(
+        string? section,
+        string? decision,
+        string? complyStatus,
+        string? status,
+        string? search,
+        DateTime? fromDate,
+        DateTime? toDate)
     {
         var role = User.FindFirst(ClaimTypes.Role)?.Value ?? string.Empty;
         var query = _db.LaboratoryRawMaterialReports
@@ -609,41 +613,76 @@ public class LaboratoryController : ControllerBase
             .Include(r => r.RawMaterial)
             .AsQueryable();
 
-        // Enforce employee laboratory section scoping if employee
+        // Determine effective section filter: include Dual-Approval Chemical records (stored on PHYSICAL rows once chemical inspection runs)
+        var effectiveSection = (!string.IsNullOrWhiteSpace(section) && !section.Equals("ALL", StringComparison.OrdinalIgnoreCase))
+            ? section.Trim().ToUpperInvariant()
+            : null;
+
         if (AppRoles.HasPhysicalLabAccess(role) && !AppRoles.HasChemicalLabAccess(role))
         {
-            query = query.Where(r => r.LaboratorySection == "PHYSICAL");
+            effectiveSection = "PHYSICAL";
         }
         else if (AppRoles.HasChemicalLabAccess(role) && !AppRoles.HasPhysicalLabAccess(role))
         {
-            query = query.Where(r => r.LaboratorySection == "CHEMICAL");
+            effectiveSection = "CHEMICAL";
         }
-        else if (!string.IsNullOrWhiteSpace(section) && !section.Equals("ALL", StringComparison.OrdinalIgnoreCase))
+
+        if (effectiveSection == "CHEMICAL")
         {
-            var secNorm = section.Trim().ToUpperInvariant();
-            query = query.Where(r => r.LaboratorySection == secNorm);
+            query = query.Where(r =>
+                r.LaboratorySection == "CHEMICAL" ||
+                r.ChemicalInspectedAt != null ||
+                (r.ChemicalResultsJson != null && r.ChemicalResultsJson != "") ||
+                (r.ChemicalInspectionStatus != null && r.ChemicalInspectionStatus != "" && r.ChemicalInspectionStatus != "PENDING"));
+        }
+        else if (effectiveSection == "PHYSICAL")
+        {
+            query = query.Where(r =>
+                r.LaboratorySection == "PHYSICAL" ||
+                (r.PhysicalInspectionStatus != null && r.PhysicalInspectionStatus != ""));
         }
 
         if (!string.IsNullOrWhiteSpace(decision) && !decision.Equals("ALL", StringComparison.OrdinalIgnoreCase))
         {
-            query = query.Where(r => r.InspectionDecision == decision.Trim().ToUpperInvariant());
+            var decNorm = decision.Trim().ToUpperInvariant();
+            query = query.Where(r => r.InspectionDecision == decNorm);
+        }
+
+        if (!string.IsNullOrWhiteSpace(complyStatus) && !complyStatus.Equals("ALL", StringComparison.OrdinalIgnoreCase))
+        {
+            var compNorm = complyStatus.Trim().ToUpperInvariant();
+            if (compNorm == "COMPLY" || compNorm == "COMPLIANT")
+            {
+                query = query.Where(r => r.ComplyStatus == "COMPLY" || r.ChemicalInspectionStatus == "COMPLIANT");
+            }
+            else if (compNorm == "NOT_COMPLIED" || compNorm == "NON_COMPLIANT")
+            {
+                query = query.Where(r => r.ComplyStatus == "NOT_COMPLIED" || r.ChemicalInspectionStatus == "NON_COMPLIANT");
+            }
+            else if (compNorm == "PENDING")
+            {
+                query = query.Where(r => r.ComplyStatus == "PENDING" || r.ChemicalInspectionStatus == "PENDING");
+            }
+            else
+            {
+                query = query.Where(r => r.ComplyStatus == compNorm);
+            }
         }
 
         if (!string.IsNullOrWhiteSpace(status) && !status.Equals("ALL", StringComparison.OrdinalIgnoreCase))
         {
-            query = query.Where(r => r.ApprovalStatus == status.Trim().ToUpperInvariant());
+            var stNorm = status.Trim().ToUpperInvariant();
+            query = query.Where(r => r.ApprovalStatus == stNorm);
         }
 
-        if (fromDate.HasValue)
+        if (fromDate.HasValue || toDate.HasValue)
         {
-            var f = fromDate.Value.Date;
-            query = query.Where(r => r.AnalysisDateTime >= f);
-        }
-
-        if (toDate.HasValue)
-        {
-            var t = toDate.Value.Date.AddDays(1).AddTicks(-1);
-            query = query.Where(r => r.AnalysisDateTime <= t);
+            var f = fromDate?.Date;
+            var t = toDate?.Date.AddDays(1).AddTicks(-1);
+            query = query.Where(r =>
+                ((!f.HasValue || r.AnalysisDateTime >= f.Value) && (!t.HasValue || r.AnalysisDateTime <= t.Value)) ||
+                (r.ChemicalInspectedAt.HasValue && (!f.HasValue || r.ChemicalInspectedAt.Value >= f.Value) && (!t.HasValue || r.ChemicalInspectedAt.Value <= t.Value)) ||
+                (r.SampleReceivedDate.HasValue && (!f.HasValue || r.SampleReceivedDate.Value >= f.Value) && (!t.HasValue || r.SampleReceivedDate.Value <= t.Value)));
         }
 
         if (!string.IsNullOrWhiteSpace(search))
@@ -652,18 +691,104 @@ public class LaboratoryController : ControllerBase
             query = query.Where(r =>
                 r.ProductionReferenceNumber.ToString().Contains(s) ||
                 r.SampleNumber.ToString().Contains(s) ||
+                (r.SampleCode != null && r.SampleCode.ToLower().Contains(s)) ||
                 (r.SampleName != null && r.SampleName.ToLower().Contains(s)) ||
+                (r.SampleDescription != null && r.SampleDescription.ToLower().Contains(s)) ||
                 (r.BatchNumber != null && r.BatchNumber.ToLower().Contains(s)) ||
                 r.RawMaterialDescription.ToLower().Contains(s) ||
+                (r.RawMaterial != null && r.RawMaterial.Name.ToLower().Contains(s)) ||
                 (r.SupplierName != null && r.SupplierName.ToLower().Contains(s)) ||
                 (r.PONumber != null && r.PONumber.ToLower().Contains(s)) ||
                 (r.ComplyStatus != null && r.ComplyStatus.ToLower().Contains(s)) ||
+                (r.ChemicalInspectedBy != null && r.ChemicalInspectedBy.ToLower().Contains(s)) ||
+                (r.PhysicalInspectedBy != null && r.PhysicalInspectedBy.ToLower().Contains(s)) ||
+                (r.LabManagerName != null && r.LabManagerName.ToLower().Contains(s)) ||
+                (r.ChemicalNotes != null && r.ChemicalNotes.ToLower().Contains(s)) ||
+                (r.Notes != null && r.Notes.ToLower().Contains(s)) ||
+                r.CreatedBy.ToLower().Contains(s) ||
                 r.ResponsibleEmployee.ToLower().Contains(s));
         }
 
-        var reports = await query.OrderByDescending(r => r.Id).Take(300).ToListAsync();
+        return query;
+    }
+
+    [HttpGet("raw-material-reports")]
+    [ProducesResponseType(typeof(ApiResponse<List<RawMaterialReportDto>>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetRawMaterialReports(
+        [FromQuery] string? section = null,
+        [FromQuery] string? decision = null,
+        [FromQuery] string? complyStatus = null,
+        [FromQuery] string? status = null,
+        [FromQuery] string? search = null,
+        [FromQuery] DateTime? fromDate = null,
+        [FromQuery] DateTime? toDate = null)
+    {
+        var query = BuildRawMaterialReportsQuery(section, decision, complyStatus, status, search, fromDate, toDate);
+        var reports = await query
+            .OrderByDescending(r => r.ChemicalInspectedAt ?? r.AnalysisDateTime)
+            .ThenByDescending(r => r.Id)
+            .Take(500)
+            .ToListAsync();
         var dtos = reports.Select(MapRawMaterialToDto).ToList();
         return Ok(ApiResponse<List<RawMaterialReportDto>>.Ok(dtos));
+    }
+
+    [HttpGet("raw-material-reports/history")]
+    [ProducesResponseType(typeof(ApiResponse<RawMaterialHistoryPageDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetRawMaterialReportsHistory(
+        [FromQuery] string? section = null,
+        [FromQuery] string? decision = null,
+        [FromQuery] string? complyStatus = null,
+        [FromQuery] string? status = null,
+        [FromQuery] string? search = null,
+        [FromQuery] DateTime? fromDate = null,
+        [FromQuery] DateTime? toDate = null,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 20)
+    {
+        if (page < 1) page = 1;
+        if (pageSize < 1) pageSize = 20;
+        if (pageSize > 100) pageSize = 100;
+
+        var query = BuildRawMaterialReportsQuery(section, decision, complyStatus, status, search, fromDate, toDate);
+        var totalCount = await query.CountAsync();
+        var totalPages = totalCount > 0 ? (int)Math.Ceiling(totalCount / (double)pageSize) : 1;
+        if (page > totalPages) page = totalPages;
+
+        var reports = await query
+            .OrderByDescending(r => r.ChemicalInspectedAt ?? r.AnalysisDateTime)
+            .ThenByDescending(r => r.Id)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync();
+
+        var allBase = await _db.LaboratoryRawMaterialReports.AsNoTracking()
+            .Select(r => new
+            {
+                r.LaboratorySection,
+                r.PhysicalInspectionStatus,
+                r.ChemicalInspectedAt,
+                HasChemJson = r.ChemicalResultsJson != null && r.ChemicalResultsJson != "",
+                r.ChemicalInspectionStatus
+            })
+            .ToListAsync();
+
+        var dto = new RawMaterialHistoryPageDto
+        {
+            Items = reports.Select(MapRawMaterialToDto).ToList(),
+            TotalCount = totalCount,
+            Page = page,
+            PageSize = pageSize,
+            TotalPages = totalPages,
+            PhysicalCount = allBase.Count(r => r.LaboratorySection == "PHYSICAL" || !string.IsNullOrEmpty(r.PhysicalInspectionStatus)),
+            ChemicalCount = allBase.Count(r =>
+                r.LaboratorySection == "CHEMICAL" ||
+                r.ChemicalInspectedAt.HasValue ||
+                r.HasChemJson ||
+                (!string.IsNullOrEmpty(r.ChemicalInspectionStatus) && r.ChemicalInspectionStatus != "PENDING"))
+        };
+
+        return Ok(ApiResponse<RawMaterialHistoryPageDto>.Ok(dto));
     }
 
     [HttpGet("raw-material-reports/{id:int}")]
@@ -2731,7 +2856,6 @@ public class LaboratoryController : ControllerBase
     // =========================================================================
     // 7. SECURE ATTACHMENT STREAMING & DOWNLOAD
     // =========================================================================
-    [AllowAnonymous]
     [HttpGet("attachments/{fileName}")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -3220,7 +3344,9 @@ public class LaboratoryController : ControllerBase
         Id = r.Id,
         ProductionReferenceNumber = r.ProductionReferenceNumber,
         SampleNumber = r.SampleNumber,
-        SampleCode = !string.IsNullOrWhiteSpace(r.SampleCode) ? r.SampleCode : $"SMP-{r.SampleNumber:D4}",
+        SampleCode = !string.IsNullOrWhiteSpace(r.SampleCode)
+            ? r.SampleCode
+            : (r.SampleNumber > 0 ? $"SMP-{r.SampleNumber:D4}" : $"REF-{r.ProductionReferenceNumber:D4}"),
         MaterialClassification = !string.IsNullOrWhiteSpace(r.MaterialClassification) ? r.MaterialClassification : "MECHANICAL",
         SampleName = !string.IsNullOrWhiteSpace(r.SampleName) ? r.SampleName : r.RawMaterialDescription,
         SampleDescription = r.SampleDescription,

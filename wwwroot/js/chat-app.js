@@ -1314,8 +1314,9 @@ class ChatApp {
       await this.enterDepartment('finance', targetSubRoute);
     } else if (path === '/transportation' || hash === '#/transportation') {
       await this.enterDepartment('transportation');
-    } else if (path === '/departments/storage' || path === '/storage' || hash === '#/departments/storage' || hash === '#/storage') {
-      await this.enterDepartment('storage');
+    } else if (path.startsWith('/storage') || path.startsWith('/departments/storage') || hash.startsWith('#/storage') || hash.startsWith('#/departments/storage')) {
+      const targetSubRoute = path.startsWith('/storage') ? window.location.pathname : (hash.startsWith('#/storage') ? hash.replace('#', '') : '/storage');
+      await this.enterDepartment('storage', targetSubRoute);
     } else if (path.startsWith('/management') || hash.startsWith('#/management')) {
       const targetSubRoute = path.startsWith('/management') ? window.location.pathname : hash.replace('#', '');
       await this.enterDepartment('management', targetSubRoute);

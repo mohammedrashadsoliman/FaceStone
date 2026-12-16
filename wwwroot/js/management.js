@@ -72,6 +72,9 @@
       this.viewAttendance = document.getElementById('mgmt-view-attendance');
       this.viewActivityFeed = document.getElementById('mgmt-view-activity-feed');
       this.viewAlerts = document.getElementById('mgmt-view-alerts');
+      this.viewCustody = document.getElementById('mgmt-view-custody');
+      this.cardCustody = document.getElementById('mgmt-card-custody');
+      this.tabCustody = document.getElementById('tab-mgmt-custody');
 
       // Executive Dashboard Elements
       this.tabAlertsCount = document.getElementById('tab-alerts-count');
@@ -229,6 +232,15 @@
       }
       if (this.cardProduction) {
         this.cardProduction.addEventListener('click', () => this.navigateTo('/management/production'));
+      }
+      if (this.cardCustody) {
+        this.cardCustody.addEventListener('click', () => this.navigateTo('/management/custody'));
+      }
+      if (this.tabCustody) {
+        this.tabCustody.addEventListener('click', () => this.navigateTo('/management/custody'));
+      }
+      if (typeof this.initCustodyModule === 'function') {
+        this.initCustodyModule();
       }
 
       // Top Navigation Tabs
@@ -595,11 +607,20 @@
         this.showActivityFeedView(filterQuery);
       } else if (route === '/management/alerts') {
         this.showAlertsView();
+      } else if (route === '/management/custody' || route.startsWith('/management/custody/')) {
+        if (typeof this.showCustodyView === 'function') {
+          this.showCustodyView(route);
+        } else {
+          this.showLandingHub();
+        }
       } else if (route.startsWith('/management/suppliers/')) {
         const supplierId = decodeURIComponent(route.replace('/management/suppliers/', ''));
         this.showSupplierDetailsView(supplierId);
       } else {
         this.showLandingHub();
+        if (typeof this.checkCustodyCardVisibility === 'function') {
+          this.checkCustodyCardVisibility();
+        }
       }
     }
 
@@ -651,6 +672,10 @@
       if (this.viewAlerts) {
         this.viewAlerts.classList.remove('active');
         this.viewAlerts.style.display = 'none';
+      }
+      if (this.viewCustody) {
+        this.viewCustody.classList.remove('active');
+        this.viewCustody.style.display = 'none';
       }
     }
 

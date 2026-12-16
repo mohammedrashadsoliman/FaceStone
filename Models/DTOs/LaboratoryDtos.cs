@@ -185,6 +185,17 @@ public class RawMaterialReportDto
     public string CreatedBy { get; set; } = string.Empty;
 }
 
+public class RawMaterialHistoryPageDto
+{
+    public List<RawMaterialReportDto> Items { get; set; } = new();
+    public int TotalCount { get; set; }
+    public int Page { get; set; }
+    public int PageSize { get; set; }
+    public int TotalPages { get; set; }
+    public int PhysicalCount { get; set; }
+    public int ChemicalCount { get; set; }
+}
+
 public class PendingChemicalReferenceDto
 {
     public int Id { get; set; }

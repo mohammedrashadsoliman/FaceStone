@@ -32,13 +32,13 @@
   <!-- Finance Department Stylesheet -->
   <link rel="stylesheet" href="/css/finance.css?v=20261005_redesign">
   <!-- Management Department Stylesheet (Unified with Finance UX & Design) -->
-  <link rel="stylesheet" href="/css/management.css?v=20261116_mgmt_v2">
+  <link rel="stylesheet" href="/css/management.css?v=20261213_custody">
   <!-- Mobile Application Stylesheet -->
   <link rel="stylesheet" href="/css/mobile-app.css?v=20260930_pro">
   <!-- Control & Monitoring Department Stylesheet -->
   <link rel="stylesheet" href="/css/control-monitoring.css?v=20261007_v3">
   <!-- Storage Department Stylesheet (Item Card & Material Management) -->
-  <link rel="stylesheet" href="/css/storage.css?v=20261212_equipment">
+  <link rel="stylesheet" href="/css/storage.css?v=20261216_borrow_v4">
   <link rel="stylesheet" href="/css/laboratory.css?v=20261027_v2">
   <!-- Production Department Stylesheet (Orders, In-Process QC, Output & Traceability) -->
   <link rel="stylesheet" href="/css/production.css?v=20261025_v1">
@@ -2069,22 +2069,43 @@
             </div>
           </div>
 
-          <!-- CARD 4: الأدوات والمعدات (Tools & Equipment) -->
-          <div class="storage-nav-card card-equipment-theme" id="card-nav-storage-equipment" tabindex="0" role="button">
+          <!-- CARD 4A: المخزن الميكانيكي (Mechanical Store) -->
+          <div class="storage-nav-card card-mechanical-theme" id="card-nav-storage-mechanical" tabindex="0" role="button">
             <div class="storage-nav-card-header">
-              <div class="storage-card-icon-wrap icon-equipment-theme">
+              <div class="storage-card-icon-wrap icon-mechanical-theme">
                 <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
               </div>
-              <span class="storage-card-status-badge badge-purple">تتبع العهدة والإعارة</span>
+              <span class="storage-card-status-badge badge-blue" id="hub-mech-count-badge">مخزن مستقل</span>
             </div>
             <div class="storage-nav-card-body">
-              <h3 class="storage-nav-card-title">الأدوات والمعدات</h3>
-              <span class="storage-nav-card-sub">Tools &amp; Equipment</span>
-              <p class="storage-nav-card-desc">إدارة أدوات ومعدات المصنع، تسجيل تسليم المعدات للموظفين واسترجاعها، ومتابعة السجل التاريخي الكامل لكل معدة.</p>
+              <h3 class="storage-nav-card-title">المخزن الميكانيكي</h3>
+              <span class="storage-nav-card-sub">Mechanical Store</span>
+              <p class="storage-nav-card-desc">إدارة الأدوات والمعدات الميكانيكية، متابعة الأرصدة المتاحة والمصروفة، صرف الكميات للموظفين، وتسويات المخزون.</p>
             </div>
             <div class="storage-nav-card-footer">
               <span class="storage-nav-card-action">
-                <span>فتح الأدوات والمعدات</span>
+                <span>فتح المخزن الميكانيكي</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+              </span>
+            </div>
+          </div>
+
+          <!-- CARD 4B: المخزن الكهربائي (Electrical Store) -->
+          <div class="storage-nav-card card-electrical-theme" id="card-nav-storage-electrical" tabindex="0" role="button">
+            <div class="storage-nav-card-header">
+              <div class="storage-card-icon-wrap icon-electrical-theme">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+              </div>
+              <span class="storage-card-status-badge badge-amber" id="hub-elec-count-badge">مخزن مستقل</span>
+            </div>
+            <div class="storage-nav-card-body">
+              <h3 class="storage-nav-card-title">المخزن الكهربائي</h3>
+              <span class="storage-nav-card-sub">Electrical Store</span>
+              <p class="storage-nav-card-desc">إدارة الأدوات والمعدات الكهربائية، متابعة الأرصدة المتاحة والمصروفة، صرف الكميات للموظفين، وتسويات المخزون.</p>
+            </div>
+            <div class="storage-nav-card-footer">
+              <span class="storage-nav-card-action">
+                <span>فتح المخزن الكهربائي</span>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
               </span>
             </div>
@@ -3287,87 +3308,240 @@
       </div>
 
       <!-- ======================================================================
-           VIEW 5: TOOLS & EQUIPMENT MANAGEMENT — الأدوات والمعدات (/storage/equipment)
+           VIEW 5: MECHANICAL & ELECTRICAL STORES (/storage/mechanical, /storage/electrical)
            ====================================================================== -->
-      <div id="storage-equipment-view" style="display: none;">
-        <!-- Subview Nav Bar -->
+      <div id="storage-store-view" style="display: none;">
         <div class="storage-subview-nav" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
           <div class="storage-subview-title-wrap">
-            <button type="button" class="storage-btn-subview-back" id="btn-equipment-back-to-hub">
+            <button type="button" class="storage-btn-subview-back" id="btn-store-back-to-hub">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
               <span>العودة للوحة المستودعات</span>
             </button>
             <div>
-              <h2 style="margin: 0; font-size: 1.35rem; font-weight: 800; color: #0F172A;">الأدوات والمعدات</h2>
-              <span style="font-size: 0.8rem; color: #64748B;">TOOLS &amp; EQUIPMENT MANAGEMENT</span>
+              <h2 id="store-view-title-ar" style="margin: 0; font-size: 1.35rem; font-weight: 800; color: #0F172A;">المخزن الميكانيكي</h2>
+              <span id="store-view-title-en" style="font-size: 0.8rem; color: #64748B;">MECHANICAL STORE INVENTORY</span>
             </div>
           </div>
 
-          <button type="button" class="storage-btn-primary" id="btn-open-add-equipment-modal" style="background: #7C3AED; border-color: #6D28D9; padding: 10px 20px;">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-            <span>إضافة معدة — Add Equipment</span>
-          </button>
-        </div>
-
-        <!-- Equipment KPI Strip -->
-        <div class="storage-form-grid-3" style="margin-bottom: 1.25rem;">
-          <div class="storage-section-card" style="padding: 1rem 1.25rem; display: flex; justify-content: space-between; align-items: center;">
-            <div>
-              <div style="font-size: 0.8rem; color: #64748B; font-weight: 600;">إجمالي المعدات المسجلة</div>
-              <div id="eq-stat-total" style="font-size: 1.6rem; font-weight: 800; color: #0F172A;">0</div>
-            </div>
-            <span class="storage-badge badge-purple">الكل</span>
-          </div>
-          <div class="storage-section-card" style="padding: 1rem 1.25rem; display: flex; justify-content: space-between; align-items: center;">
-            <div>
-              <div style="font-size: 0.8rem; color: #64748B; font-weight: 600;">متاح بالمستودع</div>
-              <div id="eq-stat-available" style="font-size: 1.6rem; font-weight: 800; color: #059669;">0</div>
-            </div>
-            <span class="storage-badge badge-green">متاح — Available</span>
-          </div>
-          <div class="storage-section-card" style="padding: 1rem 1.25rem; display: flex; justify-content: space-between; align-items: center;">
-            <div>
-              <div style="font-size: 0.8rem; color: #64748B; font-weight: 600;">مُعار حالياً للموظفين</div>
-              <div id="eq-stat-lent" style="font-size: 1.6rem; font-weight: 800; color: #D97706;">0</div>
-            </div>
-            <span class="storage-badge badge-amber">مُعار — Lent</span>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button type="button" class="storage-btn-primary" id="btn-open-store-add-item" style="background: #0284C7; border-color: #0369A1; padding: 10px 18px;">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              <span>إضافة أداة / معدة جديدة</span>
+            </button>
           </div>
         </div>
 
-        <!-- Equipment Filter & Table Card -->
-        <div class="storage-section-card">
+        <!-- Store KPI Strip -->
+        <div class="storage-form-grid-4" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0.9rem; margin-bottom: 1.25rem;">
+          <div class="storage-section-card" style="padding: 1rem 1.15rem;">
+            <div style="font-size: 0.78rem; color: #64748B; font-weight: 600;">إجمالي الأصناف المسجلة</div>
+            <div id="store-stat-items" style="font-size: 1.45rem; font-weight: 800; color: #0F172A;">0</div>
+          </div>
+          <div class="storage-section-card" style="padding: 1rem 1.15rem;">
+            <div style="font-size: 0.78rem; color: #64748B; font-weight: 600;">إجمالي الكمية</div>
+            <div id="store-stat-total-qty" style="font-size: 1.45rem; font-weight: 800; color: #1E40AF;">0</div>
+          </div>
+          <div class="storage-section-card" style="padding: 1rem 1.15rem;">
+            <div style="font-size: 0.78rem; color: #64748B; font-weight: 600;">الكمية المتاحة</div>
+            <div id="store-stat-available-qty" style="font-size: 1.45rem; font-weight: 800; color: #059669;">0</div>
+          </div>
+          <div class="storage-section-card" style="padding: 1rem 1.15rem;">
+            <div style="font-size: 0.78rem; color: #64748B; font-weight: 600;">الكمية المستعارة حالياً</div>
+            <div id="store-stat-borrowed-qty" style="font-size: 1.45rem; font-weight: 800; color: #7C3AED;">0</div>
+          </div>
+          <div class="storage-section-card" style="padding: 1rem 1.15rem;">
+            <div style="font-size: 0.78rem; color: #64748B; font-weight: 600;">الكمية المستخدمة نهائياً</div>
+            <div id="store-stat-issued-qty" style="font-size: 1.45rem; font-weight: 800; color: #D97706;">0</div>
+          </div>
+        </div>
+
+        <!-- Store Sub-Tabs -->
+        <div class="storage-store-tabs">
+          <button type="button" class="storage-store-tab-btn active" id="store-tab-inventory" data-store-tab="inventory">📦 جرد الأصناف والرصيد</button>
+          <button type="button" class="storage-store-tab-btn" id="store-tab-issues" data-store-tab="issues">📤 سجل الصرف والاستعارة</button>
+          <button type="button" class="storage-store-tab-btn" id="store-tab-emp-borrows" data-store-tab="employee-borrows">👷 عهدة واستعارات الموظفين</button>
+          <button type="button" class="storage-store-tab-btn" id="store-tab-adjustments" data-store-tab="adjustments">⚖️ سجل تسويات المخزون</button>
+        </div>
+
+        <!-- Sub-Panel A: Inventory Table -->
+        <div id="store-panel-inventory" class="storage-section-card">
           <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1rem;">
             <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; flex: 1;">
-              <input type="text" id="equipment-search-input" class="storage-input" placeholder="بحث باسم المعدة أو الوصف أو المستلم..." style="max-width: 320px;" />
-              <select id="equipment-filter-status" class="storage-select" style="max-width: 200px;">
-                <option value="ALL">جميع الحالات</option>
-                <option value="Available">متاح — Available</option>
-                <option value="Lent">مُعار — Lent</option>
+              <input type="text" id="store-inv-search" class="storage-input" placeholder="بحث باسم الأداة / المعدة أو الوصف أو الوحدة..." style="max-width: 340px;" />
+              <select id="store-inv-stock-filter" class="storage-select" style="max-width: 220px;">
+                <option value="ALL">جميع الأصناف</option>
+                <option value="AVAILABLE">متاح (&gt; 0)</option>
+                <option value="BORROWED">يوجد بها كمية مستعارة</option>
+                <option value="ISSUED">مستخدمة نهائياً</option>
+                <option value="OUT">نفد المتاح (0)</option>
               </select>
             </div>
-            <button type="button" class="storage-btn-ghost" id="btn-refresh-equipment">
+            <button type="button" class="storage-btn-ghost" id="btn-store-refresh-inv">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6M1 20v-6h6M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
               <span>تحديث</span>
             </button>
           </div>
 
           <div style="overflow-x: auto;">
-            <table class="storage-table" style="width: 100%; border-collapse: collapse; text-align: right;">
+            <table class="storage-table store-inventory-table" id="store-inventory-table" style="width: 100%; border-collapse: collapse; text-align: right;">
               <thead>
                 <tr>
                   <th>اسم المعدة</th>
-                  <th>الوصف</th>
-                  <th>الحالة</th>
-                  <th>المستلم الحالي</th>
-                  <th>تاريخ ووقت التسليم</th>
-                  <th>الملاحظات</th>
+                  <th>إجمالي الكمية</th>
+                  <th>الكمية المتاحة</th>
+                  <th>الكمية المستعارة</th>
+                  <th>الكمية المستخدمة نهائياً</th>
                   <th>الإجراءات</th>
                 </tr>
               </thead>
-              <tbody id="storage-equipment-tbody">
+              <tbody id="store-inventory-tbody">
+                <tr><td colspan="6" style="text-align: center; padding: 2rem; color: #94A3B8;">جاري التحميل...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Sub-Panel B: Borrowing & Issuance History -->
+        <div id="store-panel-issues" class="storage-section-card" style="display: none;">
+          <div style="display: flex; align-items: flex-end; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1rem;">
+            <div style="flex: 1 1 180px;">
+              <label class="storage-field-label" style="font-size: 0.76rem;">بحث (الموظف / المعدة / الغرض)</label>
+              <input type="text" id="store-issue-filter-search" class="storage-input" placeholder="ابحث هنا..." />
+            </div>
+            <div style="flex: 1 1 155px;">
+              <label class="storage-field-label" style="font-size: 0.76rem;">نوع الحركة</label>
+              <select id="store-issue-filter-type" class="storage-select">
+                <option value="ALL">الكل (استعارة + استخدام نهائي)</option>
+                <option value="BORROW">استعارة مؤقتة</option>
+                <option value="PERMANENT">استخدام / صرف نهائي</option>
+              </select>
+            </div>
+            <div style="flex: 1 1 165px;">
+              <label class="storage-field-label" style="font-size: 0.76rem;">حالة الحركة</label>
+              <select id="store-issue-filter-status" class="storage-select">
+                <option value="ALL">جميع الحالات</option>
+                <option value="BORROWED">مستعار (Borrowed)</option>
+                <option value="PARTIALLY_RETURNED">تم إرجاع جزء</option>
+                <option value="OVERDUE">متأخر في الإرجاع (Overdue)</option>
+                <option value="RETURNED">تم الإرجاع (Returned)</option>
+                <option value="PERMANENTLY_ISSUED">صرف نهائي</option>
+              </select>
+            </div>
+            <div style="flex: 1 1 160px;">
+              <label class="storage-field-label" style="font-size: 0.76rem;">الصنف</label>
+              <select id="store-issue-filter-item" class="storage-select">
+                <option value="">-- كل الأصناف --</option>
+              </select>
+            </div>
+            <div style="flex: 1 1 155px;">
+              <label class="storage-field-label" style="font-size: 0.76rem;">الموظف</label>
+              <select id="store-issue-filter-emp" class="storage-select">
+                <option value="">-- كل الموظفين --</option>
+              </select>
+            </div>
+            <div style="flex: 0 1 140px;">
+              <label class="storage-field-label" style="font-size: 0.76rem;">من تاريخ</label>
+              <input type="date" id="store-issue-filter-from" class="storage-input" />
+            </div>
+            <div style="flex: 0 1 140px;">
+              <label class="storage-field-label" style="font-size: 0.76rem;">إلى تاريخ</label>
+              <input type="date" id="store-issue-filter-to" class="storage-input" />
+            </div>
+            <button type="button" class="storage-btn-ghost" id="btn-store-refresh-issues">تحديث</button>
+          </div>
+
+          <div style="overflow-x: auto;">
+            <table class="storage-table" style="width: 100%; border-collapse: collapse; text-align: right;">
+              <thead>
                 <tr>
-                  <td colspan="7" style="text-align: center; padding: 2rem; color: #94A3B8;">جاري التحميل...</td>
+                  <th>اسم الموظف</th>
+                  <th>اسم المعدة</th>
+                  <th>الكمية</th>
+                  <th>نوع الحركة</th>
+                  <th>تاريخ الاستعارة</th>
+                  <th>وقت الاستعارة</th>
+                  <th>تاريخ ووقت الإرجاع والملاحظات</th>
+                  <th>الحالة والإجراء</th>
                 </tr>
+              </thead>
+              <tbody id="store-issues-tbody">
+                <tr><td colspan="8" style="text-align: center; padding: 2rem; color: #94A3B8;">جاري التحميل...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Sub-Panel C: Employee Borrowing Details -->
+        <div id="store-panel-employee-borrows" class="storage-section-card" style="display: none;">
+          <div style="display: flex; align-items: flex-end; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1rem;">
+            <div style="flex: 1 1 240px;">
+              <label class="storage-field-label" style="font-size: 0.76rem;">بحث باسم الموظف أو المعدة</label>
+              <input type="text" id="store-emp-borrow-search" class="storage-input" placeholder="ابحث عن موظف أو معدة مستعارة..." />
+            </div>
+            <div style="flex: 1 1 200px;">
+              <label class="storage-field-label" style="font-size: 0.76rem;">تصفية حسب الموظف</label>
+              <select id="store-emp-borrow-filter" class="storage-select">
+                <option value="">-- كل الموظفين --</option>
+              </select>
+            </div>
+            <button type="button" class="storage-btn-ghost" id="btn-store-refresh-emp-borrows">تحديث</button>
+          </div>
+
+          <div style="overflow-x: auto;">
+            <table class="storage-table" style="width: 100%; border-collapse: collapse; text-align: right;">
+              <thead>
+                <tr>
+                  <th>اسم الموظف</th>
+                  <th>الأداة / المعدة</th>
+                  <th>الكمية المستعارة حالياً</th>
+                  <th>تاريخ ووقت الخروج</th>
+                  <th>تاريخ الإرجاع المتوقع</th>
+                  <th>حالة الإرجاع</th>
+                  <th>إجراء</th>
+                </tr>
+              </thead>
+              <tbody id="store-emp-borrows-tbody">
+                <tr><td colspan="7" style="text-align: center; padding: 2rem; color: #94A3B8;">جاري التحميل...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Sub-Panel C: Inventory Adjustments History -->
+        <div id="store-panel-adjustments" class="storage-section-card" style="display: none;">
+          <div style="display: flex; align-items: flex-end; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1rem;">
+            <div style="flex: 1 1 220px;">
+              <label class="storage-field-label" style="font-size: 0.76rem;">بحث (صنف / سبب / موظف)</label>
+              <input type="text" id="store-adj-filter-search" class="storage-input" placeholder="ابحث هنا..." />
+            </div>
+            <div style="flex: 1 1 190px;">
+              <label class="storage-field-label" style="font-size: 0.76rem;">نوع التسوية</label>
+              <select id="store-adj-filter-type" class="storage-select">
+                <option value="ALL">جميع التسويات</option>
+                <option value="ADDITIONAL_STOCK">إضافة رصيد وارد</option>
+                <option value="DAMAGED">تالف / هالك</option>
+                <option value="LOST">مفقود</option>
+                <option value="PHYSICAL_CORRECTION">تصحيح جرد فعلي</option>
+              </select>
+            </div>
+            <button type="button" class="storage-btn-ghost" id="btn-store-refresh-adj">تحديث</button>
+          </div>
+
+          <div style="overflow-x: auto;">
+            <table class="storage-table" style="width: 100%; border-collapse: collapse; text-align: right;">
+              <thead>
+                <tr>
+                  <th>التاريخ والوقت</th>
+                  <th>اسم الصنف</th>
+                  <th>نوع التسوية</th>
+                  <th>الكمية / التعديل</th>
+                  <th>الرصيد الكلي قبل / بعد</th>
+                  <th>السبب</th>
+                  <th>الموظف المسؤول</th>
+                </tr>
+              </thead>
+              <tbody id="store-adjustments-tbody">
+                <tr><td colspan="7" style="text-align: center; padding: 2rem; color: #94A3B8;">جاري التحميل...</td></tr>
               </tbody>
             </table>
           </div>
@@ -3878,160 +4052,248 @@
       </div>
     </div>
 
-    <!-- Modal 3: Add Equipment Modal (إضافة معدة) -->
-    <div class="storage-modal-backdrop" id="storage-add-equipment-modal" role="dialog" aria-modal="true" style="display: none;" dir="rtl">
+    <!-- Modal 3: Add Store Item Modal (إضافة أداة / معدة جديدة) -->
+    <div class="storage-modal-backdrop" id="storage-store-add-item-modal" role="dialog" aria-modal="true" style="display: none;" dir="rtl">
       <div class="storage-modal-box" style="max-width: 560px; width: 95%;">
         <div class="storage-modal-header" style="display: flex; justify-content: space-between; align-items: center;">
           <div>
-            <h3 style="margin: 0; font-size: 1.15rem; font-weight: 800; color: #0F172A;">إضافة معدة — Add Equipment</h3>
-            <span style="font-size: 0.8rem; color: #64748B;">تُحفظ المعدة الجديدة بحالة متاح (Available) في المستودع</span>
+            <h3 style="margin: 0; font-size: 1.15rem; font-weight: 800; color: #0F172A;">إضافة أداة / معدة جديدة</h3>
+            <span style="font-size: 0.82rem; color: #0284C7; font-weight: 700;" id="store-add-modal-store-label"></span>
           </div>
-          <button type="button" class="storage-modal-close" id="btn-close-add-equipment" style="background: none; border: none; font-size: 1.35rem; cursor: pointer; color: #94A3B8;">✕</button>
+          <button type="button" class="storage-modal-close" id="btn-close-store-add-item" style="background: none; border: none; font-size: 1.35rem; cursor: pointer; color: #94A3B8;">✕</button>
         </div>
-        <form id="add-equipment-form" novalidate>
+        <form id="store-add-item-form" novalidate>
           <div class="storage-modal-body">
-            <div class="storage-field" style="margin-bottom: 1rem;">
-              <label class="storage-field-label" for="eq-add-name">
-                <span>اسم المعدة (Equipment Name)</span>
-                <span class="required">*</span>
-              </label>
-              <input type="text" id="eq-add-name" class="storage-input" maxlength="200" placeholder="مثال: شنيور كهربائي، مفتاح عزم، جهاز قياس..." required />
-              <span class="storage-field-error" id="err-eq-add-name"></span>
+            <div class="storage-field" style="margin-bottom: 0.9rem;">
+              <label class="storage-field-label" for="store-add-name"><span>اسم الأداة / المعدة</span> <span class="required">*</span></label>
+              <input type="text" id="store-add-name" class="storage-input" maxlength="250" required placeholder="أدخل اسم الأداة أو المعدة..." />
+              <span class="storage-field-error" id="err-store-add-name"></span>
             </div>
-            <div class="storage-field" style="margin-bottom: 1rem;">
-              <label class="storage-field-label" for="eq-add-description">الوصف (Description - اختياري)</label>
-              <textarea id="eq-add-description" class="storage-textarea" rows="2" maxlength="1000" placeholder="وصف مختصر للمعدة أو رقمها التسلسلي أو مواصفاتها..."></textarea>
+            <div class="storage-field" style="margin-bottom: 0.9rem;">
+              <label class="storage-field-label" for="store-add-desc">الوصف (اختياري)</label>
+              <textarea id="store-add-desc" class="storage-textarea" rows="2" maxlength="1000" placeholder="وصف مختصر أو مواصفات فنية..."></textarea>
             </div>
-            <div class="storage-field" style="margin-bottom: 0.5rem;">
-              <label class="storage-field-label" for="eq-add-notes">ملاحظات (Notes - اختياري)</label>
-              <textarea id="eq-add-notes" class="storage-textarea" rows="2" maxlength="1000" placeholder="أية ملاحظات إضافية..."></textarea>
+            <div class="storage-form-grid-2" style="margin-bottom: 0.9rem;">
+              <div class="storage-field">
+                <label class="storage-field-label" for="store-add-qty"><span>الكمية الابتدائية</span> <span class="required">*</span></label>
+                <input type="number" step="0.01" min="0" id="store-add-qty" class="storage-input" required placeholder="0" />
+                <span class="storage-field-error" id="err-store-add-qty"></span>
+              </div>
+              <div class="storage-field">
+                <label class="storage-field-label" for="store-add-unit"><span>وحدة القياس</span> <span class="required">*</span></label>
+                <input type="text" id="store-add-unit" class="storage-input" maxlength="40" required value="قطعة" placeholder="قطعة / طقم / دستة / علبة / لفة..." />
+                <span class="storage-field-error" id="err-store-add-unit"></span>
+              </div>
+            </div>
+            <div class="storage-field">
+              <label class="storage-field-label" for="store-add-notes">ملاحظات (اختياري)</label>
+              <textarea id="store-add-notes" class="storage-textarea" rows="2" maxlength="1000" placeholder="أي ملاحظات إضافية..."></textarea>
             </div>
           </div>
           <div class="storage-modal-footer">
-            <button type="button" class="storage-btn-secondary" id="btn-cancel-add-equipment">إلغاء</button>
-            <button type="submit" class="storage-btn-primary" id="btn-save-add-equipment" style="background: #7C3AED; border-color: #6D28D9;">حفظ المعدة</button>
+            <button type="button" class="storage-btn-secondary" id="btn-cancel-store-add-item">إلغاء</button>
+            <button type="submit" class="storage-btn-primary" id="btn-save-store-add-item" style="background: #0284C7; border-color: #0369A1;">حفظ الصنف</button>
           </div>
         </form>
       </div>
     </div>
 
-    <!-- Modal 4: Lend Equipment Modal (تسليم معدة) -->
-    <div class="storage-modal-backdrop" id="storage-lend-equipment-modal" role="dialog" aria-modal="true" style="display: none;" dir="rtl">
-      <div class="storage-modal-box" style="max-width: 580px; width: 95%;">
+    <!-- Modal 4: Issue / Borrow Item Modal (استعارة / استخدام المعدة) -->
+    <div class="storage-modal-backdrop" id="storage-store-issue-modal" role="dialog" aria-modal="true" style="display: none;" dir="rtl">
+      <div class="storage-modal-box" style="max-width: 600px; width: 95%;">
         <div class="storage-modal-header" style="display: flex; justify-content: space-between; align-items: center;">
           <div>
-            <h3 style="margin: 0; font-size: 1.15rem; font-weight: 800; color: #0F172A;">تسليم معدة — Lend Equipment</h3>
-            <span style="font-size: 0.85rem; color: #6D28D9; font-weight: 700;" id="eq-lend-equipment-name"></span>
+            <h3 style="margin: 0; font-size: 1.15rem; font-weight: 800; color: #0F172A;">استعارة / استخدام المعدة</h3>
+            <span style="font-size: 0.85rem; color: #059669; font-weight: 700;" id="store-issue-item-title"></span>
           </div>
-          <button type="button" class="storage-modal-close" id="btn-close-lend-equipment" style="background: none; border: none; font-size: 1.35rem; cursor: pointer; color: #94A3B8;">✕</button>
+          <button type="button" class="storage-modal-close" id="btn-close-store-issue" style="background: none; border: none; font-size: 1.35rem; cursor: pointer; color: #94A3B8;">✕</button>
         </div>
-        <form id="lend-equipment-form" novalidate>
-          <input type="hidden" id="eq-lend-id" />
+        <form id="store-issue-form" novalidate>
+          <input type="hidden" id="store-issue-item-id" />
           <div class="storage-modal-body">
-            <div class="storage-field" style="margin-bottom: 1rem;">
-              <label class="storage-field-label" for="eq-lend-employee-select">
-                <span>الموظف المستلم (Employee)</span>
-                <span class="required">*</span>
-              </label>
-              <select id="eq-lend-employee-select" class="storage-select" required>
-                <option value="">-- اختر الموظف المستلم --</option>
+            <div style="background: #F0FDF4; border: 1px solid #BBF7D0; border-radius: 8px; padding: 0.65rem 0.9rem; margin-bottom: 0.9rem; font-size: 0.85rem; color: #166534;">
+              الرصيد المتاح: <strong id="store-issue-available-display">0</strong>
+            </div>
+            <div class="storage-field" style="margin-bottom: 0.9rem;">
+              <label class="storage-field-label" for="store-issue-item-name-readonly"><span>اسم المعدة</span></label>
+              <input type="text" id="store-issue-item-name-readonly" class="storage-input" readonly style="background: #F8FAFC; font-weight: 800; color: #0F172A;" />
+            </div>
+            <div class="storage-form-grid-2" style="margin-bottom: 0.9rem;">
+              <div class="storage-field">
+                <label class="storage-field-label" for="store-issue-emp-select"><span>اسم الموظف</span> <span class="required">*</span></label>
+                <select id="store-issue-emp-select" class="storage-select" required>
+                  <option value="">-- اختر الموظف --</option>
+                </select>
+                <span class="storage-field-error" id="err-store-issue-emp"></span>
+              </div>
+              <div class="storage-field">
+                <label class="storage-field-label" for="store-issue-qty"><span>الكمية</span> <span class="required">*</span></label>
+                <input type="number" step="0.01" min="0.01" id="store-issue-qty" class="storage-input" required placeholder="1" />
+                <span class="storage-field-error" id="err-store-issue-qty"></span>
+              </div>
+            </div>
+            <div class="storage-field" id="store-issue-emp-manual-wrap" style="display: none; margin-bottom: 0.9rem;">
+              <label class="storage-field-label" for="store-issue-emp-manual"><span>اسم الموظف (إدخال يدوي)</span> <span class="required">*</span></label>
+              <input type="text" id="store-issue-emp-manual" class="storage-input" maxlength="150" placeholder="أدخل اسم الموظف المستلم..." />
+              <span class="storage-field-error" id="err-store-issue-emp-manual"></span>
+            </div>
+            <div class="storage-field" style="margin-bottom: 0.9rem;">
+              <label class="storage-field-label" for="store-issue-type"><span>نوع الحركة</span> <span class="required">*</span></label>
+              <select id="store-issue-type" class="storage-select" required>
+                <option value="BORROW">استعارة مؤقتة</option>
+                <option value="PERMANENT">استخدام دائم / لن يتم إرجاعه</option>
               </select>
-              <span class="storage-field-error" id="err-eq-lend-employee-select"></span>
             </div>
-            <div class="storage-form-grid-2" style="margin-bottom: 1rem;">
+            <div class="storage-form-grid-2" style="margin-bottom: 0.9rem;">
               <div class="storage-field">
-                <label class="storage-field-label" for="eq-lend-date">
-                  <span>تاريخ التسليم (Date)</span>
-                  <span class="required">*</span>
-                </label>
-                <input type="date" id="eq-lend-date" class="storage-input" required />
-                <span class="storage-field-error" id="err-eq-lend-date"></span>
+                <label class="storage-field-label" for="store-issue-date"><span>تاريخ الاستعارة</span> <span class="required">*</span></label>
+                <input type="date" id="store-issue-date" class="storage-input" required />
+                <span class="storage-field-error" id="err-store-issue-date"></span>
               </div>
               <div class="storage-field">
-                <label class="storage-field-label" for="eq-lend-time">
-                  <span>وقت التسليم (Time)</span>
-                  <span class="required">*</span>
-                </label>
-                <input type="time" id="eq-lend-time" class="storage-input" required />
-                <span class="storage-field-error" id="err-eq-lend-time"></span>
+                <label class="storage-field-label" for="store-issue-time"><span>وقت الاستعارة</span> <span class="required">*</span></label>
+                <input type="time" id="store-issue-time" class="storage-input" required />
+                <span class="storage-field-error" id="err-store-issue-time"></span>
               </div>
             </div>
-            <div class="storage-field" style="margin-bottom: 0.5rem;">
-              <label class="storage-field-label" for="eq-lend-notes">ملاحظات التسليم (Notes - اختياري)</label>
-              <textarea id="eq-lend-notes" class="storage-textarea" rows="2" maxlength="1000" placeholder="حالة المعدة عند التسليم أو الغرض من الاستخدام..."></textarea>
+            <div class="storage-field" id="store-issue-expected-return-wrap" style="margin-bottom: 0.9rem;">
+              <label class="storage-field-label" for="store-issue-expected-return">تاريخ الإرجاع المتوقع (اختياري - للاستعارة المؤقتة)</label>
+              <input type="date" id="store-issue-expected-return" class="storage-input" />
+              <span class="storage-field-error" id="err-store-issue-expected-return"></span>
+            </div>
+            <div class="storage-field" style="margin-bottom: 0.9rem;">
+              <label class="storage-field-label" for="store-issue-purpose">الغرض (اختياري)</label>
+              <input type="text" id="store-issue-purpose" class="storage-input" maxlength="500" placeholder="أين أو لماذا يحتاج الموظف المعدة (اختياري)..." />
+              <span class="storage-field-error" id="err-store-issue-purpose"></span>
+            </div>
+            <div class="storage-field">
+              <label class="storage-field-label" for="store-issue-notes">ملاحظات (اختياري - حالة المعدة أو الغرض)</label>
+              <textarea id="store-issue-notes" class="storage-textarea" rows="2" maxlength="1000" placeholder="أي ملاحظات حول المعدة وحالتها أو الغرض..."></textarea>
             </div>
           </div>
           <div class="storage-modal-footer">
-            <button type="button" class="storage-btn-secondary" id="btn-cancel-lend-equipment">إلغاء</button>
-            <button type="submit" class="storage-btn-primary" id="btn-confirm-lend-equipment" style="background: #7C3AED; border-color: #6D28D9;">تأكيد التسليم — Confirm Lending</button>
+            <button type="button" class="storage-btn-secondary" id="btn-cancel-store-issue">إلغاء</button>
+            <button type="submit" class="storage-btn-primary" id="btn-confirm-store-issue" style="background: #059669; border-color: #047857;">تأكيد الاستعارة / الاستخدام</button>
           </div>
         </form>
       </div>
     </div>
 
-    <!-- Modal 5: Return Equipment Modal (استرجاع المعدة) -->
-    <div class="storage-modal-backdrop" id="storage-return-equipment-modal" role="dialog" aria-modal="true" style="display: none;" dir="rtl">
-      <div class="storage-modal-box" style="max-width: 540px; width: 95%;">
+    <!-- Modal 4B: Return Borrowed Item Modal (تسجيل إرجاع المعدة) -->
+    <div class="storage-modal-backdrop" id="storage-store-return-modal" role="dialog" aria-modal="true" style="display: none;" dir="rtl">
+      <div class="storage-modal-box" style="max-width: 560px; width: 95%;">
         <div class="storage-modal-header" style="display: flex; justify-content: space-between; align-items: center;">
           <div>
-            <h3 style="margin: 0; font-size: 1.15rem; font-weight: 800; color: #0F172A;">استرجاع المعدة — Return Equipment</h3>
-            <span style="font-size: 0.85rem; color: #0D9488; font-weight: 700;" id="eq-return-equipment-name"></span>
+            <h3 style="margin: 0; font-size: 1.15rem; font-weight: 800; color: #0F172A;">تسجيل إرجاع المعدة</h3>
+            <span style="font-size: 0.85rem; color: #7C3AED; font-weight: 700;" id="store-return-item-title"></span>
           </div>
-          <button type="button" class="storage-modal-close" id="btn-close-return-equipment" style="background: none; border: none; font-size: 1.35rem; cursor: pointer; color: #94A3B8;">✕</button>
+          <button type="button" class="storage-modal-close" id="btn-close-store-return" style="background: none; border: none; font-size: 1.35rem; cursor: pointer; color: #94A3B8;">✕</button>
         </div>
-        <form id="return-equipment-form" novalidate>
-          <input type="hidden" id="eq-return-id" />
+        <form id="store-return-form" novalidate>
+          <input type="hidden" id="store-return-issue-id" />
           <div class="storage-modal-body">
-            <div style="background: #F0FDFA; border: 1px solid #99F6E4; border-radius: 8px; padding: 0.85rem 1rem; margin-bottom: 1rem; font-size: 0.88rem; color: #115E59;">
-              <div><strong>المستلم الحالي:</strong> <span id="eq-return-holder-name">-</span></div>
-              <div style="margin-top: 4px;"><strong>تاريخ التسليم:</strong> <span id="eq-return-lent-at">-</span></div>
+            <div style="background: #F5F3FF; border: 1px solid #DDD6FE; border-radius: 8px; padding: 0.75rem 0.95rem; margin-bottom: 0.9rem; font-size: 0.85rem; color: #5B21B6;">
+              <div>اسم الموظف: <strong id="store-return-emp-name">-</strong></div>
+              <div style="margin-top: 3px;">اسم المعدة: <strong id="store-return-item-name-display">-</strong></div>
+              <div style="margin-top: 3px;">الكمية المتبقية لدى الموظف: <strong id="store-return-remaining-display">0</strong></div>
             </div>
-            <div class="storage-field" style="margin-bottom: 0.5rem;">
-              <label class="storage-field-label" for="eq-return-notes">ملاحظات الاسترجاع (Return Notes - اختياري)</label>
-              <textarea id="eq-return-notes" class="storage-textarea" rows="2" maxlength="1000" placeholder="حالة المعدة عند الإرجاع أو أية ملاحظات..."></textarea>
+            <div class="storage-form-grid-2" style="margin-bottom: 0.9rem;">
+              <div class="storage-field">
+                <label class="storage-field-label" for="store-return-date"><span>تاريخ الإرجاع الفعلي</span> <span class="required">*</span></label>
+                <input type="date" id="store-return-date" class="storage-input" required />
+                <span class="storage-field-error" id="err-store-return-date"></span>
+              </div>
+              <div class="storage-field">
+                <label class="storage-field-label" for="store-return-time"><span>وقت الإرجاع الفعلي</span> <span class="required">*</span></label>
+                <input type="time" id="store-return-time" class="storage-input" required />
+                <span class="storage-field-error" id="err-store-return-time"></span>
+              </div>
+            </div>
+            <div class="storage-field" style="margin-bottom: 0.9rem;">
+              <label class="storage-field-label" for="store-return-qty"><span>الكمية المرتجعة (يدعم الإرجاع الجزئي)</span> <span class="required">*</span></label>
+              <input type="number" step="0.01" min="0.01" id="store-return-qty" class="storage-input" required />
+              <span class="storage-field-error" id="err-store-return-qty"></span>
+            </div>
+            <div class="storage-field">
+              <label class="storage-field-label" for="store-return-notes">حالة المعدة وملاحظات الإرجاع</label>
+              <textarea id="store-return-notes" class="storage-textarea" rows="2" maxlength="1000" placeholder="سليمة / تالفة / ناقصة أو أي ملاحظات عند الاستلام..."></textarea>
             </div>
           </div>
           <div class="storage-modal-footer">
-            <button type="button" class="storage-btn-secondary" id="btn-cancel-return-equipment">إلغاء</button>
-            <button type="submit" class="storage-btn-primary" id="btn-confirm-return-equipment" style="background: #0D9488; border-color: #0F766E;">تأكيد الاسترجاع</button>
+            <button type="button" class="storage-btn-secondary" id="btn-cancel-store-return">إلغاء</button>
+            <button type="submit" class="storage-btn-primary" id="btn-confirm-store-return" style="background: #7C3AED; border-color: #6D28D9;">تأكيد إرجاع المعدة</button>
           </div>
         </form>
       </div>
     </div>
 
-    <!-- Modal 6: Equipment Lending History Modal (سجل الإعارة) -->
-    <div class="storage-modal-backdrop" id="storage-equipment-history-modal" role="dialog" aria-modal="true" style="display: none;" dir="rtl">
-      <div class="storage-modal-box" style="max-width: 960px; width: 95%;">
+    <!-- Modal 5: Inventory Adjustment Modal (تسوية / تعديل المخزون) -->
+    <div class="storage-modal-backdrop" id="storage-store-adjust-modal" role="dialog" aria-modal="true" style="display: none;" dir="rtl">
+      <div class="storage-modal-box" style="max-width: 590px; width: 95%;">
         <div class="storage-modal-header" style="display: flex; justify-content: space-between; align-items: center;">
-          <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
-            <h3 style="margin: 0; font-size: 1.15rem; font-weight: 800; color: #0F172A;">سجل إعارة المعدة: <span id="eq-history-equipment-name">-</span></h3>
-            <span id="eq-history-equipment-status"></span>
+          <div>
+            <h3 style="margin: 0; font-size: 1.15rem; font-weight: 800; color: #0F172A;">تسوية وتعديل رصيد المخزون</h3>
+            <span style="font-size: 0.85rem; color: #B45309; font-weight: 700;" id="store-adj-item-title"></span>
           </div>
-          <button type="button" class="storage-modal-close" id="btn-close-equipment-history" style="background: none; border: none; font-size: 1.35rem; cursor: pointer; color: #94A3B8;">✕</button>
+          <button type="button" class="storage-modal-close" id="btn-close-store-adj" style="background: none; border: none; font-size: 1.35rem; cursor: pointer; color: #94A3B8;">✕</button>
         </div>
-        <div class="storage-modal-body" style="max-height: 65vh; overflow-y: auto;">
-          <div style="overflow-x: auto;">
-            <table class="storage-table" style="width: 100%; border-collapse: collapse; text-align: right; font-size: 0.85rem;">
-              <thead>
-                <tr>
-                  <th>الموظف</th>
-                  <th>تاريخ ووقت التسليم</th>
-                  <th>ملاحظات التسليم</th>
-                  <th>تاريخ ووقت الاسترجاع</th>
-                  <th>ملاحظات الاسترجاع</th>
-                  <th>بواسطة</th>
-                  <th>الحالة</th>
-                </tr>
-              </thead>
-              <tbody id="eq-history-tbody">
-                <tr><td colspan="7" style="text-align: center; padding: 1.5rem; color: #94A3B8;">جاري تحميل السجل...</td></tr>
-              </tbody>
-            </table>
+        <form id="store-adjust-form" novalidate>
+          <input type="hidden" id="store-adj-item-id" />
+          <div class="storage-modal-body">
+            <div style="background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 8px; padding: 0.65rem 0.9rem; margin-bottom: 0.9rem; font-size: 0.84rem; color: #92400E;">
+              الرصيد الحالي: <strong id="store-adj-current-stats">-</strong>
+            </div>
+            <div class="storage-form-grid-2" style="margin-bottom: 0.9rem;">
+              <div class="storage-field">
+                <label class="storage-field-label" for="store-adj-type"><span>نوع التسوية</span> <span class="required">*</span></label>
+                <select id="store-adj-type" class="storage-select" required>
+                  <option value="ADDITIONAL_STOCK">إضافة رصيد وارد (+)</option>
+                  <option value="DAMAGED">تالف / هالك (−)</option>
+                  <option value="LOST">مفقود (−)</option>
+                  <option value="PHYSICAL_CORRECTION">تصحيح جرد فعلي</option>
+                </select>
+              </div>
+              <div class="storage-field">
+                <label class="storage-field-label" for="store-adj-qty"><span>الكمية</span> <span class="required">*</span></label>
+                <input type="number" step="0.01" min="0.01" id="store-adj-qty" class="storage-input" required placeholder="1" />
+                <span class="storage-field-error" id="err-store-adj-qty"></span>
+              </div>
+            </div>
+            <div class="storage-field" id="store-adj-direction-wrap" style="display: none; margin-bottom: 0.9rem;">
+              <label class="storage-field-label" for="store-adj-direction">اتجاه تصحيح الجرد</label>
+              <select id="store-adj-direction" class="storage-select">
+                <option value="INCREASE">زيادة بالرصيد الفعلي (+)</option>
+                <option value="DECREASE">عجز / نقص بالرصيد الفعلي (−)</option>
+              </select>
+            </div>
+            <div class="storage-form-grid-2" style="margin-bottom: 0.9rem;">
+              <div class="storage-field">
+                <label class="storage-field-label" for="store-adj-date"><span>التاريخ</span> <span class="required">*</span></label>
+                <input type="date" id="store-adj-date" class="storage-input" required />
+              </div>
+              <div class="storage-field">
+                <label class="storage-field-label" for="store-adj-time"><span>الوقت</span> <span class="required">*</span></label>
+                <input type="time" id="store-adj-time" class="storage-input" required />
+              </div>
+            </div>
+            <div class="storage-field" style="margin-bottom: 0.9rem;">
+              <label class="storage-field-label" for="store-adj-resp-select"><span>الموظف المسؤول</span> <span class="required">*</span></label>
+              <select id="store-adj-resp-select" class="storage-select" required>
+                <option value="">-- اختر الموظف المسؤول --</option>
+              </select>
+              <span class="storage-field-error" id="err-store-adj-resp"></span>
+            </div>
+            <div class="storage-field">
+              <label class="storage-field-label" for="store-adj-reason"><span>السبب</span> <span class="required">*</span></label>
+              <textarea id="store-adj-reason" class="storage-textarea" rows="2" maxlength="500" required placeholder="سبب التسوية أو التعديل..."></textarea>
+              <span class="storage-field-error" id="err-store-adj-reason"></span>
+            </div>
           </div>
-        </div>
-        <div class="storage-modal-footer">
-          <button type="button" class="storage-btn-secondary" id="btn-footer-close-equipment-history">إغلاق</button>
-        </div>
+          <div class="storage-modal-footer">
+            <button type="button" class="storage-btn-secondary" id="btn-cancel-store-adj">إلغاء</button>
+            <button type="submit" class="storage-btn-primary" id="btn-confirm-store-adj" style="background: #D97706; border-color: #B45309;">حفظ التسوية</button>
+          </div>
+        </form>
       </div>
     </div>
 
@@ -4187,6 +4449,9 @@
         <button type="button" class="mgmt-nav-tab" data-tab="alerts" id="tab-mgmt-alerts">
           <span>التنبيهات التشغيلية</span>
           <span class="mgmt-alert-badge-count" id="tab-alerts-count" style="display:none;">0</span>
+        </button>
+        <button type="button" class="mgmt-nav-tab" data-tab="custody" id="tab-mgmt-custody" style="display: none;">
+          <span>العهدة</span>
         </button>
       </nav>
 
@@ -4616,6 +4881,37 @@
             <div class="finance-nav-card-footer">
               <span class="finance-nav-card-action">
                 <span>عرض قسم الإنتاج ←</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+              </span>
+            </div>
+          </div>
+
+          <!-- Card 8: Cash Custody - العهدة (Visible exclusively to Rana) -->
+          <div class="finance-nav-card" id="mgmt-card-custody" data-route="/management/custody" tabindex="0" role="button" style="display: none; border-color: #0d9488;">
+            <div class="finance-nav-card-header">
+              <div class="finance-nav-card-icon" style="background: linear-gradient(135deg, #0f766e, #0d9488); color: #ffffff;">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg>
+              </div>
+              <span class="finance-nav-card-badge" style="background:#ccfbf1;color:#0f766e;">متابعة مالية</span>
+            </div>
+            <div class="finance-nav-card-body">
+              <h3 class="finance-nav-card-title">العهدة</h3>
+              <span class="finance-nav-card-subtitle">عهدة المصنع وعهدة الشركة والمصروفات الشخصية</span>
+              <p class="finance-nav-card-desc">إدارة ومتابعة العهد النقدية والمصروفات اليومية للموظفين والإدارة بالجنيه المصري مع السجلات التاريخية.</p>
+            </div>
+            <div class="finance-nav-card-stats">
+              <div class="finance-nav-stat">
+                <span class="finance-nav-stat-label">الأقسام</span>
+                <span class="finance-nav-stat-value">2 قسم رئيسي</span>
+              </div>
+              <div class="finance-nav-stat">
+                <span class="finance-nav-stat-label">العملة</span>
+                <span class="finance-nav-stat-value">EGP</span>
+              </div>
+            </div>
+            <div class="finance-nav-card-footer">
+              <span class="finance-nav-card-action">
+                <span>الدخول إلى العهدة ←</span>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
               </span>
             </div>
@@ -6223,6 +6519,292 @@
       </div>
     </div>
 
+    <!-- ========================================================================
+         9. RANA EXCLUSIVE: CASH CUSTODY (العهدة) VIEW
+         ======================================================================== -->
+    <div id="mgmt-view-custody" class="mgmt-subview" style="display: none;">
+      <div class="custody-breadcrumb-bar">
+        <div class="custody-breadcrumb-right" id="custody-breadcrumb">
+          <h2 class="custody-page-heading" id="custody-current-title">العهدة</h2>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="custody-btn custody-btn-outline" id="custody-btn-back">
+            <span>← رجوع</span>
+          </button>
+          <button type="button" class="custody-btn custody-btn-outline" id="custody-btn-back-hub">
+            <span>العودة للرئيسية</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Access Denied Banner (if accessed directly by unauthorized account) -->
+      <div id="custody-denied-banner" class="custody-empty-box" style="display:none;color:#b91c1c;border-color:#fecaca;background:#fef2f2;">
+        عذراً، قسم العهدة مخصص حصرياً لحساب الأستاذة رنا في الإدارة.
+      </div>
+
+      <!-- Panel 1: Main Custody Two Cards (Factory vs Company & Personal) -->
+      <div id="custody-panel-main" style="display:none;">
+        <div class="custody-section-grid">
+          <div class="finance-nav-card" id="custody-card-factory" tabindex="0" role="button">
+            <div class="finance-nav-card-header">
+              <div class="finance-nav-card-icon" style="background:linear-gradient(135deg,#0f766e,#14b8a6);color:#ffffff;">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-7 5V8l-7 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/></svg>
+              </div>
+              <span class="finance-nav-card-badge" style="background:#ccfbf1;color:#0f766e;">Factory</span>
+            </div>
+            <div class="finance-nav-card-body">
+              <h3 class="finance-nav-card-title">عهدة المصنع</h3>
+              <span class="finance-nav-card-subtitle">Factory Cash Custody</span>
+              <p class="finance-nav-card-desc">متابعة عهد موظفي المصنع (أشرف، معاذ، محمد نجاح، وإضافة موظفين جدد) مع الجداول اليومية المستقلة.</p>
+            </div>
+            <div class="finance-nav-card-stats">
+              <div class="finance-nav-stat">
+                <span class="finance-nav-stat-label">عدد الموظفين</span>
+                <span class="finance-nav-stat-value" id="custody-main-factory-accounts">3</span>
+              </div>
+              <div class="finance-nav-stat">
+                <span class="finance-nav-stat-label">إجمالي المنصرف</span>
+                <span class="finance-nav-stat-value" id="custody-main-factory-total">0.00 EGP</span>
+              </div>
+            </div>
+            <div class="finance-nav-card-footer">
+              <span class="finance-nav-card-action">
+                <span>فتح عهدة المصنع ←</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+              </span>
+            </div>
+          </div>
+
+          <div class="finance-nav-card" id="custody-card-company" tabindex="0" role="button">
+            <div class="finance-nav-card-header">
+              <div class="finance-nav-card-icon" style="background:linear-gradient(135deg,#4f46e5,#0284c7);color:#ffffff;">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+              </div>
+              <span class="finance-nav-card-badge" style="background:#e0e7ff;color:#4338ca;">Company & Personal</span>
+            </div>
+            <div class="finance-nav-card-body">
+              <h3 class="finance-nav-card-title">عهدة الشركة والمصروفات الشخصية</h3>
+              <span class="finance-nav-card-subtitle">Company & Personal Expenses</span>
+              <p class="finance-nav-card-desc">كشوف مستقلة تماماً لكل من: معاذ، رنا، وم/ محمد دهـا مع فصل كامل عن معاملات المصنع.</p>
+            </div>
+            <div class="finance-nav-card-stats">
+              <div class="finance-nav-stat">
+                <span class="finance-nav-stat-label">الكشوف المستقلة</span>
+                <span class="finance-nav-stat-value" id="custody-main-company-accounts">3</span>
+              </div>
+              <div class="finance-nav-stat">
+                <span class="finance-nav-stat-label">إجمالي المنصرف</span>
+                <span class="finance-nav-stat-value" id="custody-main-company-total">0.00 EGP</span>
+              </div>
+            </div>
+            <div class="finance-nav-card-footer">
+              <span class="finance-nav-card-action">
+                <span>فتح عهدة الشركة ←</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Panel 2: Factory Employee Selection -->
+      <div id="custody-panel-factory" style="display:none;">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:1rem;">
+          <div>
+            <h3 style="margin:0;font-size:1.1rem;font-weight:800;color:#0f172a;">موظفو عهدة المصنع (Factory)</h3>
+            <span style="font-size:0.84rem;color:#64748b;">اختر بطاقة الموظف لعرض وتسجيل الكشف المالي الخاص به يومياً</span>
+          </div>
+          <button type="button" class="custody-btn custody-btn-primary" id="custody-btn-open-add-emp">
+            <span>+ إضافة موظف جديد</span>
+          </button>
+        </div>
+        <div class="custody-owner-grid" id="custody-factory-cards-grid"></div>
+      </div>
+
+      <!-- Panel 3: Company & Personal Expenses (3 Fixed Independent Cards) -->
+      <div id="custody-panel-company" style="display:none;">
+        <div style="margin-bottom:1rem;">
+          <h3 style="margin:0;font-size:1.1rem;font-weight:800;color:#0f172a;">عهدة الشركة والمصروفات الشخصية</h3>
+          <span style="font-size:0.84rem;color:#64748b;">ثلاثة كشوف مالية منفصلة ومستقلة تماماً (معاذ / رنا / م/ محمد دهـا)</span>
+        </div>
+        <div class="custody-owner-grid" id="custody-company-cards-grid"></div>
+      </div>
+
+      <!-- Panel 4: Individual Financial Sheet -->
+      <div id="custody-panel-sheet" style="display:none;">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:1rem;">
+          <div>
+            <span id="custody-sheet-section-badge" class="finance-nav-card-badge" style="margin-bottom:6px;display:inline-block;"></span>
+            <h3 id="custody-sheet-owner-title" style="margin:0;font-size:1.25rem;font-weight:800;color:#0f172a;"></h3>
+          </div>
+          <button type="button" class="custody-btn custody-btn-primary" id="custody-btn-open-add-tx">
+            <span>+ إضافة حركة جديدة</span>
+          </button>
+        </div>
+
+        <!-- Overall Financial Summary -->
+        <div class="custody-summary-strip">
+          <div class="custody-summary-box">
+            <div class="custody-summary-label">إجمالي عدد الحركات (الكشف بالكامل)</div>
+            <div class="custody-summary-value" id="custody-sum-total-count">0</div>
+          </div>
+          <div class="custody-summary-box">
+            <div class="custody-summary-label">إجمالي المبالغ المنصرفة (EGP)</div>
+            <div class="custody-summary-value amount-accent" id="custody-sum-total-spent">0.00 EGP</div>
+          </div>
+          <div class="custody-summary-box">
+            <div class="custody-summary-label">تاريخ آخر حركة</div>
+            <div class="custody-summary-value" id="custody-sum-latest-date" style="font-size:1.05rem;">—</div>
+          </div>
+          <div class="custody-summary-box">
+            <div class="custody-summary-label">الأيام المسجلة بالتاريخ</div>
+            <div class="custody-summary-value" id="custody-sum-days-count">0</div>
+          </div>
+        </div>
+
+        <!-- Filters & Historical Date Navigation -->
+        <div class="custody-filters-card">
+          <div class="custody-filter-field">
+            <label for="custody-filter-history-date">الانتقال السريع لتاريخ مسجل</label>
+            <select id="custody-filter-history-date" class="custody-select">
+              <option value="">-- عرض كافة التواريخ --</option>
+            </select>
+          </div>
+          <div class="custody-filter-field">
+            <label for="custody-filter-from-date">من تاريخ</label>
+            <input type="date" id="custody-filter-from-date" class="custody-input" />
+          </div>
+          <div class="custody-filter-field">
+            <label for="custody-filter-to-date">إلى تاريخ</label>
+            <input type="date" id="custody-filter-to-date" class="custody-input" />
+          </div>
+          <div class="custody-filter-field">
+            <label for="custody-filter-payment">طريقة الدفع</label>
+            <select id="custody-filter-payment" class="custody-select">
+              <option value="ALL">الكل</option>
+              <option value="InstaPay">انستاباي (InstaPay)</option>
+              <option value="Cash">نقدي (Cash)</option>
+              <option value="Vodafone Cash">فودافون كاش (Vodafone Cash)</option>
+            </select>
+          </div>
+          <div class="custody-filter-field">
+            <label for="custody-filter-search">بحث (بيان / مستفيد / رقم / ملاحظات)</label>
+            <input type="text" id="custody-filter-search" class="custody-input" placeholder="ابحث هنا..." />
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button type="button" class="custody-btn custody-btn-primary" id="custody-btn-apply-filters">تصفية</button>
+            <button type="button" class="custody-btn custody-btn-outline" id="custody-btn-reset-filters">إعادة تعيين</button>
+          </div>
+        </div>
+
+        <!-- Daily Grouped Transaction Tables Container -->
+        <div id="custody-daily-tables-container"></div>
+      </div>
+
+      <!-- Modal 1: Add Factory Employee -->
+      <div class="custody-modal-backdrop" id="custody-modal-add-emp" role="dialog" aria-modal="true">
+        <div class="custody-modal-dialog" style="max-width:440px;">
+          <div class="custody-modal-header">
+            <h4 class="custody-modal-title">إضافة موظف جديد لعهدة المصنع</h4>
+            <button type="button" class="custody-btn custody-btn-outline custody-btn-sm" id="custody-close-add-emp">✕</button>
+          </div>
+          <form id="custody-form-add-emp" novalidate>
+            <div class="custody-modal-body">
+              <div class="custody-error-banner" id="custody-add-emp-error"></div>
+              <div class="custody-form-group">
+                <label for="custody-new-emp-name">اسم الموظف <span style="color:#dc2626;">*</span></label>
+                <input type="text" id="custody-new-emp-name" class="custody-input" required maxlength="150" placeholder="مثال: أحمد علي" />
+              </div>
+            </div>
+            <div class="custody-modal-footer">
+              <button type="button" class="custody-btn custody-btn-outline" id="custody-cancel-add-emp">إلغاء</button>
+              <button type="submit" class="custody-btn custody-btn-primary" id="custody-submit-add-emp">حفظ الموظف</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Modal 2: Add / Edit Custody Transaction -->
+      <div class="custody-modal-backdrop" id="custody-modal-tx" role="dialog" aria-modal="true">
+        <div class="custody-modal-dialog">
+          <div class="custody-modal-header">
+            <h4 class="custody-modal-title" id="custody-modal-tx-title">إضافة حركة جديدة</h4>
+            <button type="button" class="custody-btn custody-btn-outline custody-btn-sm" id="custody-close-tx-modal">✕</button>
+          </div>
+          <form id="custody-form-tx" novalidate>
+            <div class="custody-modal-body">
+              <div class="custody-error-banner" id="custody-tx-error"></div>
+              <input type="hidden" id="custody-tx-edit-id" value="" />
+              <div class="custody-form-row">
+                <div class="custody-form-group">
+                  <label for="custody-tx-date">تاريخ الحركة <span style="color:#dc2626;">*</span></label>
+                  <input type="date" id="custody-tx-date" class="custody-input" required />
+                </div>
+                <div class="custody-form-group">
+                  <label for="custody-tx-time">وقت الحركة <span style="color:#dc2626;">*</span></label>
+                  <input type="time" id="custody-tx-time" class="custody-input" required />
+                </div>
+              </div>
+              <div class="custody-form-row">
+                <div class="custody-form-group">
+                  <label for="custody-tx-amount">المبلغ (EGP) <span style="color:#dc2626;">*</span></label>
+                  <input type="number" step="0.01" min="0.01" id="custody-tx-amount" class="custody-input" required placeholder="0.00" />
+                </div>
+                <div class="custody-form-group">
+                  <label for="custody-tx-method">طريقة الدفع <span style="color:#dc2626;">*</span></label>
+                  <select id="custody-tx-method" class="custody-select" required>
+                    <option value="">-- اختر طريقة الدفع --</option>
+                    <option value="InstaPay">انستاباي (InstaPay)</option>
+                    <option value="Cash">نقدي (Cash)</option>
+                    <option value="Vodafone Cash">فودافون كاش (Vodafone Cash)</option>
+                  </select>
+                </div>
+              </div>
+              <div class="custody-form-row">
+                <div class="custody-form-group">
+                  <label for="custody-tx-recipient">رقم المستلم</label>
+                  <input type="text" id="custody-tx-recipient" class="custody-input" maxlength="100" placeholder="رقم الهاتف / المحفظة / الحساب" />
+                </div>
+                <div class="custody-form-group">
+                  <label for="custody-tx-beneficiary">إلى / المستفيد <span style="color:#dc2626;">*</span></label>
+                  <input type="text" id="custody-tx-beneficiary" class="custody-input" required maxlength="200" placeholder="اسم الشخص أو الجهة" />
+                </div>
+              </div>
+              <div class="custody-form-group">
+                <label for="custody-tx-desc">البيان / وصف الحركة <span style="color:#dc2626;">*</span></label>
+                <input type="text" id="custody-tx-desc" class="custody-input" required maxlength="500" placeholder="وصف تفصيلي للمصروف أو العهدة" />
+              </div>
+              <div class="custody-form-group">
+                <label for="custody-tx-notes">ملاحظات</label>
+                <textarea id="custody-tx-notes" class="custody-textarea" rows="2" maxlength="1000" placeholder="أي ملاحظات إضافية (اختياري)"></textarea>
+              </div>
+            </div>
+            <div class="custody-modal-footer">
+              <button type="button" class="custody-btn custody-btn-outline" id="custody-cancel-tx-modal">إلغاء</button>
+              <button type="submit" class="custody-btn custody-btn-primary" id="custody-submit-tx-btn">حفظ الحركة</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Modal 3: Explicit Confirmation Dialog for Edit / Delete -->
+      <div class="custody-modal-backdrop" id="custody-modal-confirm" role="dialog" aria-modal="true" style="z-index:12050;">
+        <div class="custody-modal-dialog" style="max-width:430px;">
+          <div class="custody-modal-header">
+            <h4 class="custody-modal-title" id="custody-confirm-title">تأكيد الإجراء</h4>
+            <button type="button" class="custody-btn custody-btn-outline custody-btn-sm" id="custody-confirm-close">✕</button>
+          </div>
+          <div class="custody-modal-body">
+            <p id="custody-confirm-message" style="margin:0;color:#1e293b;line-height:1.6;font-weight:600;"></p>
+          </div>
+          <div class="custody-modal-footer">
+            <button type="button" class="custody-btn custody-btn-outline" id="custody-confirm-cancel">تراجع</button>
+            <button type="button" class="custody-btn custody-btn-primary" id="custody-confirm-ok">نعم، تأكيد</button>
+          </div>
+        </div>
+      </div>
+    </div> <!-- End mgmt-view-custody -->
+
   </div> <!-- End management-page-root -->
 
 
@@ -7517,340 +8099,6 @@
                 <th style="min-width: 90px;">إجمالي الهالك</th>
                 <th style="min-width: 100px;">حالة السداد</th>
                 <th style="min-width: 90px;">حالة العقد</th>
-                <th style="min-width: 100px; text-align: center;">الإجراءات</th>
-              </tr>
-            </thead>
-            <tbody id="finance-pos-history-body">
-              <!-- Rendered dynamically from actual PO database -->
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      <!-- ==================================================================
-           4. Factory Performance Highlight Card (Clean FaceStone White Card)
-           ================================================================== -->
-      <div class="finance-section-banner">
-        <h2>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
-          <span>أداء المصنع ونسبة التنفيذ</span>
-          <span class="finance-section-tag" id="finance-perf-section-tag">مؤشر كفاءة التشغيل</span>
-        </h2>
-        <div style="display: flex; align-items: center; gap: 10px;">
-          <span style="font-size: 0.8rem; color: #64748B; font-weight: 600;">مقارنة الكميات والأسعار المتوقعة مقابل الكميات والأسعار الفعلية بعد خصم الهالك</span>
-          <button type="button" class="finance-btn-view-details" id="finance-btn-perf-banner-details" title="عرض تفاصيل أداء المصنع والشفافية الحسابية">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-            <span>عرض التفاصيل</span>
-          </button>
-        </div>
-      </div>
-
-      <section class="finance-performance-section" aria-label="أداء المصنع ونسبة التنفيذ">
-        <div class="finance-perf-card">
-          <!-- Dial Block -->
-          <div class="finance-perf-dial-block">
-            <span class="finance-perf-title">نسبة التنفيذ / أداء المصنع</span>
-            <span class="finance-perf-value" id="finance-perf-percentage">0.00%</span>
-            <div class="finance-perf-badge" id="finance-perf-badge">
-              <span id="finance-perf-badge-text">أداء ممتاز</span>
-            </div>
-            <button type="button" class="finance-btn-view-details" id="finance-btn-perf-details" style="margin-top: 10px;" title="عرض تفاصيل أداء المصنع والشفافية الحسابية">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-              <span>عرض تفاصيل الأداء</span>
-            </button>
-          </div>
-
-          <!-- Expected vs Actual Breakdown -->
-          <div class="finance-perf-grid">
-            <div class="finance-perf-stat-box">
-              <span class="finance-perf-stat-label">الكمية المتوقعة (العقد)</span>
-              <span class="finance-perf-stat-qty" id="finance-perf-expected-qty">0.000 كجم</span>
-              <span class="finance-perf-stat-price" id="finance-perf-expected-price">0.00 ج.م</span>
-            </div>
-
-            <div class="finance-perf-stat-box highlight">
-              <span class="finance-perf-stat-label">الكمية المسلمة (الفعلية)</span>
-              <span class="finance-perf-stat-qty" id="finance-perf-actual-qty">0.000 كجم</span>
-              <span class="finance-perf-stat-price" id="finance-perf-actual-price">0.00 ج.م</span>
-            </div>
-
-            <div class="finance-perf-stat-box waste">
-              <span class="finance-perf-stat-label">إجمالي الهالك (النقل + التخزين)</span>
-              <span class="finance-perf-stat-qty" id="finance-perf-waste-qty">0.000 كجم</span>
-              <span class="finance-perf-stat-price" id="finance-perf-waste-price">0.00 ج.م</span>
-            </div>
-
-            <div class="finance-perf-stat-box">
-              <span class="finance-perf-stat-label">الكمية المتبقية</span>
-              <span class="finance-perf-stat-qty" id="finance-perf-remaining-qty">0.000 كجم</span>
-              <span class="finance-perf-stat-price" id="finance-perf-remaining-price">0.00 ج.م</span>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- Table Section Card (17 Columns) -->
-      <section class="finance-table-card" aria-label="جدول البيانات المالية">
-        <div class="finance-table-header">
-          <div class="finance-table-heading">
-            <span>سجل أوامر الشراء والبيانات المالية</span>
-            <span class="finance-table-count-badge" id="finance-table-count">17 عمود مالي معتمد</span>
-          </div>
-
-          <div style="display: flex; align-items: center; gap: 8px;">
-            <label for="finance-page-size-select" style="font-size: 0.8rem; font-weight: 700; color: #4B5563;">صفوف بالصفحة:</label>
-            <select id="finance-page-size-select" class="finance-input finance-select" style="width: 70px; height: 32px; padding: 0 6px;">
-              <option value="10" selected>10</option>
-              <option value="25">25</option>
-              <option value="50">50</option>
-            </select>
-          </div>
-        </div>
-
-        <!-- Scrollable Table -->
-        <div class="finance-table-scroll" id="finance-table-scroll">
-          <table class="finance-table" id="finance-management-table">
-            <thead>
-              <tr>
-                <th class="th-sticky-right">PO</th>
-                <th>المورد</th>
-                <th>تاريخ أمر الشراء</th>
-                <th>كمية أمر الشراء</th>
-                <th>قيمة أمر الشراء</th>
-                <th>سعر الكيلوجرام</th>
-                <th>الكمية التي تم توريدها</th>
-                <th>قيمة الكمية التي تم توريدها</th>
-                <th>الكمية المتبقية</th>
-                <th>القيمة المتبقية</th>
-                <th>عدد النقلات</th>
-                <th>الكمية المعتمدة</th>
-                <th>الكمية الهالك / الغير معتمدة</th>
-                <th>المبلغ المدفوع</th>
-                <th>المبلغ المستحق</th>
-                <th>حالة السداد</th>
-                <th>رقم الفاتورة</th>
-              </tr>
-            </thead>
-            <tbody id="finance-table-body">
-              <!-- Dynamically populated rows -->
-            </tbody>
-          </table>
-
-          <!-- Loading State -->
-          <div class="finance-table-state" id="finance-table-loading" style="display: none;">
-            <div class="finance-spinner"></div>
-            <div class="finance-table-state-title">جاري تحميل البيانات المالية المحدثة...</div>
-            <div class="finance-table-state-desc">يتم احتساب الكميات، النقلات، وموقف السداد من قاعدة البيانات.</div>
-          </div>
-
-          <!-- Empty State -->
-          <div class="finance-table-state" id="finance-table-empty" style="display: none;">
-            <div style="font-size: 2.5rem;">📄</div>
-            <div class="finance-table-state-title">لا توجد أوامر شراء مطابقة للبحث أو الفلتر المحدد</div>
-            <div class="finance-table-state-desc">جرّب تغيير كلمات البحث أو إعادة ضبط الفلاتر لعرض كافة البيانات.</div>
-          </div>
-
-          <!-- Error State -->
-          <div class="finance-table-state" id="finance-table-error" style="display: none;">
-            <div style="font-size: 2.5rem; color: #DC2626;">⚠️</div>
-            <div class="finance-table-state-title">فشل في تحميل البيانات المالية</div>
-            <div class="finance-table-state-desc finance-error-msg">حدث خطأ أثناء الاتصال بالخادم.</div>
-          </div>
-        </div>
-
-        <!-- Pagination Footer -->
-        <div class="finance-table-footer">
-          <div class="finance-pagination-info" id="finance-pagination-info">
-            عرض 0 إلى 0 من إجمالي 0 أمر شراء
-          </div>
-          <div class="finance-pagination-controls">
-            <button type="button" class="finance-page-btn" id="finance-btn-prev-page" title="الصفحة السابقة" disabled>
-              السابق
-            </button>
-            <div id="finance-page-numbers" style="display: inline-flex; gap: 4px;"></div>
-            <button type="button" class="finance-page-btn" id="finance-btn-next-page" title="الصفحة التالية" disabled>
-              التالي
-            </button>
-          </div>
-        </div>
-      </section>
-
-      </div> <!-- End 0. finance-dashboard-view -->
-
-      <!-- ==================================================================
-           5. Dedicated PO Details View (/finance/purchase-orders/:po)
-           ================================================================== -->
-      <div id="finance-po-details-view" style="display: none;">
-        <!-- Top Back Nav Bar -->
-        <div class="finance-subview-nav">
-          <button type="button" class="finance-btn-subview-back" id="finance-po-details-back-btn">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
-            <span>العودة إلى لوحة المالية الرئيسية</span>
-          </button>
-          <div class="finance-subview-title-pill">
-            <span>تفاصيل أمر الشراء: </span>
-            <strong id="po-detail-title-po-number" dir="ltr" style="font-family: monospace;">-</strong>
-          </div>
-        </div>
-
-        <!-- PO Hero Identity Card -->
-        <div class="finance-po-hero-card">
-          <div class="finance-po-hero-header">
-            <div class="finance-po-hero-main">
-              <span class="finance-po-hero-badge" id="po-detail-po-number">PO-000</span>
-              <div>
-                <h2 id="po-detail-company">شركة المورد</h2>
-                <div class="finance-po-hero-sub">
-                  <span id="po-detail-destination">الوجهة: -</span>
-                  <span class="sep">•</span>
-                  <span id="po-detail-material">المادة: -</span>
-                  <span class="sep">•</span>
-                  <span>تاريخ التعاقد: <strong id="po-detail-order-date" dir="ltr">-</strong></span>
-                </div>
-              </div>
-            </div>
-            <div class="finance-po-hero-badges">
-              <span class="finance-status-badge badge-neutral" id="po-detail-status">-</span>
-              <span class="finance-status-badge badge-neutral" id="po-detail-payment-status">-</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- PO KPI Tiles Grid -->
-        <div class="finance-po-summary-grid">
-          <div class="finance-summary-tile tile-accent">
-            <span class="finance-summary-tile-label">الكمية التعاقدية (المتوقعة)</span>
-            <span class="finance-summary-tile-val" id="po-detail-expected-qty">0.000 كجم</span>
-            <span class="finance-summary-tile-sub" id="po-detail-expected-val">القيمة المتوقعة: 0.00 ج.م</span>
-          </div>
-          <div class="finance-summary-tile tile-highlight">
-            <span class="finance-summary-tile-label">الكمية المسلمة (صافي بعد الهالك)</span>
-            <span class="finance-summary-tile-val" id="po-detail-delivered-qty" style="color: #059669;">0.000 كجم</span>
-            <span class="finance-summary-tile-sub" id="po-detail-delivered-val">القيمة المسلمة: 0.00 ج.م</span>
-          </div>
-          <div class="finance-summary-tile">
-            <span class="finance-summary-tile-label">الكمية المتبقية</span>
-            <span class="finance-summary-tile-val" id="po-detail-remaining-qty">0.000 كجم</span>
-            <span class="finance-summary-tile-sub" id="po-detail-remaining-val">القيمة المتبقية: 0.00 ج.م</span>
-          </div>
-          <div class="finance-summary-tile tile-waste">
-            <span class="finance-summary-tile-label">إجمالي الهالك (نقل + تخزين)</span>
-            <span class="finance-summary-tile-val" id="po-detail-total-waste" style="color: #DC2626;">0.000 كجم</span>
-            <span class="finance-summary-tile-sub" id="po-detail-waste-val">قيمة الهالك: 0.00 ج.م</span>
-          </div>
-          <div class="finance-summary-tile">
-            <span class="finance-summary-tile-label">هالك النقل وحركاته</span>
-            <span class="finance-summary-tile-val" id="po-detail-trans-waste">0.000 كجم</span>
-            <span class="finance-summary-tile-sub" id="po-detail-trans-moves">عدد النقلات: 0</span>
-          </div>
-          <div class="finance-summary-tile">
-            <span class="finance-summary-tile-label">هالك التخزين</span>
-            <span class="finance-summary-tile-val" id="po-detail-storage-waste">0.000 كجم</span>
-            <span class="finance-summary-tile-sub" id="po-detail-storage-qty">إجمالي التخزين: 0.000 كجم</span>
-          </div>
-          <div class="finance-summary-tile">
-            <span class="finance-summary-tile-label">سعر الكيلوجرام المتفق عليه</span>
-            <span class="finance-summary-tile-val" id="po-detail-ton-price" style="color: #D97706;">0.00 ج.م</span>
-            <span class="finance-summary-tile-sub">سعر تعاقدي رسمي</span>
-          </div>
-          <div class="finance-summary-tile">
-            <span class="finance-summary-tile-label">نسبة تنفيذ أمر الشراء</span>
-            <span class="finance-summary-tile-val" id="po-detail-perf-pct" style="color: #1D4ED8;">0.00%</span>
-            <span class="finance-summary-tile-sub">بناءً على الصافي المستلم</span>
-          </div>
-        </div>
-
-        <!-- Payment Status Management & Audit Box (Requirements 14-18) -->
-        <div class="finance-card finance-payment-card">
-          <div class="finance-card-header">
-            <div class="finance-card-title">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
-              <span>إدارة حالة السداد والمدفوعات</span>
-            </div>
-            <div class="finance-payment-meta">
-              <span>المبلغ المدفوع: <strong id="po-detail-paid-amt" style="color: #059669;">0.00 ج.م</strong></span>
-              <span class="sep">|</span>
-              <span>المبلغ المستحق: <strong id="po-detail-outstanding-amt" style="color: #DC2626;">0.00 ج.م</strong></span>
-            </div>
-          </div>
-
-          <div class="finance-payment-content">
-            <!-- Current Status & Edit controls -->
-            <div class="finance-payment-controls-row">
-              <div class="finance-payment-current">
-                <span class="finance-payment-label">حالة السداد الحالية:</span>
-                <span class="finance-status-badge badge-neutral" id="po-detail-current-payment-badge">غير مدفوع</span>
-              </div>
-
-              <!-- Only visible / active for Finance Director (Requirement 16) -->
-              <div class="finance-payment-director-actions" id="po-detail-director-controls" style="display: none;">
-                <label for="po-detail-payment-select" class="finance-payment-label">تغيير حالة السداد:</label>
-                <select id="po-detail-payment-select" class="finance-input finance-select">
-                  <option value="غير مدفوع">غير مدفوع</option>
-                  <option value="مدفوع جزئياً">مدفوع جزئياً</option>
-                  <option value="مدفوع بالكامل">مدفوع بالكامل</option>
-                  <option value="معلق">معلق</option>
-                </select>
-                <input type="text" id="po-detail-payment-notes" class="finance-input" placeholder="ملاحظات الاعتماد (اختياري)..." style="flex: 1; min-width: 180px;" />
-                <button type="button" class="finance-btn-action-primary" id="po-detail-btn-save-payment">
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-                  <span>حفظ وتحديث الحالة</span>
-                </button>
-              </div>
-
-              <!-- Non-director notice (Requirement 17) -->
-              <div class="finance-payment-readonly-note" id="po-detail-readonly-controls" style="display: none;">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
-                <span>تعديل حالة السداد متاح حصرياً للمدير المالي (Finance Director).</span>
-              </div>
-            </div>
-
-            <!-- Live Status Alert Message Container -->
-            <div id="po-detail-payment-alert" class="finance-alert" style="display: none;"></div>
-
-            <!-- Payment Audit Trail Table (Requirement 18) -->
-            <div class="finance-audit-section">
-              <h4 style="margin: 1rem 0 0.5rem; font-size: 0.9rem; color: #475569;">سجل تدقيق تغييرات حالة الدفع</h4>
-              <div class="finance-table-scroll">
-                <table class="finance-table finance-table-compact">
-                  <thead>
-                    <tr>
-                      <th>الحالة السابقة</th>
-                      <th>الحالة الجديدة</th>
-                      <th>القائم بالتغيير</th>
-                      <th>التاريخ والوقت</th>
-                      <th>ملاحظات</th>
-                    </tr>
-                  </thead>
-                  <tbody id="po-detail-audit-tbody">
-                    <!-- Loaded dynamically -->
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Chronological Timeline History (Requirement 9) -->
-        <div class="finance-card">
-          <div class="finance-card-header">
-            <div class="finance-card-title">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-              <span>التسلسل الزمني التاريخي لأمر الشراء (Chronological Timeline)</span>
-            </div>
-            <span style="font-size: 0.8rem; color: #64748B;">كافة الحركات المسجلة فعلياً في قاعدة البيانات</span>
-          </div>
-          <div class="finance-timeline" id="po-detail-timeline-list">
-            <!-- Dynamically populated events -->
-          </div>
-        </div>
-
-        <!-- Transportation Records Table for this PO -->
-        <div class="finance-card">
-          <div class="finance-card-header">
-            <div class="finance-card-title">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
-              <span>سجل حركات النقل الفعلية لأمر الشراء</span>
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#38BDF8" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16l4-2 4 2 4-2 4 2V4a2 2 0 0 0-2-2z"/><path d="M9 7h6M9 11h6M9 15h4"/></svg>
           <span id="fin-modal-title-text">إنشاء فاتورة مشروع جديدة — منظومة الفواتير</span>
         </div>
@@ -9953,23 +10201,36 @@
       <!-- VIEW 4: REPORTS HISTORY (سجل الفحوصات والتقارير المعتمدة) -->
       <section class="lab-panel" id="lab-panel-history" role="tabpanel" aria-labelledby="lab-form-tab-history" style="display: none;">
         <div class="lab-list-card">
-          <div class="lab-list-head">
+          <div class="lab-list-head" style="align-items: flex-start;">
             <div>
-              <h3 id="lab-history-title">سجل تقارير الفحص المخبري المعتمدة</h3>
-              <p class="lab-hint" style="margin: 4px 0 0;">استعراض كافة الفحوصات والبحث برقم العينة الخاص أو برقم الدفعة المشترك، وطباعة الشهادة الرسمية.</p>
+              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                <h3 id="lab-history-title">سجل تقارير الفحص المخبري المعتمدة</h3>
+                <span class="lab-badge" id="lab-hist-total-badge" style="background:#EFF6FF;color:#1D4ED8;font-weight:800;">0 سجل</span>
+              </div>
+              <p class="lab-hint" style="margin: 4px 0 0;">استعراض كافة سجلات الفحص الكيميائي والفيزيائي والبحث برقم العينة أو المرجع أو اسم المادة، مع النتائج والمرفقات والطباعة الرسمية.</p>
             </div>
-            <div class="lab-filters">
-              <select class="lab-select" id="lab-hist-f-section">
+            <div class="lab-filters" style="align-items:center; justify-content:flex-end;">
+              <select class="lab-select" id="lab-hist-f-section" title="تصفية حسب القسم">
                 <option value="ALL">كل الأقسام</option>
                 <option value="PHYSICAL">المعمل الفيزيائي</option>
                 <option value="CHEMICAL">المعمل الكيميائي</option>
               </select>
-              <select class="lab-select" id="lab-hist-f-comply">
+              <select class="lab-select" id="lab-hist-f-comply" title="حالة المطابقة">
                 <option value="ALL">كل حالات المطابقة</option>
-                <option value="COMPLY">مطابق (Comply)</option>
-                <option value="NOT_COMPLIED">غير مطابق (Not Complied)</option>
+                <option value="COMPLY">مطابق (COMPLY)</option>
+                <option value="NOT_COMPLIED">غير مطابق (NOT COMPLIED)</option>
+                <option value="PENDING">بانتظار المطابقة (PENDING)</option>
               </select>
-              <input type="text" class="lab-input" id="lab-hist-f-search" placeholder="بحث برقم العينة / رقم الدفعة...">
+              <select class="lab-select" id="lab-hist-f-status" title="حالة الاعتماد">
+                <option value="ALL">كل حالات الاعتماد</option>
+                <option value="APPROVED">معتمد (APPROVED)</option>
+                <option value="PENDING">قيد المراجعة (PENDING)</option>
+                <option value="REJECTED">مرفوض (REJECTED)</option>
+              </select>
+              <input type="date" class="lab-input" id="lab-hist-f-from" title="من تاريخ" style="max-width:145px;">
+              <input type="date" class="lab-input" id="lab-hist-f-to" title="إلى تاريخ" style="max-width:145px;">
+              <input type="text" class="lab-input" id="lab-hist-f-search" placeholder="بحث بالمرجع / المادة / المورد / الفاحص..." style="min-width:210px;">
+              <button type="button" class="lab-btn lab-btn-outline" id="lab-hist-reset-btn" title="إعادة تعيين الفلاتر" style="padding:7px 11px;font-size:0.76rem;">إعادة تعيين</button>
               <button type="button" class="lab-btn lab-btn-outline" id="lab-hist-refresh-btn" title="تحديث السجل">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
               </button>
@@ -9979,22 +10240,36 @@
             <table class="lab-table">
               <thead>
                 <tr>
-                  <th>رقم العينة</th>
-                  <th>رقم الدفعة (Batch No)</th>
-                  <th>القسم</th>
-                  <th>مسمى العينة</th>
-                  <th>تاريخ الاستلام</th>
-                  <th>تاريخ التقرير</th>
-                  <th>المطابقة (ASTM C1240)</th>
-                  <th>الفاحص / مدير المعمل</th>
-                  <th>حالة الاعتماد</th>
+                  <th>رقم العينة / المرجع</th>
+                  <th>القسم / المسار</th>
+                  <th>اسم المادة / العينة</th>
+                  <th>المورد والكمية</th>
+                  <th>تاريخ العينة والتحليل</th>
+                  <th>نتائج التحليل المخبري</th>
+                  <th>الملاحظات والفاحص / الموظف</th>
+                  <th>حالة الاعتماد والمرفقات</th>
                   <th>إجراءات</th>
                 </tr>
               </thead>
               <tbody id="lab-history-tbody">
-                <tr><td colspan="10" class="lab-loading">جاري التحميل...</td></tr>
+                <tr><td colspan="9" class="lab-loading">جاري التحميل...</td></tr>
               </tbody>
             </table>
+          </div>
+          <div id="lab-hist-pagination" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-top:14px;padding-top:10px;border-top:1px solid #E2E8F0;font-size:0.82rem;color:#475569;">
+            <div id="lab-hist-page-info">عرض 0 من 0 سجل</div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <label for="lab-hist-page-size" style="font-weight:700;">لكل صفحة:</label>
+              <select class="lab-select" id="lab-hist-page-size" style="width:auto;padding:4px 8px;">
+                <option value="10">10</option>
+                <option value="20" selected>20</option>
+                <option value="50">50</option>
+                <option value="100">100</option>
+              </select>
+              <button type="button" class="lab-btn lab-btn-outline" id="lab-hist-prev-page" disabled style="padding:5px 12px;font-size:0.78rem;">السابق</button>
+              <span id="lab-hist-page-num" style="font-weight:800;color:#0F2A5C;padding:0 6px;">صفحة 1 / 1</span>
+              <button type="button" class="lab-btn lab-btn-outline" id="lab-hist-next-page" disabled style="padding:5px 12px;font-size:0.78rem;">التالي</button>
+            </div>
           </div>
         </div>
       </section>
@@ -10958,16 +11233,18 @@
 
   <!-- Real-Time Client Libraries & Application Modules -->
   <script src="/js/signalr.min.js?v=20260927_management"></script>
-  <script src="/js/api.js?v=20261212_auth_fix"></script>
+  <script src="/js/api.js?v=20261216_borrow_v4"></script>
   <script src="/js/map.js?v=20260927_management"></script>
   <script src="/js/realtime.js?v=20260927_management"></script>
   <script src="/js/chat-state.js?v=20260927_management"></script>
-  <script src="/js/chat-app.js?v=20261212_auth_fix"></script>
+  <script src="/js/chat-app.js?v=20261216_borrow_v3"></script>
   <script src="/js/transportation.js?v=20261107_live"></script>
-  <script src="/js/storage.js?v=20261212_dedup_fix"></script>
-  <script src="/js/laboratory.js?v=20261210_it_admin"></script>
+  <script src="/js/storage.js?v=20261216_borrow_v4"></script>
+  <script src="/js/storage-stores.js?v=20261216_borrow_v4"></script>
+  <script src="/js/laboratory.js?v=20261215_chem_hist"></script>
   <script src="/js/production.js?v=20261107_live"></script>
-  <script src="/js/management.js?v=20261210_it_admin"></script>
+  <script src="/js/management.js?v=20261213_custody"></script>
+  <script src="/js/management-custody.js?v=20261213_custody"></script>
   <script src="/js/finance.js?v=20261005_redesign"></script>
   <script src="/js/control-monitoring.js?v=20261007_v4"></script>
   <script src="/js/attendance.js?v=20261116_fix"></script>

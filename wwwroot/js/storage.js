@@ -16,11 +16,20 @@
     constructor() {
       this.initialized = false;
       this.elementsBound = false;
-      this.equipmentEventsBound = false;
-      this.isAddingEquipment = false;
-      this.isLendingEquipment = false;
-      this.isReturningEquipment = false;
-      this.currentAddEquipmentRequestId = null;
+      this.storeEventsBound = false;
+      this.isAddingStoreItem = false;
+      this.isIssuingStoreItem = false;
+      this.isAdjustingStoreItem = false;
+      this.currentStoreAddRequestId = null;
+      this.currentStoreIssueRequestId = null;
+      this.currentStoreAdjRequestId = null;
+      this.activeStoreType = 'MECHANICAL'; // 'MECHANICAL' | 'ELECTRICAL'
+      this.activeStoreTab = 'inventory'; // 'inventory' | 'issues' | 'adjustments'
+      this.canManageStores = false;
+      this.storeItems = [];
+      this.storeEmployees = [];
+      this.storeIssues = [];
+      this.storeAdjustments = [];
       this.locations = [];
       this.clients = [];
       this.materials = [];
@@ -92,24 +101,22 @@
       this.viewImport = document.getElementById('storage-import-view');
       this.viewExport = document.getElementById('storage-export-view');
       this.viewTransfer = document.getElementById('storage-transfer-view');
-      this.viewEquipment = document.getElementById('storage-equipment-view');
+      this.viewStore = document.getElementById('storage-store-view');
       this.viewItemCard = document.getElementById('storage-item-card-view');
 
-      // The 4 Main Dashboard Cards
+      // Main Dashboard Cards (including Mechanical Store & Electrical Store)
       this.cardImport = document.getElementById('card-nav-storage-import');
       this.cardExport = document.getElementById('card-nav-storage-export');
       this.cardTransfer = document.getElementById('card-nav-storage-transfer');
-      this.cardEquipment = document.getElementById('card-nav-storage-equipment');
-
-      // Equipment Management State
-      this.equipmentItems = [];
-      this.equipmentEmployees = [];
+      this.cardMechanicalStore = document.getElementById('card-nav-storage-mechanical');
+      this.cardElectricalStore = document.getElementById('card-nav-storage-electrical');
 
       // Hub Navigation Events
       this.cardImport?.addEventListener('click', () => this.showImportView());
       this.cardExport?.addEventListener('click', () => this.showExportView());
       this.cardTransfer?.addEventListener('click', () => this.showTransferView());
-      this.cardEquipment?.addEventListener('click', () => this.showEquipmentView());
+      this.cardMechanicalStore?.addEventListener('click', () => this.showStoreView?.('MECHANICAL'));
+      this.cardElectricalStore?.addEventListener('click', () => this.showStoreView?.('ELECTRICAL'));
 
       // Pending Production Orders Transfer Events
       document.getElementById('btn-refresh-storage-pending-orders')?.addEventListener('click', () => this.loadPendingProductionOrders());
@@ -127,7 +134,7 @@
       document.getElementById('btn-import-back-to-hub')?.addEventListener('click', () => this.showDashboardHub());
       document.getElementById('btn-export-back-to-hub')?.addEventListener('click', () => this.showDashboardHub());
       document.getElementById('btn-transfer-back-to-hub')?.addEventListener('click', () => this.showDashboardHub());
-      document.getElementById('btn-equipment-back-to-hub')?.addEventListener('click', () => this.showDashboardHub());
+      document.getElementById('btn-store-back-to-hub')?.addEventListener('click', () => this.showDashboardHub());
       document.getElementById('btn-storage-back-to-hub')?.addEventListener('click', () => this.showDashboardHub());
 
       // Hub Tabs & Refresh
@@ -221,8 +228,8 @@
       // Bind Transfer Form
       this.bindTransferEvents();
 
-      // Bind Tools & Equipment Events
-      this.bindEquipmentEvents();
+      // Bind Mechanical & Electrical Store Events
+      this.bindStoreEvents?.();
 
       // Register SignalR real-time updates listener
       this.bindSignalREvents();
@@ -259,8 +266,8 @@
         window.realTimeChat.connection.on('OnDepartmentDataChanged', (data) => {
           if (data && data.formType === 'Storage') {
             this.loadHubData();
-            if (this.activeView === 'equipment') {
-              this.loadEquipmentData();
+            if (this.activeView === 'store') {
+              this.loadStoreInventory?.();
             }
           }
         });
@@ -282,7 +289,7 @@
       if (this.viewImport) this.viewImport.style.display = 'none';
       if (this.viewExport) this.viewExport.style.display = 'none';
       if (this.viewTransfer) this.viewTransfer.style.display = 'none';
-      if (this.viewEquipment) this.viewEquipment.style.display = 'none';
+      if (this.viewStore) this.viewStore.style.display = 'none';
       if (this.viewItemCard) this.viewItemCard.style.display = 'none';
 
       if (window.location.pathname !== '/storage') {
@@ -290,6 +297,7 @@
       }
 
       this.loadHubData();
+      this.loadStoreHubBadges?.();
     }
 
     async showImportView() {
@@ -298,7 +306,7 @@
       if (this.viewImport) this.viewImport.style.display = 'block';
       if (this.viewExport) this.viewExport.style.display = 'none';
       if (this.viewTransfer) this.viewTransfer.style.display = 'none';
-      if (this.viewEquipment) this.viewEquipment.style.display = 'none';
+      if (this.viewStore) this.viewStore.style.display = 'none';
       if (this.viewItemCard) this.viewItemCard.style.display = 'none';
 
       if (window.location.pathname !== '/storage/import') {
@@ -314,7 +322,7 @@
       if (this.viewImport) this.viewImport.style.display = 'none';
       if (this.viewExport) this.viewExport.style.display = 'block';
       if (this.viewTransfer) this.viewTransfer.style.display = 'none';
-      if (this.viewEquipment) this.viewEquipment.style.display = 'none';
+      if (this.viewStore) this.viewStore.style.display = 'none';
       if (this.viewItemCard) this.viewItemCard.style.display = 'none';
 
       if (window.location.pathname !== '/storage/export') {
@@ -330,7 +338,7 @@
       if (this.viewImport) this.viewImport.style.display = 'none';
       if (this.viewExport) this.viewExport.style.display = 'none';
       if (this.viewTransfer) this.viewTransfer.style.display = 'block';
-      if (this.viewEquipment) this.viewEquipment.style.display = 'none';
+      if (this.viewStore) this.viewStore.style.display = 'none';
       if (this.viewItemCard) this.viewItemCard.style.display = 'none';
 
       if (window.location.pathname !== '/storage/transfer') {
@@ -338,25 +346,6 @@
       }
 
       await this.loadPendingProductionOrders();
-    }
-
-    async showEquipmentView() {
-      this.activeView = 'equipment';
-      if (this.viewHub) this.viewHub.style.display = 'none';
-      if (this.viewImport) this.viewImport.style.display = 'none';
-      if (this.viewExport) this.viewExport.style.display = 'none';
-      if (this.viewTransfer) this.viewTransfer.style.display = 'none';
-      if (this.viewEquipment) this.viewEquipment.style.display = 'block';
-      if (this.viewItemCard) this.viewItemCard.style.display = 'none';
-
-      if (window.location.pathname !== '/storage/equipment') {
-        history.pushState({ view: 'storage', subRoute: '/storage/equipment' }, '', '/storage/equipment');
-      }
-
-      await Promise.all([
-        this.loadEquipmentData(),
-        this.loadEquipmentEmployees()
-      ]);
     }
 
     handleRoute(subRoute) {
@@ -370,8 +359,10 @@
         this.showExportView();
       } else if (subRoute === '/storage/transfer' || subRoute.includes('transfer')) {
         this.showTransferView();
-      } else if (subRoute === '/storage/equipment' || subRoute.includes('equipment')) {
-        this.showEquipmentView();
+      } else if (subRoute === '/storage/electrical' || subRoute.includes('electrical')) {
+        this.showStoreView?.('ELECTRICAL');
+      } else if (subRoute === '/storage/mechanical' || subRoute.includes('mechanical') || subRoute.includes('equipment')) {
+        this.showStoreView?.('MECHANICAL');
       } else {
         this.showDashboardHub();
       }

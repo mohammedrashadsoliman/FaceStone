@@ -369,6 +369,8 @@ public class DepartmentController : ControllerBase
     [HttpGet("/storage/item-card")]
     [HttpGet("/storage/add-item")]
     [HttpGet("/storage/equipment")]
+    [HttpGet("/storage/mechanical")]
+    [HttpGet("/storage/electrical")]
     [HttpGet("/departments/storage")]
     public IActionResult HandleStorageDirect()
     {
@@ -411,6 +413,8 @@ public class DepartmentController : ControllerBase
     [HttpGet("/management/attendance")]
     [HttpGet("/management/activity")]
     [HttpGet("/management/alerts")]
+    [HttpGet("/management/custody")]
+    [HttpGet("/management/custody/{*subpath}")]
     public IActionResult HandleManagementDirect()
     {
         if (ShouldServeSpaHtml())

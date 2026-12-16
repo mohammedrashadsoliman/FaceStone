@@ -1511,3 +1511,126 @@
   border: 1px solid #FCA5A5;
 }
 
+/* ============================================================================
+   MECHANICAL & ELECTRICAL STORES (المخزن الميكانيكي / المخزن الكهربائي)
+   ============================================================================ */
+.storage-nav-card.card-mechanical-theme {
+  border-top: 4px solid #0284C7;
+}
+.storage-card-icon-wrap.icon-mechanical-theme {
+  background: linear-gradient(135deg, #0369A1, #0EA5E9);
+  color: #ffffff;
+}
+.storage-nav-card.card-electrical-theme {
+  border-top: 4px solid #D97706;
+}
+.storage-card-icon-wrap.icon-electrical-theme {
+  background: linear-gradient(135deg, #B45309, #F59E0B);
+  color: #ffffff;
+}
+.storage-store-tabs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 1.15rem;
+}
+.storage-store-tab-btn {
+  border: 1px solid #CBD5E1;
+  background: #FFFFFF;
+  color: #334155;
+  padding: 0.55rem 1.1rem;
+  border-radius: 10px;
+  font-weight: 700;
+  font-size: 0.88rem;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.storage-store-tab-btn.active {
+  background: #0F2A5C;
+  border-color: #0F2A5C;
+  color: #FFFFFF;
+}
+.badge-orange {
+  background: #FEF3C7;
+  color: #92400E;
+  border: 1px solid #FDE68A;
+}
+
+/* Keep Store Inventory columns & Action button ('استعارة / استخدام المعدة') clearly visible without off-screen overflow */
+.store-inventory-table {
+  min-width: 0 !important;
+  width: 100%;
+  table-layout: auto;
+}
+.store-inventory-table th,
+.store-inventory-table td {
+  padding: 10px 10px !important;
+}
+.store-inventory-table .store-col-actions {
+  white-space: nowrap;
+  width: 1%;
+}
+
+@media (max-width: 768px) {
+  .store-inventory-table,
+  .store-inventory-table thead,
+  .store-inventory-table tbody,
+  .store-inventory-table tr,
+  .store-inventory-table td {
+    display: block;
+    width: 100% !important;
+  }
+  .store-inventory-table {
+    min-width: 0 !important;
+  }
+  .store-inventory-table thead {
+    display: none;
+  }
+  .store-inventory-table tbody tr {
+    background: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    border-radius: 12px;
+    margin-bottom: 0.75rem;
+    padding: 0.65rem 0.75rem;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+  }
+  .store-inventory-table tbody td {
+    display: flex !important;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 4px !important;
+    border-bottom: 1px dashed #E2E8F0;
+    text-align: right;
+  }
+  .store-inventory-table tbody td::before {
+    content: attr(data-label);
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: #64748B;
+    flex-shrink: 0;
+  }
+  .store-inventory-table tbody td.store-col-name {
+    display: block !important;
+    padding-bottom: 8px !important;
+  }
+  .store-inventory-table tbody td.store-col-name::before {
+    display: none;
+  }
+  .store-inventory-table tbody td.store-col-actions {
+    width: 100% !important;
+    border-bottom: none;
+    padding-top: 10px !important;
+    display: block !important;
+  }
+  .store-inventory-table tbody td.store-col-actions::before {
+    display: none;
+  }
+  .store-inventory-table tbody td.store-col-actions button {
+    flex: 1 1 auto;
+    justify-content: center;
+    padding: 9px 12px !important;
+    font-size: 0.84rem !important;
+  }
+}
+

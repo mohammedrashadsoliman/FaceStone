@@ -102,10 +102,24 @@
 
       // History view elements
       this.historyTbody = document.getElementById('lab-history-tbody');
+      this.histTitleEl = document.getElementById('lab-history-title');
+      this.histTotalBadge = document.getElementById('lab-hist-total-badge');
       this.histSectionFilter = document.getElementById('lab-hist-f-section');
       this.histComplyFilter = document.getElementById('lab-hist-f-comply');
+      this.histStatusFilter = document.getElementById('lab-hist-f-status');
+      this.histFromInput = document.getElementById('lab-hist-f-from');
+      this.histToInput = document.getElementById('lab-hist-f-to');
       this.histSearchInput = document.getElementById('lab-hist-f-search');
+      this.histResetBtn = document.getElementById('lab-hist-reset-btn');
       this.histRefreshBtn = document.getElementById('lab-hist-refresh-btn');
+      this.histPageInfo = document.getElementById('lab-hist-page-info');
+      this.histPageNum = document.getElementById('lab-hist-page-num');
+      this.histPageSizeSelect = document.getElementById('lab-hist-page-size');
+      this.histPrevBtn = document.getElementById('lab-hist-prev-page');
+      this.histNextBtn = document.getElementById('lab-hist-next-page');
+      this.historyPage = 1;
+      this.historyPageSize = 20;
+      this.historyTotalPages = 1;
 
       // Modal elements
       this.reportModal = document.getElementById('lab-report-modal');
@@ -159,11 +173,39 @@
       this.btnPhysical?.addEventListener('click', () => this.switchSection('PHYSICAL'));
       this.btnChemical?.addEventListener('click', () => this.switchSection('CHEMICAL'));
 
-      // History filters
-      this.histSectionFilter?.addEventListener('change', () => this.loadHistoryList());
-      this.histComplyFilter?.addEventListener('change', () => this.loadHistoryList());
-      this.histSearchInput?.addEventListener('input', this.debounce(() => this.loadHistoryList(), 300));
-      this.histRefreshBtn?.addEventListener('click', () => this.loadHistoryList());
+      // History filters & pagination
+      this.histSectionFilter?.addEventListener('change', () => { this.historyPage = 1; this.loadHistoryList(1); });
+      this.histComplyFilter?.addEventListener('change', () => { this.historyPage = 1; this.loadHistoryList(1); });
+      this.histStatusFilter?.addEventListener('change', () => { this.historyPage = 1; this.loadHistoryList(1); });
+      this.histFromInput?.addEventListener('change', () => { this.historyPage = 1; this.loadHistoryList(1); });
+      this.histToInput?.addEventListener('change', () => { this.historyPage = 1; this.loadHistoryList(1); });
+      this.histSearchInput?.addEventListener('input', this.debounce(() => { this.historyPage = 1; this.loadHistoryList(1); }, 300));
+      this.histRefreshBtn?.addEventListener('click', () => this.loadHistoryList(this.historyPage));
+      this.histResetBtn?.addEventListener('click', () => {
+        if (this.histSectionFilter) {
+          if (this.hasChemical && !this.hasPhysical) this.histSectionFilter.value = 'CHEMICAL';
+          else if (this.hasPhysical && !this.hasChemical) this.histSectionFilter.value = 'PHYSICAL';
+          else this.histSectionFilter.value = 'ALL';
+        }
+        if (this.histComplyFilter) this.histComplyFilter.value = 'ALL';
+        if (this.histStatusFilter) this.histStatusFilter.value = 'ALL';
+        if (this.histFromInput) this.histFromInput.value = '';
+        if (this.histToInput) this.histToInput.value = '';
+        if (this.histSearchInput) this.histSearchInput.value = '';
+        this.historyPage = 1;
+        this.loadHistoryList(1);
+      });
+      this.histPageSizeSelect?.addEventListener('change', () => {
+        this.historyPageSize = parseInt(this.histPageSizeSelect.value, 10) || 20;
+        this.historyPage = 1;
+        this.loadHistoryList(1);
+      });
+      this.histPrevBtn?.addEventListener('click', () => {
+        if (this.historyPage > 1) this.loadHistoryList(this.historyPage - 1);
+      });
+      this.histNextBtn?.addEventListener('click', () => {
+        if (this.historyPage < (this.historyTotalPages || 1)) this.loadHistoryList(this.historyPage + 1);
+      });
 
       // Print Modal
       this.modalCloseBtn?.addEventListener('click', () => this.closePrintModal());
@@ -397,10 +439,15 @@
         this.sectionSubtitle.textContent = titleAr;
       }
 
+      if (this.histSectionFilter) {
+        this.histSectionFilter.value = section === 'CHEMICAL' ? 'CHEMICAL' : (this.hasChemical && this.hasPhysical ? 'PHYSICAL' : section);
+        this.historyPage = 1;
+      }
+
       this.renderOfficialDocumentForm();
       if (this.finalFormLoaded) this.renderFinalCertView();
       if (this.inprocFormLoaded) this.renderInProcessView();
-      if (this.activeTab === 'history') this.loadHistoryList();
+      if (this.activeTab === 'history') this.loadHistoryList(1);
     }
 
     // ======================================================================
@@ -448,6 +495,9 @@
               </div>
             </div>
             <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <button type="button" class="lab-btn lab-btn-ghost" id="lab-chem-btn-goto-history" style="background: rgba(255,255,255,0.14); color: #ffffff; border: 1px solid rgba(255,255,255,0.3);">
+                <span>📜 سجل المعمل الكيميائي</span>
+              </button>
               <button type="button" class="lab-btn lab-btn-primary" id="lab-chem-btn-submit-top" style="background: #059669; border-color: #059669;">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
                 <span>اعتماد وحفظ الفحص الكيميائي</span>
@@ -604,6 +654,11 @@
 
       document.getElementById('lab-chem-btn-refresh-refs')?.addEventListener('click', () => {
         this.renderChemicalInspectionForm();
+      });
+
+      document.getElementById('lab-chem-btn-goto-history')?.addEventListener('click', () => {
+        if (this.histSectionFilter) this.histSectionFilter.value = 'CHEMICAL';
+        this.switchTab('history');
       });
 
       const handleChemSubmit = () => this.submitChemicalInspectionForm();
@@ -1531,47 +1586,198 @@
     // ======================================================================
     // 1. OFFICIAL PRINT & PREVIEW SYSTEM (Requirement 1)
     // ======================================================================
-    static generatePrintSheetHtml(report) {
-      const isChemical = (report.laboratorySection || this.activeSection) === 'CHEMICAL';
-      const titleAr = isChemical ? 'تقرير الفحص والتحاليل الكيميائية' : 'تقرير الفحص والتحاليل الفيزيائية';
-      const tests = isChemical ? CHEMICAL_TESTS : PHYSICAL_TESTS;
+    static _formatLabDate(isoStr, withTime = false) {
+      if (!isoStr) return '—';
+      const str = String(isoStr);
+      if (!withTime) return str.slice(0, 10);
+      const d = new Date(isoStr);
+      if (Number.isNaN(d.getTime())) return str.slice(0, 16).replace('T', ' ');
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const dd = String(d.getDate()).padStart(2, '0');
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mi = String(d.getMinutes()).padStart(2, '0');
+      return `${yyyy}-${mm}-${dd} ${hh}:${mi}`;
+    }
 
-      let parsedResults = [];
+    static _parseLabResults(jsonStr, preferredDefs = []) {
+      if (!jsonStr || !String(jsonStr).trim()) return [];
+      const LEGACY_LABELS = {
+        activeSolids: { name: 'نسبة المواد الصلبة الفعالة (Active Solids)', unit: '%' },
+        pH: { name: 'الأس الهيدروجيني (pH)', unit: 'pH' },
+        density: { name: 'الكثافة (Density)', unit: 'g/cm³' },
+        chlorideContent: { name: 'محتوى الكلوريدات (Cl⁻)', unit: '%' },
+        sulfateSO3: { name: 'نسبة الكبريتات (SO₃)', unit: '%' },
+        insolubleResidue: { name: 'البقايا غير الذائبة', unit: '%' },
+        lossOnIgnition: { name: 'الفقد بالحرق (L.O.I)', unit: '%' },
+        fineness: { name: 'النعومة (Fineness)', unit: 'cm²/g' },
+        sieveResidue90: { name: 'المحتجز على منخل 90 ميكرون', unit: '%' },
+        moisture: { name: 'نسبة الرطوبة (Moisture)', unit: '%' },
+        specificGravity: { name: 'الوزن النوعي (Specific Gravity)', unit: '-' },
+        compStrength2D: { name: 'مقاومة الضغط بعد يومين', unit: 'MPa' },
+        compStrength28D: { name: 'مقاومة الضغط بعد 28 يوم', unit: 'MPa' },
+        soundness: { name: 'ثبات الحجم (Soundness)', unit: 'mm' },
+        initialSettingTime: { name: 'زمن الشك الابتدائي', unit: 'دقيقة' },
+        finalSettingTime: { name: 'زمن الشك النهائي', unit: 'دقيقة' }
+      };
+
       try {
-        if (report.analysisResultsJson) {
-          parsedResults = JSON.parse(report.analysisResultsJson);
+        const parsed = JSON.parse(jsonStr);
+        if (Array.isArray(parsed)) {
+          return parsed.map((p, idx) => {
+            const def = Array.isArray(preferredDefs)
+              ? preferredDefs.find(t => t.index === p.index || t.name === p.testName)
+              : null;
+            const rawVal = p.result !== undefined && p.result !== null && String(p.result).trim() !== ''
+              ? String(p.result)
+              : '—';
+            return {
+              index: p.index || (idx + 1),
+              testName: p.testName || def?.name || `اختبار #${idx + 1}`,
+              result: rawVal,
+              unit: p.unit || def?.unit || '-',
+              minLabel: def?.minLabel || '—',
+              maxLabel: def?.maxLabel || '—',
+              method: p.method || def?.method || 'ASTM C1240'
+            };
+          });
+        }
+        if (parsed && typeof parsed === 'object') {
+          return Object.entries(parsed).map(([k, v], idx) => {
+            const meta = LEGACY_LABELS[k];
+            return {
+              index: idx + 1,
+              testName: meta ? meta.name : k,
+              result: v !== undefined && v !== null && String(v).trim() !== '' ? String(v) : '—',
+              unit: meta ? meta.unit : '-',
+              minLabel: '—',
+              maxLabel: '—',
+              method: 'نتيجة مسجلة'
+            };
+          });
         }
       } catch (e) {
         console.warn('Failed to parse analysis results JSON:', e);
       }
+      return [];
+    }
 
-      const rows = tests.map(t => {
-        const found = Array.isArray(parsedResults) ? parsedResults.find(p => p.index === t.index) : null;
-        const resVal = found ? found.result : (t.defaultVal || '-');
-        const methodVal = found ? found.method : t.method;
-        return {
-          ...t,
-          result: resVal,
-          method: methodVal
-        };
-      });
+    static _renderAttachmentLinks(pathStr, label, fileName = null) {
+      if (!pathStr || !window.ChatApi || typeof window.ChatApi.getLaboratoryAttachmentUrl !== 'function') return '';
+      const viewUrl = window.ChatApi.getLaboratoryAttachmentUrl(pathStr, false);
+      const downloadUrl = window.ChatApi.getLaboratoryAttachmentUrl(pathStr, true);
+      const displayName = fileName || String(pathStr).split('/').pop() || label;
+      return `
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px;font-size:0.74rem;">
+          <a href="${this.esc(viewUrl)}" target="_blank" rel="noopener" style="color:#2563EB;font-weight:700;text-decoration:underline;" title="فتح ${this.esc(displayName)}">📎 ${this.esc(label)}</a>
+          <a href="${this.esc(downloadUrl)}" download="${this.esc(displayName)}" style="color:#0F766E;font-weight:700;text-decoration:none;background:#CCFBF1;padding:1px 6px;border-radius:5px;" title="تحميل الملف الأصلي">⬇ تحميل</a>
+        </div>`;
+    }
 
-      const rDate = report.sampleReceivedDate ? report.sampleReceivedDate.slice(0, 10) : '';
-      const iDate = report.reportIssueDate ? report.reportIssueDate.slice(0, 10) : '';
-      const mDate = report.labManagerDate ? report.labManagerDate.slice(0, 10) : '';
-      const isComply = (report.complyStatus || 'COMPLY') === 'COMPLY';
+    static _buildResultsRowsHtml(rowsList) {
+      if (!rowsList || rowsList.length === 0) {
+        return '<tr><td colspan="7" style="border:1px solid #cbd5e1;padding:8px;text-align:center;color:#64748b;">لا توجد قياسات مسجلة لهذا القسم.</td></tr>';
+      }
+      return rowsList.map(t => `
+        <tr>
+          <td style="border: 1px solid #cbd5e1; padding: 5px 4px; text-align: center;">${t.index}</td>
+          <td style="border: 1px solid #cbd5e1; padding: 5px 8px; font-weight: 700;">${this.esc(t.testName)}</td>
+          <td style="border: 1px solid #cbd5e1; padding: 5px 8px; text-align: center; font-weight: 800; color: #0f2a5c;">${this.esc(String(t.result))}</td>
+          <td style="border: 1px solid #cbd5e1; padding: 5px 6px; text-align: center;">${this.esc(t.unit)}</td>
+          <td style="border: 1px solid #cbd5e1; padding: 5px 6px; text-align: center;">${this.esc(t.minLabel || '—')}</td>
+          <td style="border: 1px solid #cbd5e1; padding: 5px 6px; text-align: center;">${this.esc(t.maxLabel || '—')}</td>
+          <td style="border: 1px solid #cbd5e1; padding: 5px 6px; text-align: center;">${this.esc(t.method || '—')}</td>
+        </tr>
+      `).join('');
+    }
 
-      const sampleRefCode = report.sampleCode || `SMP-${String(report.sampleNumber || 1).padStart(4, '0')}`;
-      const classificationAr = (report.materialClassification === 'CHEMICAL') ? 'كيميائية (Chemical)' : 'ميكانيكية (Mechanical)';
-      const qtyDocText = report.quantityConfirmationFileName 
-        ? report.quantityConfirmationFileName 
-        : (report.quantityConfirmationPath ? 'مستند رسمي مرفق ومحفوظ بالنظام' : 'غير مرفق');
+    static generatePrintSheetHtml(report) {
+      const hasChemicalData = report.laboratorySection === 'CHEMICAL' ||
+        !!report.chemicalResultsJson ||
+        !!report.chemicalInspectedAt ||
+        (report.chemicalInspectionStatus && report.chemicalInspectionStatus !== 'PENDING');
+      const hasPhysicalData = report.laboratorySection === 'PHYSICAL' && !!report.analysisResultsJson;
+
+      const chemSourceJson = report.chemicalResultsJson || (report.laboratorySection === 'CHEMICAL' ? report.analysisResultsJson : null);
+      const chemRows = this._parseLabResults(chemSourceJson, CHEMICAL_TESTS);
+      const physRows = hasPhysicalData ? this._parseLabResults(report.analysisResultsJson, PHYSICAL_TESTS) : [];
+
+      let titleAr = 'تقرير الفحص والتحاليل المخبرية';
+      if (hasChemicalData && hasPhysicalData) titleAr = 'تقرير الفحص الكيميائي والفيزيائي المعتمد';
+      else if (hasChemicalData) titleAr = 'تقرير الفحص والتحاليل الكيميائية';
+      else if (report.laboratorySection === 'PHYSICAL') titleAr = 'تقرير الفحص والتحاليل الفيزيائية';
+
+      const sampleDate = this._formatLabDate(report.sampleReceivedDate, false);
+      const physAnalysisDate = this._formatLabDate(report.analysisDateTime, true);
+      const chemAnalysisDate = this._formatLabDate(report.chemicalInspectedAt || (report.laboratorySection === 'CHEMICAL' ? report.analysisDateTime : null), true);
+      const issueDate = this._formatLabDate(report.reportIssueDate || report.chemicalInspectedAt || report.analysisDateTime, false);
+      const mDate = this._formatLabDate(report.labManagerDate || report.chemicalInspectedAt || report.analysisDateTime, false);
+
+      const isComply = (report.complyStatus || '').toUpperCase() === 'COMPLY' || (report.chemicalInspectionStatus || '').toUpperCase() === 'COMPLIANT';
+      const isNotComplied = (report.complyStatus || '').toUpperCase() === 'NOT_COMPLIED' || (report.chemicalInspectionStatus || '').toUpperCase() === 'NON_COMPLIANT';
+      const approvalAr = (STATUS_AR[report.approvalStatus] || [report.approvalStatus || '—'])[0];
+      const chemStatusAr = report.chemicalInspectionStatus === 'COMPLIANT'
+        ? 'مطابق كيميائياً (COMPLIANT)'
+        : (report.chemicalInspectionStatus === 'NON_COMPLIANT'
+            ? 'غير مطابق كيميائياً (NON_COMPLIANT)'
+            : (report.chemicalInspectionStatus === 'PENDING' ? 'بانتظار الفحص الكيميائي' : (report.laboratorySection === 'CHEMICAL' ? approvalAr : '—')));
+
+      const sampleRefCode = report.sampleCode || (report.sampleNumber > 0 ? `SMP-${String(report.sampleNumber).padStart(4, '0')}` : `REF-${String(report.productionReferenceNumber || 0).padStart(4, '0')}`);
+      const classificationAr = (report.materialClassification === 'CHEMICAL') ? 'كيميائية (Chemical)' : (report.materialClassification ? 'ميكانيكية (Mechanical)' : '—');
+      const unitTxt = report.unit || 'كجم';
+
+      const mainAttachHtml = report.attachmentPath
+        ? this._renderAttachmentLinks(report.attachmentPath, 'مرفق التحليل المخبري', report.attachmentFileName)
+        : '<span style="color:#64748b;">لا يوجد مرفق</span>';
+      const qtyAttachHtml = report.quantityConfirmationPath
+        ? this._renderAttachmentLinks(report.quantityConfirmationPath, 'مستند تأكيد الكمية', report.quantityConfirmationFileName)
+        : '<span style="color:#64748b;">غير مرفق</span>';
+
+      const renderChemBlock = hasChemicalData ? `
+        <h3 style="margin: 0 0 8px 0; font-size: 0.95rem; font-weight: 800; color: #5b21b6; border-bottom: 1px solid #ddd6fe; padding-bottom: 4px;">
+          نتائج الفحص والتحاليل الكيميائية (Chemical Lab Analysis)
+        </h3>
+        <table class="lab-doc-table" style="width: 100%; border-collapse: collapse; margin-bottom: 12px; font-size: 0.82rem;">
+          <thead>
+            <tr style="background: #F5F3FF; color:#4c1d95;">
+              <th style="border: 1px solid #cbd5e1; padding: 6px 4px; width: 6%; text-align: center;">م</th>
+              <th style="border: 1px solid #cbd5e1; padding: 6px 8px; width: 34%; text-align: center;">الاختبار الكيميائي</th>
+              <th style="border: 1px solid #cbd5e1; padding: 6px 8px; width: 16%; text-align: center;">نتيجة الاختبار</th>
+              <th style="border: 1px solid #cbd5e1; padding: 6px 6px; width: 12%; text-align: center;">الوحدة</th>
+              <th style="border: 1px solid #cbd5e1; padding: 6px 6px; width: 10%; text-align: center;">Min</th>
+              <th style="border: 1px solid #cbd5e1; padding: 6px 6px; width: 10%; text-align: center;">Max</th>
+              <th style="border: 1px solid #cbd5e1; padding: 6px 6px; width: 12%; text-align: center;">طريقة الفحص</th>
+            </tr>
+          </thead>
+          <tbody>${this._buildResultsRowsHtml(chemRows)}</tbody>
+        </table>
+      ` : '';
+
+      const renderPhysBlock = (physRows.length > 0) ? `
+        <h3 style="margin: 0 0 8px 0; font-size: 0.95rem; font-weight: 800; color: #0f2a5c; border-bottom: 1px solid #cbd5e1; padding-bottom: 4px;">
+          نتائج الفحص والتحاليل الفيزيائية (Physical Lab Analysis)
+        </h3>
+        <table class="lab-doc-table" style="width: 100%; border-collapse: collapse; margin-bottom: 14px; font-size: 0.82rem;">
+          <thead>
+            <tr style="background: #F1F5F9;">
+              <th style="border: 1px solid #cbd5e1; padding: 6px 4px; width: 6%; text-align: center;">م</th>
+              <th style="border: 1px solid #cbd5e1; padding: 6px 8px; width: 34%; text-align: center;">الاختبار الفيزيائي</th>
+              <th style="border: 1px solid #cbd5e1; padding: 6px 8px; width: 16%; text-align: center;">نتيجة الاختبار</th>
+              <th style="border: 1px solid #cbd5e1; padding: 6px 6px; width: 12%; text-align: center;">الوحدة</th>
+              <th style="border: 1px solid #cbd5e1; padding: 6px 6px; width: 10%; text-align: center;">Min</th>
+              <th style="border: 1px solid #cbd5e1; padding: 6px 6px; width: 10%; text-align: center;">Max</th>
+              <th style="border: 1px solid #cbd5e1; padding: 6px 6px; width: 12%; text-align: center;">طريقة الفحص</th>
+            </tr>
+          </thead>
+          <tbody>${this._buildResultsRowsHtml(physRows)}</tbody>
+        </table>
+      ` : '';
+
+      const prioritizeChemical = (this.activeSection === 'CHEMICAL' || this.histSectionFilter?.value === 'CHEMICAL' || report.laboratorySection === 'CHEMICAL');
 
       return `
-        <div class="lab-report-sheet" dir="rtl" style="box-shadow: none; border: 1.5px solid #0f172a; background: #ffffff; color: #000000; font-family: 'Cairo', 'Segoe UI', Tahoma, sans-serif; padding: 0; margin: 0 auto; width: 100%; max-width: 820px;">
-          
-          <!-- Official Company Header Banner -->
-          <div class="lab-sheet-header-banner" style="display: flex; align-items: center; justify-content: space-between; background: #0f2a5c; color: #ffffff; padding: 14px 20px; border-top-left-radius: 4px; border-top-right-radius: 4px;">
+        <div class="lab-report-sheet" dir="rtl" style="box-shadow: none; border: 1.5px solid #0f172a; background: #ffffff; color: #000000; font-family: 'Cairo', 'Segoe UI', Tahoma, sans-serif; padding: 0; margin: 0 auto; width: 100%; max-width: 840px;">
+          <div class="lab-sheet-header-banner" style="display: flex; align-items: center; justify-content: space-between; background: #0f2a5c; color: #ffffff; padding: 14px 20px;">
             <div class="lab-sheet-header-brand" style="text-align: right;">
               <span class="lab-sheet-header-brand-name" style="font-size: 1.45rem; font-weight: 900; letter-spacing: 1px; display: block; color: #ffffff;">FACESTONE</span>
               <span class="lab-sheet-header-brand-sub" style="font-size: 0.78rem; color: #94a3b8; text-transform: uppercase;">full concrete solutions</span>
@@ -1585,147 +1791,120 @@
             </div>
           </div>
 
-          <!-- Document Title & Central Sample Number Badge -->
-          <div style="padding: 16px 20px 8px 20px; text-align: center; border-bottom: 2px solid #0f2a5c;">
-            <h2 style="margin: 0 0 6px 0; font-size: 1.3rem; font-weight: 900; color: #0f2a5c;">${this.esc(titleAr)}</h2>
-            <div style="display: inline-block; background: #fef08a; border: 1.5px solid #ca8a04; border-radius: 6px; padding: 6px 16px; margin-top: 4px;">
-              <span style="font-size: 0.85rem; font-weight: 800; color: #854d0e;">رقم العينة المعتمد:</span>
-              <span style="font-size: 1.15rem; font-weight: 900; color: #0f172a; margin-right: 6px; font-family: monospace;">${this.esc(sampleRefCode)}</span>
+          <div style="padding: 14px 20px 10px 20px; text-align: center; border-bottom: 2px solid #0f2a5c;">
+            <h2 style="margin: 0 0 6px 0; font-size: 1.25rem; font-weight: 900; color: #0f2a5c;">${this.esc(titleAr)}</h2>
+            <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:6px;">
+              <div style="background: #fef08a; border: 1.5px solid #ca8a04; border-radius: 6px; padding: 4px 14px;">
+                <span style="font-size: 0.82rem; font-weight: 800; color: #854d0e;">رقم العينة / المرجع:</span>
+                <span style="font-size: 1.05rem; font-weight: 900; color: #0f172a; margin-right: 4px; font-family: monospace;">${this.esc(sampleRefCode)}</span>
+              </div>
+              <div style="background: #EFF6FF; border: 1.5px solid #93C5FD; border-radius: 6px; padding: 4px 14px;">
+                <span style="font-size: 0.82rem; font-weight: 800; color: #1E40AF;">الرقم المرجعي للإنتاج:</span>
+                <span style="font-size: 1.05rem; font-weight: 900; color: #0f172a; margin-right: 4px;">#${this.esc(String(report.productionReferenceNumber || '—'))}</span>
+              </div>
             </div>
           </div>
 
-          <!-- Sheet Body -->
-          <div class="lab-sheet-body" style="padding: 18px 20px;">
-            
-            <!-- 1. بيانات العينة والمادة -->
+          <div class="lab-sheet-body" style="padding: 16px 20px;">
             <h3 style="margin: 0 0 8px 0; font-size: 0.95rem; font-weight: 800; color: #0f2a5c; border-bottom: 1px solid #cbd5e1; padding-bottom: 4px;">
-              1. بيانات العينة وتصنيف المادة
+              1. بيانات العينة والمادة والمورد
             </h3>
-            <table class="lab-doc-table" style="width: 100%; border-collapse: collapse; margin-bottom: 16px; font-size: 0.85rem;">
+            <table class="lab-doc-table" style="width: 100%; border-collapse: collapse; margin-bottom: 14px; font-size: 0.84rem;">
               <tbody>
                 <tr>
-                  <td style="width: 22%; font-weight: 800; background: #F1F5F9; border: 1px solid #cbd5e1; padding: 6px 8px;">مسمى العينة / المادة</td>
-                  <td style="width: 28%; border: 1px solid #cbd5e1; padding: 6px 8px; font-weight: 800;">${this.esc(report.sampleName || 'أسمنت بورتلاندي')}</td>
-                  <td style="width: 22%; font-weight: 800; background: #F1F5F9; border: 1px solid #cbd5e1; padding: 6px 8px;">رقم العينة (Sample No)</td>
-                  <td style="width: 28%; border: 1px solid #cbd5e1; padding: 6px 8px; font-weight: 900; color: #0f2a5c; font-family: monospace;">${this.esc(sampleRefCode)}</td>
+                  <td style="width: 22%; font-weight: 800; background: #F1F5F9; border: 1px solid #cbd5e1; padding: 6px 8px;">اسم المادة / العينة</td>
+                  <td style="width: 28%; border: 1px solid #cbd5e1; padding: 6px 8px; font-weight: 800;">${this.esc(report.sampleName || report.rawMaterialName || report.rawMaterialDescription || '—')}</td>
+                  <td style="width: 22%; font-weight: 800; background: #F1F5F9; border: 1px solid #cbd5e1; padding: 6px 8px;">المورد</td>
+                  <td style="width: 28%; border: 1px solid #cbd5e1; padding: 6px 8px; font-weight: 800; color: #0f2a5c;">${this.esc(report.supplierName || '—')}</td>
                 </tr>
                 <tr>
-                  <td style="font-weight: 800; background: #F1F5F9; border: 1px solid #cbd5e1; padding: 6px 8px;">تصنيف المادة الخام</td>
-                  <td style="border: 1px solid #cbd5e1; padding: 6px 8px; font-weight: 800; color: #1e3a8a;">${this.esc(classificationAr)}</td>
-                  <td style="font-weight: 800; background: #F1F5F9; border: 1px solid #cbd5e1; padding: 6px 8px;">وصف العينة</td>
-                  <td style="border: 1px solid #cbd5e1; padding: 6px 8px;">${this.esc(report.sampleDescription || 'بودرة رمادية اللون')}</td>
+                  <td style="font-weight: 800; background: #F1F5F9; border: 1px solid #cbd5e1; padding: 6px 8px;">وصف المادة / العينة</td>
+                  <td style="border: 1px solid #cbd5e1; padding: 6px 8px;">${this.esc(report.rawMaterialDescription || report.sampleDescription || '—')}</td>
+                  <td style="font-weight: 800; background: #F1F5F9; border: 1px solid #cbd5e1; padding: 6px 8px;">رقم الدفعة / التصنيف</td>
+                  <td style="border: 1px solid #cbd5e1; padding: 6px 8px;">${this.esc(report.batchNumber || '—')} • ${this.esc(classificationAr)}</td>
                 </tr>
                 <tr>
                   <td style="font-weight: 800; background: #F1F5F9; border: 1px solid #cbd5e1; padding: 6px 8px;">تاريخ استلام العينة</td>
-                  <td style="border: 1px solid #cbd5e1; padding: 6px 8px;">${this.esc(rDate)}</td>
-                  <td style="font-weight: 800; background: #F1F5F9; border: 1px solid #cbd5e1; padding: 6px 8px;">تاريخ إصدار التقرير</td>
-                  <td style="border: 1px solid #cbd5e1; padding: 6px 8px;">${this.esc(iDate)}</td>
-                </tr>
-              </tbody>
-            </table>
-
-            <!-- 2. الكميات والأوزان وتأكيد المستندات -->
-            <h3 style="margin: 0 0 8px 0; font-size: 0.95rem; font-weight: 800; color: #0f2a5c; border-bottom: 1px solid #cbd5e1; padding-bottom: 4px;">
-              2. الكميات وإجمالي الوزن المختبر والمستندات
-            </h3>
-            <table class="lab-doc-table" style="width: 100%; border-collapse: collapse; margin-bottom: 16px; font-size: 0.85rem;">
-              <tbody>
-                <tr>
-                  <td style="width: 25%; font-weight: 800; background: #F1F5F9; border: 1px solid #cbd5e1; padding: 6px 8px;">الكمية المستلمة (بالكيلوجرام - كجم)</td>
-                  <td style="width: 25%; border: 1px solid #cbd5e1; padding: 6px 8px; font-weight: 800;">${this.esc(String(report.receivedQuantity ?? 1.0))} كجم</td>
-                  <td style="width: 25%; font-weight: 800; background: #F1F5F9; border: 1px solid #cbd5e1; padding: 6px 8px;">إجمالي وزن المواد المختبرة (كجم)</td>
-                  <td style="width: 25%; border: 1px solid #cbd5e1; padding: 6px 8px; font-weight: 900; color: #1e3a8a;">${this.esc(String(report.testedMaterialWeight ?? report.receivedQuantity ?? 1.0))} كجم</td>
+                  <td style="border: 1px solid #cbd5e1; padding: 6px 8px;">${this.esc(sampleDate)}</td>
+                  <td style="font-weight: 800; background: #F1F5F9; border: 1px solid #cbd5e1; padding: 6px 8px;">تاريخ التحليل الكيميائي</td>
+                  <td style="border: 1px solid #cbd5e1; padding: 6px 8px;">${this.esc(chemAnalysisDate)}</td>
                 </tr>
                 <tr>
-                  <td style="font-weight: 800; background: #F1F5F9; border: 1px solid #cbd5e1; padding: 6px 8px;">مستند تأكيد الكمية المستلمة</td>
-                  <td colspan="3" style="border: 1px solid #cbd5e1; padding: 6px 8px;">
-                    <span style="font-weight: 700; color: #334155;">${this.esc(qtyDocText)}</span>
-                  </td>
+                  <td style="font-weight: 800; background: #F1F5F9; border: 1px solid #cbd5e1; padding: 6px 8px;">تاريخ التحليل الأساسي</td>
+                  <td style="border: 1px solid #cbd5e1; padding: 6px 8px;">${this.esc(physAnalysisDate)}</td>
+                  <td style="font-weight: 800; background: #F1F5F9; border: 1px solid #cbd5e1; padding: 6px 8px;">حالة الاعتماد والرقابة</td>
+                  <td style="border: 1px solid #cbd5e1; padding: 6px 8px; font-weight: 800;">${this.esc(approvalAr)} (${this.esc(chemStatusAr)})</td>
                 </tr>
               </tbody>
             </table>
 
-            <!-- 3. نتائج التحليل المخبري -->
             <h3 style="margin: 0 0 8px 0; font-size: 0.95rem; font-weight: 800; color: #0f2a5c; border-bottom: 1px solid #cbd5e1; padding-bottom: 4px;">
-              3. نتائج القياسات والتحاليل المعملية — مطابقة لمواصفة ASTM C1240
+              2. الكميات والمرفقات المعتمدة
             </h3>
-            <table class="lab-doc-table" style="width: 100%; border-collapse: collapse; margin-bottom: 16px; font-size: 0.82rem;">
-              <thead>
-                <tr style="background: #F1F5F9;">
-                  <th style="border: 1px solid #cbd5e1; padding: 6px 4px; width: 6%; text-align: center;">م</th>
-                  <th style="border: 1px solid #cbd5e1; padding: 6px 8px; width: 34%; text-align: center;">الاختبار المطلوب</th>
-                  <th style="border: 1px solid #cbd5e1; padding: 6px 8px; width: 16%; text-align: center;">نتيجة الاختبار</th>
-                  <th style="border: 1px solid #cbd5e1; padding: 6px 6px; width: 12%; text-align: center;">الوحدة</th>
-                  <th style="border: 1px solid #cbd5e1; padding: 6px 6px; width: 10%; text-align: center;">Min</th>
-                  <th style="border: 1px solid #cbd5e1; padding: 6px 6px; width: 10%; text-align: center;">Max</th>
-                  <th style="border: 1px solid #cbd5e1; padding: 6px 6px; width: 12%; text-align: center;">طريقة الفحص</th>
-                </tr>
-              </thead>
+            <table class="lab-doc-table" style="width: 100%; border-collapse: collapse; margin-bottom: 14px; font-size: 0.84rem;">
               <tbody>
-                ${rows.map(t => `
-                  <tr>
-                    <td style="border: 1px solid #cbd5e1; padding: 5px 4px; text-align: center;">${t.index}</td>
-                    <td style="border: 1px solid #cbd5e1; padding: 5px 8px; font-weight: 700;">${this.esc(t.name)}</td>
-                    <td style="border: 1px solid #cbd5e1; padding: 5px 8px; text-align: center; font-weight: 800; color: #0f2a5c;">${this.esc(String(t.result))}</td>
-                    <td style="border: 1px solid #cbd5e1; padding: 5px 6px; text-align: center;">${this.esc(t.unit)}</td>
-                    <td style="border: 1px solid #cbd5e1; padding: 5px 6px; text-align: center;">${this.esc(t.minLabel)}</td>
-                    <td style="border: 1px solid #cbd5e1; padding: 5px 6px; text-align: center;">${this.esc(t.maxLabel)}</td>
-                    <td style="border: 1px solid #cbd5e1; padding: 5px 6px; text-align: center;">${this.esc(t.method || 'ASTM C1240')}</td>
-                  </tr>
-                `).join('')}
+                <tr>
+                  <td style="width: 22%; font-weight: 800; background: #F1F5F9; border: 1px solid #cbd5e1; padding: 6px 8px;">الكمية المستلمة</td>
+                  <td style="width: 28%; border: 1px solid #cbd5e1; padding: 6px 8px; font-weight: 800;">${report.receivedQuantity != null ? this.esc(String(report.receivedQuantity) + ' ' + unitTxt) : '—'}</td>
+                  <td style="width: 22%; font-weight: 800; background: #F1F5F9; border: 1px solid #cbd5e1; padding: 6px 8px;">وزن العينة المختبرة</td>
+                  <td style="width: 28%; border: 1px solid #cbd5e1; padding: 6px 8px; font-weight: 800;">${report.testedMaterialWeight != null ? this.esc(String(report.testedMaterialWeight) + ' ' + unitTxt) : '—'}</td>
+                </tr>
+                <tr>
+                  <td style="font-weight: 800; background: #F1F5F9; border: 1px solid #cbd5e1; padding: 6px 8px;">مرفق التقرير المخبري</td>
+                  <td style="border: 1px solid #cbd5e1; padding: 6px 8px;">${mainAttachHtml}</td>
+                  <td style="font-weight: 800; background: #F1F5F9; border: 1px solid #cbd5e1; padding: 6px 8px;">مستند تأكيد الكمية</td>
+                  <td style="border: 1px solid #cbd5e1; padding: 6px 8px;">${qtyAttachHtml}</td>
+                </tr>
               </tbody>
             </table>
 
-            <!-- 4. الملاحظات وقرار المطابقة -->
-            <div style="border: 1px solid #cbd5e1; border-radius: 6px; padding: 10px 14px; margin-bottom: 16px; background: #fafafa;">
-              <div style="font-weight: 800; font-size: 0.85rem; color: #0f2a5c; margin-bottom: 4px;">الملاحظات الفنية:</div>
-              <div style="font-size: 0.9rem; font-weight: 700; color: #1e293b;">
-                ${this.esc(report.notes || 'مطابقة لمواصفة ASTM C1240')}
-              </div>
+            ${prioritizeChemical ? (renderChemBlock + renderPhysBlock) : (renderPhysBlock + renderChemBlock)}
+
+            <div style="border: 1px solid #cbd5e1; border-radius: 6px; padding: 10px 14px; margin-bottom: 14px; background: #fafafa;">
+              <div style="font-weight: 800; font-size: 0.85rem; color: #0f2a5c; margin-bottom: 6px;">ملاحظات الفحص والمحللين:</div>
+              ${report.chemicalNotes ? `<div style="font-size:0.86rem;margin-bottom:4px;"><b>ملاحظات المعمل الكيميائي:</b> ${this.esc(report.chemicalNotes)}</div>` : ''}
+              ${report.physicalNotes ? `<div style="font-size:0.86rem;margin-bottom:4px;"><b>ملاحظات المعمل الفيزيائي:</b> ${this.esc(report.physicalNotes)}</div>` : ''}
+              <div style="font-size:0.86rem;"><b>الملاحظات العامة للتقرير:</b> ${this.esc(report.notes || '—')}</div>
             </div>
 
-            <!-- Decision Box -->
-            <div style="display: flex; gap: 20px; align-items: center; justify-content: center; margin-bottom: 16px; padding: 8px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 6px;">
+            <div style="display: flex; gap: 20px; align-items: center; justify-content: center; margin-bottom: 14px; padding: 8px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 6px;">
               <span style="font-weight: 800; font-size: 0.9rem; color: #0f2a5c;">قرار المطابقة للمواصفة القياسية:</span>
               <div style="display: flex; gap: 14px; align-items: center;">
                 <span style="font-weight: 800; font-size: 0.95rem; color: ${isComply ? '#15803d' : '#64748b'};">
                   ${isComply ? '☑' : '☐'} Comply (مطابق)
                 </span>
-                <span style="font-weight: 800; font-size: 0.95rem; color: ${!isComply ? '#b91c1c' : '#64748b'};">
-                  ${!isComply ? '☑' : '☐'} Not Complied (غير مطابق)
+                <span style="font-weight: 800; font-size: 0.95rem; color: ${isNotComplied ? '#b91c1c' : '#64748b'};">
+                  ${isNotComplied ? '☑' : '☐'} Not Complied (غير مطابق)
                 </span>
               </div>
             </div>
 
-            <!-- 5. اعتماد مدير المعمل والتوقيعات -->
-            <table class="lab-manager-table" style="width: 100%; border-collapse: collapse; margin-bottom: 16px; font-size: 0.85rem;">
+            <table class="lab-manager-table" style="width: 100%; border-collapse: collapse; margin-bottom: 12px; font-size: 0.84rem;">
               <thead>
                 <tr style="background: #0f2a5c; color: #ffffff;">
-                  <th colspan="2" style="border: 1px solid #0f2a5c; padding: 6px 10px; text-align: center; font-weight: 800;">
-                    اعتماد مدير المعمل / الفاحص المسؤول
+                  <th colspan="4" style="border: 1px solid #0f2a5c; padding: 6px 10px; text-align: center; font-weight: 800;">
+                    بيانات الفاحصين والاعتماد الإداري
                   </th>
                 </tr>
               </thead>
               <tbody>
                 <tr>
-                  <td style="width: 30%; font-weight: 800; background: #F1F5F9; border: 1px solid #cbd5e1; padding: 6px 8px;">الاسم</td>
-                  <td style="border: 1px solid #cbd5e1; padding: 6px 8px; font-weight: 700;">${this.esc(report.labManagerName || report.responsibleEmployee || 'مدير المعمل')}</td>
+                  <td style="width: 22%; font-weight: 800; background: #F1F5F9; border: 1px solid #cbd5e1; padding: 6px 8px;">الفاحص الكيميائي</td>
+                  <td style="width: 28%; border: 1px solid #cbd5e1; padding: 6px 8px; font-weight: 700;">${this.esc(report.chemicalInspectedBy || (report.laboratorySection === 'CHEMICAL' ? (report.responsibleEmployee || report.createdBy) : '—'))}</td>
+                  <td style="width: 22%; font-weight: 800; background: #F1F5F9; border: 1px solid #cbd5e1; padding: 6px 8px;">الفاحص الفيزيائي</td>
+                  <td style="width: 28%; border: 1px solid #cbd5e1; padding: 6px 8px; font-weight: 700;">${this.esc(report.physicalInspectedBy || (report.laboratorySection === 'PHYSICAL' ? (report.responsibleEmployee || report.createdBy) : '—'))}</td>
                 </tr>
                 <tr>
-                  <td style="font-weight: 800; background: #F1F5F9; border: 1px solid #cbd5e1; padding: 6px 8px;">التوقيع المعتمد</td>
-                  <td style="border: 1px solid #cbd5e1; padding: 6px 8px; font-family: monospace; font-size: 0.95rem;">${this.esc(report.labManagerSignature || 'معتمد')}</td>
-                </tr>
-                <tr>
-                  <td style="font-weight: 800; background: #F1F5F9; border: 1px solid #cbd5e1; padding: 6px 8px;">التاريخ</td>
-                  <td style="border: 1px solid #cbd5e1; padding: 6px 8px;">${this.esc(mDate || today)}</td>
+                  <td style="font-weight: 800; background: #F1F5F9; border: 1px solid #cbd5e1; padding: 6px 8px;">منشئ السجل / المسؤول</td>
+                  <td style="border: 1px solid #cbd5e1; padding: 6px 8px;">${this.esc(report.createdBy || report.responsibleEmployee || '—')}</td>
+                  <td style="font-weight: 800; background: #F1F5F9; border: 1px solid #cbd5e1; padding: 6px 8px;">مدير المعمل / تاريخ التقرير</td>
+                  <td style="border: 1px solid #cbd5e1; padding: 6px 8px;">${this.esc(report.labManagerName || '—')} • ${this.esc(mDate !== '—' ? mDate : issueDate)}</td>
                 </tr>
               </tbody>
             </table>
-
           </div>
 
-          <!-- Official Company Footer Banner -->
-          <div class="lab-sheet-footer-banner" style="background: #0f2a5c; color: #ffffff; padding: 12px 18px; border-bottom-left-radius: 4px; border-bottom-right-radius: 4px; font-size: 0.72rem; line-height: 1.45;">
+          <div class="lab-sheet-footer-banner" style="background: #0f2a5c; color: #ffffff; padding: 12px 18px; font-size: 0.72rem; line-height: 1.45;">
             <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
               <div style="text-align: right;">
                 <div>العنوان: القاهرة — النزهة الجديدة، شارع الأديب محمد السباعي</div>
@@ -1737,7 +1916,6 @@
               </div>
             </div>
           </div>
-
         </div>
       `;
     }
@@ -3499,67 +3677,174 @@
     }
 
     // ======================================================================
-    // 5. REPORTS HISTORY
+    // 5. REPORTS HISTORY (المعمل الكيميائي والفيزيائي)
     // ======================================================================
-    static async loadHistoryList() {
+    static async loadHistoryList(requestedPage = null) {
       if (!this.historyTbody) return;
-      this.historyTbody.innerHTML = '<tr><td colspan="10" class="lab-loading">جاري تحميل التقارير والفحوصات...</td></tr>';
+      if (typeof requestedPage === 'number' && requestedPage >= 1) {
+        this.historyPage = requestedPage;
+      }
+      const page = this.historyPage || 1;
+      const pageSize = parseInt(this.histPageSizeSelect?.value, 10) || this.historyPageSize || 20;
+      this.historyPageSize = pageSize;
+
+      this.historyTbody.innerHTML = '<tr><td colspan="9" class="lab-loading">جاري تحميل التقارير والفحوصات...</td></tr>';
 
       try {
-        const params = {};
-        const sec = this.histSectionFilter?.value;
+        const params = { page, pageSize };
+        const sec = this.histSectionFilter ? this.histSectionFilter.value : this.activeSection;
         const comp = this.histComplyFilter?.value;
+        const status = this.histStatusFilter?.value;
+        const fromDate = this.histFromInput?.value;
+        const toDate = this.histToInput?.value;
         const q = this.histSearchInput?.value?.trim();
 
         if (sec && sec !== 'ALL') params.section = sec;
-        else params.section = this.activeSection;
-
         if (comp && comp !== 'ALL') params.complyStatus = comp;
+        if (status && status !== 'ALL') params.status = status;
+        if (fromDate) params.fromDate = fromDate;
+        if (toDate) params.toDate = toDate;
         if (q) params.search = q;
 
-        const res = await window.ChatApi.getLaboratoryRawMaterialReports(params);
-        if (!res || !res.success || !Array.isArray(res.data)) {
-          this.historyTbody.innerHTML = `<tr><td colspan="10" class="lab-empty">${this.esc((res && res.message) || 'تعذر تحميل السجلات.')}</td></tr>`;
+        if (this.histTitleEl) {
+          this.histTitleEl.textContent = sec === 'CHEMICAL'
+            ? 'سجل فحوصات وتقارير المعمل الكيميائي'
+            : (sec === 'PHYSICAL' ? 'سجل فحوصات وتقارير المعمل الفيزيائي' : 'سجل تقارير الفحص المخبري المعتمدة (جميع الأقسام)');
+        }
+
+        const res = await window.ChatApi.getLaboratoryRawMaterialHistory(params);
+        const pageData = res && res.success ? res.data : null;
+        if (!pageData || !Array.isArray(pageData.items)) {
+          this.historyTbody.innerHTML = `<tr><td colspan="9" class="lab-empty">${this.esc((res && res.message) || 'تعذر تحميل السجلات.')}</td></tr>`;
           return;
         }
 
-        this.cachedReports = res.data;
+        this.cachedReports = pageData.items;
+        this.historyPage = pageData.page || 1;
+        this.historyTotalPages = pageData.totalPages || 1;
+
+        if (this.histTotalBadge) {
+          this.histTotalBadge.textContent = `${pageData.totalCount ?? this.cachedReports.length} سجل`;
+        }
+        if (this.histPageInfo) {
+          const total = pageData.totalCount ?? 0;
+          const startIdx = total === 0 ? 0 : ((this.historyPage - 1) * pageSize + 1);
+          const endIdx = Math.min(total, this.historyPage * pageSize);
+          this.histPageInfo.textContent = `عرض ${startIdx} - ${endIdx} من إجمالي ${total} سجل`;
+        }
+        if (this.histPageNum) {
+          this.histPageNum.textContent = `صفحة ${this.historyPage} / ${this.historyTotalPages}`;
+        }
+        if (this.histPrevBtn) this.histPrevBtn.disabled = this.historyPage <= 1;
+        if (this.histNextBtn) this.histNextBtn.disabled = this.historyPage >= this.historyTotalPages;
+
         if (this.cachedReports.length === 0) {
-          this.historyTbody.innerHTML = '<tr><td colspan="10" class="lab-empty">لا توجد تقارير فحص مسجلة حتى الآن.</td></tr>';
+          this.historyTbody.innerHTML = '<tr><td colspan="9" class="lab-empty">لا توجد سجلات فحص مطابقة لمعايير البحث الحالية.</td></tr>';
           return;
         }
 
         this.historyTbody.innerHTML = this.cachedReports.map(r => {
-          const isComp = (r.complyStatus || 'COMPLY') === 'COMPLY';
-          const complyBadge = isComp
-            ? '<span class="lab-badge lab-badge-approved">Comply (مطابق)</span>'
-            : '<span class="lab-badge lab-badge-rejected">Not Complied (غير مطابق)</span>';
-          const secBadge = r.laboratorySection === 'CHEMICAL'
-            ? '<span class="lab-badge lab-badge-chemical">كيميائي</span>'
-            : '<span class="lab-badge lab-badge-physical">فيزيائي</span>';
-          const st = STATUS_AR[r.approvalStatus] || [r.approvalStatus, 'lab-badge-pending'];
-          const sampleRefCode = r.sampleCode || `SMP-${String(r.sampleNumber || 1).padStart(4, '0')}`;
-          const matClass = r.materialClassification === 'CHEMICAL' ? 'كيميائية' : 'ميكانيكية';
+          const hasChem = r.laboratorySection === 'CHEMICAL' ||
+            !!r.chemicalResultsJson ||
+            !!r.chemicalInspectedAt ||
+            (r.chemicalInspectionStatus && r.chemicalInspectionStatus !== 'PENDING');
+          const hasDualPhys = r.laboratorySection === 'PHYSICAL' && hasChem;
 
-          let docLink = '';
-          if (r.quantityConfirmationPath) {
-            docLink = `<a href="${this.esc(r.quantityConfirmationPath)}" target="_blank" style="color: #2563EB; font-weight: 700; text-decoration: underline; font-size: 0.76rem;" title="معاينة مستند تأكيد الكمية">📄 مستند التأكيد</a>`;
+          const secBadge = hasDualPhys
+            ? '<span class="lab-badge lab-badge-chemical">كيميائي (مزدوج)</span><br><small style="color:#1E40AF;">بدأ في الفيزيائي</small>'
+            : (r.laboratorySection === 'CHEMICAL'
+                ? '<span class="lab-badge lab-badge-chemical">المعمل الكيميائي</span>'
+                : '<span class="lab-badge lab-badge-physical">المعمل الفيزيائي</span>');
+
+          const sampleRefCode = r.sampleCode || (r.sampleNumber > 0 ? `SMP-${String(r.sampleNumber).padStart(4, '0')}` : `REF-${String(r.productionReferenceNumber || 0).padStart(4, '0')}`);
+          const matClass = r.materialClassification === 'CHEMICAL' ? 'كيميائية' : (r.materialClassification ? 'ميكانيكية' : '—');
+          const materialName = r.sampleName || r.rawMaterialName || r.rawMaterialDescription || '—';
+          const descSub = (r.rawMaterialDescription && r.rawMaterialDescription !== materialName)
+            ? `<div style="font-size:0.74rem;color:#64748b;margin-top:2px;">${this.esc(r.rawMaterialDescription)}</div>`
+            : '';
+
+          const qtyNum = r.testedMaterialWeight != null && Number(r.testedMaterialWeight) > 0
+            ? Number(r.testedMaterialWeight)
+            : Number(r.receivedQuantity || 0);
+          const qtyText = `${qtyNum.toFixed(2)} ${this.esc(r.unit || 'كجم')}`;
+
+          const sampleDateTxt = this._formatLabDate(r.sampleReceivedDate, false);
+          const analysisDateTxt = this._formatLabDate(r.chemicalInspectedAt || r.analysisDateTime || r.reportIssueDate || r.createdAt, true);
+
+          // Test Results Preview (Chemical prioritized when present)
+          const chemRows = this._parseLabResults(r.chemicalResultsJson || (r.laboratorySection === 'CHEMICAL' ? r.analysisResultsJson : null), CHEMICAL_TESTS);
+          const physRows = (r.laboratorySection === 'PHYSICAL' && r.analysisResultsJson) ? this._parseLabResults(r.analysisResultsJson, PHYSICAL_TESTS) : [];
+          const displayTests = (sec === 'PHYSICAL' && physRows.length > 0) ? physRows : (chemRows.length > 0 ? chemRows : physRows);
+
+          let testsHtml = '<span style="color:#94a3b8;">لا توجد قياسات مسجلة</span>';
+          if (displayTests.length > 0) {
+            const topItems = displayTests.slice(0, 3).map(t =>
+              `<div style="font-size:0.74rem;line-height:1.35;"><b>${this.esc(t.testName)}:</b> <span style="color:#0F2A5C;font-weight:800;">${this.esc(t.result)} ${this.esc(t.unit !== '-' ? t.unit : '')}</span></div>`
+            ).join('');
+            const moreTxt = displayTests.length > 3
+              ? `<div style="font-size:0.7rem;color:#2563EB;font-weight:700;">+${displayTests.length - 3} فحوصات أخرى (عرض التفاصيل)</div>`
+              : '';
+            testsHtml = topItems + moreTxt;
           }
+
+          const notesList = [];
+          if (r.chemicalNotes) notesList.push(`<b>كيميائي:</b> ${this.esc(r.chemicalNotes)}`);
+          if (r.notes) notesList.push(`${this.esc(r.notes)}`);
+          const notesHtml = notesList.length > 0
+            ? `<div style="font-size:0.74rem;color:#334155;max-width:220px;">${notesList.join('<br>')}</div>`
+            : '<span style="color:#94a3b8;">—</span>';
+          const inspectorName = r.chemicalInspectedBy || r.labManagerName || r.responsibleEmployee || r.createdBy || '—';
+
+          const st = STATUS_AR[r.approvalStatus] || [r.approvalStatus || '—', 'lab-badge-pending'];
+          const compNorm = (r.complyStatus || '').toUpperCase();
+          const chemCompNorm = (r.chemicalInspectionStatus || '').toUpperCase();
+          let complyBadge = '<span class="lab-badge lab-badge-pending">بانتظار المطابقة</span>';
+          if (compNorm === 'COMPLY' || chemCompNorm === 'COMPLIANT') {
+            complyBadge = '<span class="lab-badge lab-badge-approved">مطابق (COMPLY)</span>';
+          } else if (compNorm === 'NOT_COMPLIED' || chemCompNorm === 'NON_COMPLIANT') {
+            complyBadge = '<span class="lab-badge lab-badge-rejected">غير مطابق</span>';
+          }
+
+          const attachHtml = this._renderAttachmentLinks(r.attachmentPath, 'مرفق التحليل', r.attachmentFileName) +
+            this._renderAttachmentLinks(r.quantityConfirmationPath, 'مستند الكمية', r.quantityConfirmationFileName);
 
           return `
             <tr>
-              <td><b style="color: #0F2A5C; font-size: 0.95rem; font-family: monospace;">${this.esc(sampleRefCode)}</b></td>
-              <td><span class="lab-badge" style="background: #F1F5F9; color: #0F172A;">${this.esc(matClass)}</span></td>
-              <td>${secBadge}</td>
-              <td><b>${this.esc(r.sampleName || r.rawMaterialDescription || '-')}</b></td>
-              <td>${r.testedMaterialWeight != null ? (r.testedMaterialWeight.toFixed(2) + ' كجم') : (r.receivedQuantity + ' كجم')}</td>
-              <td>${r.reportIssueDate ? r.reportIssueDate.slice(0, 10) : '-'}</td>
-              <td>${complyBadge}</td>
-              <td>${this.esc(r.labManagerName || r.responsibleEmployee || '-')}</td>
-              <td><span class="lab-badge ${st[1]}">${st[0]}</span> ${docLink ? '<br>' + docLink : ''}</td>
               <td>
-                <button type="button" class="lab-btn lab-btn-primary lab-btn-view-doc" data-id="${r.id}" style="padding: 5px 12px; font-size: 0.74rem;">
-                  🖨️ عرض / طباعة
+                <b style="color: #0F2A5C; font-size: 0.9rem; font-family: monospace;">${this.esc(sampleRefCode)}</b>
+                <div style="font-size:0.72rem;color:#64748b;">مرجع إنتاج #${this.esc(String(r.productionReferenceNumber || '—'))}</div>
+                ${r.batchNumber && r.batchNumber !== sampleRefCode ? `<div style="font-size:0.7rem;color:#475569;">دفعة: ${this.esc(r.batchNumber)}</div>` : ''}
+              </td>
+              <td>${secBadge}</td>
+              <td>
+                <b>${this.esc(materialName)}</b>
+                ${descSub}
+                <div style="margin-top:3px;"><span class="lab-badge" style="background:#F1F5F9;color:#0F172A;font-size:0.68rem;">${this.esc(matClass)}</span></div>
+              </td>
+              <td>
+                <div style="font-weight:700;color:#0F172A;">${this.esc(r.supplierName || '—')}</div>
+                <div style="font-size:0.75rem;color:#059669;font-weight:700;">${qtyText}</div>
+              </td>
+              <td style="white-space:nowrap;">
+                <div style="font-size:0.75rem;"><b>العينة:</b> ${this.esc(sampleDateTxt)}</div>
+                <div style="font-size:0.75rem;color:#1E40AF;"><b>التحليل:</b> ${this.esc(analysisDateTxt)}</div>
+              </td>
+              <td>${testsHtml}</td>
+              <td>
+                ${notesHtml}
+                <div style="font-size:0.72rem;color:#475569;margin-top:4px;"><b>المسؤول/الفاحص:</b> ${this.esc(inspectorName)}</div>
+                ${r.createdBy && r.createdBy !== inspectorName ? `<div style="font-size:0.7rem;color:#64748b;"><b>المُنشئ:</b> ${this.esc(r.createdBy)}</div>` : ''}
+              </td>
+              <td>
+                <div style="display:flex;flex-direction:column;gap:4px;align-items:flex-start;">
+                  <span class="lab-badge ${st[1]}">${this.esc(st[0])}</span>
+                  ${complyBadge}
+                  ${attachHtml}
+                </div>
+              </td>
+              <td>
+                <button type="button" class="lab-btn lab-btn-primary lab-btn-view-doc" data-id="${r.id}" style="padding: 6px 12px; font-size: 0.74rem; white-space:nowrap;">
+                  🔍 عرض / طباعة
                 </button>
               </td>
             </tr>
@@ -3574,7 +3859,7 @@
           });
         });
       } catch (err) {
-        this.historyTbody.innerHTML = `<tr><td colspan="10" class="lab-empty">تعذر تحميل السجلات: ${this.esc(err.message || '')}</td></tr>`;
+        this.historyTbody.innerHTML = `<tr><td colspan="9" class="lab-empty">تعذر تحميل السجلات: ${this.esc(err.message || '')}</td></tr>`;
       }
     }
 

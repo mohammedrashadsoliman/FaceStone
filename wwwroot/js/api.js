@@ -1735,6 +1735,83 @@ class ChatApi {
     return await this.request(`/api/storage/equipment/${encodeURIComponent(equipmentId)}/history`, { method: 'GET' });
   }
 
+  /* ------------------------------------------------------------------------
+     Mechanical & Electrical Stores (/api/storage/stores)
+     ------------------------------------------------------------------------ */
+  static async getWarehouseStoresPermissions() {
+    return await this.request('/api/storage/stores/permissions', { method: 'GET' });
+  }
+
+  static async getWarehouseStoresOverview() {
+    return await this.request('/api/storage/stores/overview', { method: 'GET' });
+  }
+
+  static async getWarehouseStoreItems(storeType, params = {}) {
+    const qs = new URLSearchParams();
+    if (params.search) qs.append('search', params.search);
+    if (params.stockFilter && params.stockFilter !== 'ALL') qs.append('stockFilter', params.stockFilter);
+    const queryStr = qs.toString() ? `?${qs.toString()}` : '';
+    return await this.request(`/api/storage/stores/${encodeURIComponent(storeType)}/items${queryStr}`, { method: 'GET' });
+  }
+
+  static async createWarehouseStoreItem(data) {
+    return await this.request('/api/storage/stores/items', {
+      method: 'POST',
+      body: JSON.stringify(data)
+    });
+  }
+
+  static async issueWarehouseStoreItem(itemId, data) {
+    return await this.request(`/api/storage/stores/items/${encodeURIComponent(itemId)}/issue`, {
+      method: 'POST',
+      body: JSON.stringify(data)
+    });
+  }
+
+  static async adjustWarehouseStoreItem(itemId, data) {
+    return await this.request(`/api/storage/stores/items/${encodeURIComponent(itemId)}/adjust`, {
+      method: 'POST',
+      body: JSON.stringify(data)
+    });
+  }
+
+  static async getWarehouseStoreIssues(storeType, params = {}) {
+    const qs = new URLSearchParams();
+    if (params.itemId) qs.append('itemId', String(params.itemId));
+    if (params.employeeId) qs.append('employeeId', params.employeeId);
+    if (params.issueType && params.issueType !== 'ALL') qs.append('issueType', params.issueType);
+    if (params.status && params.status !== 'ALL') qs.append('status', params.status);
+    if (params.fromDate) qs.append('fromDate', params.fromDate);
+    if (params.toDate) qs.append('toDate', params.toDate);
+    if (params.search) qs.append('search', params.search);
+    const queryStr = qs.toString() ? `?${qs.toString()}` : '';
+    return await this.request(`/api/storage/stores/${encodeURIComponent(storeType)}/issues${queryStr}`, { method: 'GET' });
+  }
+
+  static async returnWarehouseBorrowedItem(issueId, data) {
+    return await this.request(`/api/storage/stores/issues/${encodeURIComponent(issueId)}/return`, {
+      method: 'POST',
+      body: JSON.stringify(data)
+    });
+  }
+
+  static async getWarehouseStoreEmployeeBorrows(storeType, params = {}) {
+    const qs = new URLSearchParams();
+    if (params.employeeId) qs.append('employeeId', params.employeeId);
+    if (params.search) qs.append('search', params.search);
+    const queryStr = qs.toString() ? `?${qs.toString()}` : '';
+    return await this.request(`/api/storage/stores/${encodeURIComponent(storeType)}/employee-borrows${queryStr}`, { method: 'GET' });
+  }
+
+  static async getWarehouseStoreAdjustments(storeType, params = {}) {
+    const qs = new URLSearchParams();
+    if (params.itemId) qs.append('itemId', String(params.itemId));
+    if (params.type && params.type !== 'ALL') qs.append('type', params.type);
+    if (params.search) qs.append('search', params.search);
+    const queryStr = qs.toString() ? `?${qs.toString()}` : '';
+    return await this.request(`/api/storage/stores/${encodeURIComponent(storeType)}/adjustments${queryStr}`, { method: 'GET' });
+  }
+
   static async submitStorageImport(data) {
     return await this.request('/api/storage/import', {
       method: 'POST',
@@ -1888,12 +1965,41 @@ class ChatApi {
     const qs = new URLSearchParams();
     if (params.section && params.section !== 'ALL') qs.append('section', params.section);
     if (params.decision && params.decision !== 'ALL') qs.append('decision', params.decision);
+    if (params.complyStatus && params.complyStatus !== 'ALL') qs.append('complyStatus', params.complyStatus);
     if (params.status && params.status !== 'ALL') qs.append('status', params.status);
     if (params.search) qs.append('search', params.search);
     if (params.fromDate) qs.append('fromDate', params.fromDate);
     if (params.toDate) qs.append('toDate', params.toDate);
     const queryStr = qs.toString() ? `?${qs.toString()}` : '';
     return await this.request(`/api/laboratory/raw-material-reports${queryStr}`, { method: 'GET' });
+  }
+
+  static async getLaboratoryRawMaterialHistory(params = {}) {
+    const qs = new URLSearchParams();
+    if (params.section && params.section !== 'ALL') qs.append('section', params.section);
+    if (params.decision && params.decision !== 'ALL') qs.append('decision', params.decision);
+    if (params.complyStatus && params.complyStatus !== 'ALL') qs.append('complyStatus', params.complyStatus);
+    if (params.status && params.status !== 'ALL') qs.append('status', params.status);
+    if (params.search) qs.append('search', params.search);
+    if (params.fromDate) qs.append('fromDate', params.fromDate);
+    if (params.toDate) qs.append('toDate', params.toDate);
+    if (params.page) qs.append('page', String(params.page));
+    if (params.pageSize) qs.append('pageSize', String(params.pageSize));
+    const queryStr = qs.toString() ? `?${qs.toString()}` : '';
+    return await this.request(`/api/laboratory/raw-material-reports/history${queryStr}`, { method: 'GET' });
+  }
+
+  static getLaboratoryAttachmentUrl(pathOrFileName, download = false) {
+    if (!pathOrFileName) return '';
+    const clean = String(pathOrFileName).split('?')[0];
+    const fileName = clean.split('/').pop();
+    if (!fileName) return '';
+    const token = this.getToken();
+    const qs = new URLSearchParams();
+    if (download) qs.append('download', 'true');
+    if (token) qs.append('token', token);
+    const queryStr = qs.toString() ? `?${qs.toString()}` : '';
+    return `${API_BASE_URL}/api/laboratory/attachments/${encodeURIComponent(fileName)}${queryStr}`;
   }
 
   static async getLaboratoryPredefinedMaterials() {
@@ -2436,6 +2542,65 @@ class ChatApi {
 
   static async verifyCoordinationAccess() {
     return await this.request('/api/departments/coordination', { method: 'GET' });
+  }
+
+  /* ------------------------------------------------------------------------
+     Management Cash Custody (العهدة - Rana Exclusive) (/api/management/custody)
+     ------------------------------------------------------------------------ */
+  static async verifyCustodyAccess() {
+    return await this.request('/api/management/custody/access', { method: 'GET' });
+  }
+
+  static async getCustodyOverview() {
+    return await this.request('/api/management/custody/overview', { method: 'GET' });
+  }
+
+  static async getCustodyAccounts(sectionType = '') {
+    const qs = sectionType ? `?sectionType=${encodeURIComponent(sectionType)}` : '';
+    return await this.request(`/api/management/custody/accounts${qs}`, { method: 'GET' });
+  }
+
+  static async createCustodyAccount(sectionType, ownerName) {
+    return await this.request('/api/management/custody/accounts', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sectionType, ownerName })
+    });
+  }
+
+  static async getCustodyAccountSheet(accountId, params = {}) {
+    const qs = new URLSearchParams();
+    if (params.date) qs.append('date', params.date);
+    if (params.fromDate) qs.append('fromDate', params.fromDate);
+    if (params.toDate) qs.append('toDate', params.toDate);
+    if (params.paymentMethod && params.paymentMethod !== 'ALL') qs.append('paymentMethod', params.paymentMethod);
+    if (params.search) qs.append('search', params.search);
+    const queryStr = qs.toString() ? `?${qs.toString()}` : '';
+    return await this.request(`/api/management/custody/accounts/${encodeURIComponent(accountId)}/sheet${queryStr}`, {
+      method: 'GET'
+    });
+  }
+
+  static async createCustodyTransaction(accountId, payload) {
+    return await this.request(`/api/management/custody/accounts/${encodeURIComponent(accountId)}/transactions`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+  }
+
+  static async updateCustodyTransaction(txId, payload) {
+    return await this.request(`/api/management/custody/transactions/${encodeURIComponent(txId)}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+  }
+
+  static async deleteCustodyTransaction(txId) {
+    return await this.request(`/api/management/custody/transactions/${encodeURIComponent(txId)}`, {
+      method: 'DELETE'
+    });
   }
 }
 

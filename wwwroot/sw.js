@@ -3,7 +3,7 @@
    High-performance caching, offline shell resilience, and background sync
    ========================================================================== */
 
-const CACHE_NAME = 'facestone-pwa-v2026.12.12.2';
+const CACHE_NAME = 'facestone-pwa-v2026.12.16.2';
 
 const PRECACHE_ASSETS = [
   '/',
@@ -32,6 +32,7 @@ const PRECACHE_ASSETS = [
   '/js/chat-app.js',
   '/js/transportation.js',
   '/js/storage.js',
+  '/js/storage-stores.js',
   '/js/laboratory.js',
   '/js/production.js',
   '/js/management.js',
@@ -119,7 +120,29 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Static Assets (CSS, JS, Images, Fonts): Stale-while-revalidate with guaranteed Response
+  // Static Assets (CSS, JS, Images, Fonts): Network-first for code assets so updates appear immediately
+  const isCodeAsset = url.pathname.startsWith('/js/') || url.pathname.startsWith('/css/') || url.pathname === '/index.html';
+  if (isCodeAsset) {
+    event.respondWith(
+      fetch(request).then((networkResponse) => {
+        if (networkResponse && networkResponse.status === 200 && networkResponse.type === 'basic') {
+          const responseToCache = networkResponse.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(request, responseToCache)).catch(() => {});
+        }
+        return networkResponse;
+      }).catch(async () => {
+        const cachedResponse = await caches.match(request);
+        return cachedResponse || new Response('Asset not available offline', {
+          status: 404,
+          statusText: 'Not Found',
+          headers: { 'Content-Type': 'text/plain; charset=utf-8' }
+        });
+      })
+    );
+    return;
+  }
+
+  // Non-code static assets (Images, Fonts, Icons): Stale-while-revalidate with guaranteed Response
   event.respondWith(
     caches.match(request).then((cachedResponse) => {
       const fetchPromise = fetch(request).then((networkResponse) => {

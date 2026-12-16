@@ -1873,6 +1873,173 @@ BEGIN
     CREATE INDEX IX_WarehouseEquipmentLendingRecords_LentAt ON WarehouseEquipmentLendingRecords(LentAt);
 END
 
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'CustodyAccounts')
+BEGIN
+    CREATE TABLE CustodyAccounts (
+        Id INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+        SectionType NVARCHAR(40) NOT NULL,
+        OwnerName NVARCHAR(150) NOT NULL,
+        NormalizedOwnerName NVARCHAR(150) NOT NULL,
+        IsSystemDefault BIT NOT NULL CONSTRAINT DF_CustodyAccounts_IsSystemDefault DEFAULT 0,
+        CreatedBy NVARCHAR(150) NOT NULL DEFAULT N'',
+        CreatedByUserId UNIQUEIDENTIFIER NULL,
+        CreatedAt DATETIME2 NOT NULL CONSTRAINT DF_CustodyAccounts_CreatedAt DEFAULT GETUTCDATE()
+    );
+    CREATE UNIQUE INDEX IX_CustodyAccounts_SectionType_NormalizedOwnerName ON CustodyAccounts(SectionType, NormalizedOwnerName);
+    CREATE INDEX IX_CustodyAccounts_SectionType ON CustodyAccounts(SectionType);
+END
+
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'CustodyTransactions')
+BEGIN
+    CREATE TABLE CustodyTransactions (
+        Id INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+        CustodyAccountId INT NOT NULL CONSTRAINT FK_CustodyTransactions_CustodyAccounts_CustodyAccountId REFERENCES CustodyAccounts(Id) ON DELETE NO ACTION,
+        SectionType NVARCHAR(40) NOT NULL,
+        TransactionDateTime DATETIME2 NOT NULL,
+        RecipientNumber NVARCHAR(100) NULL,
+        Description NVARCHAR(500) NOT NULL,
+        Amount DECIMAL(18,2) NOT NULL,
+        Currency NVARCHAR(10) NOT NULL CONSTRAINT DF_CustodyTransactions_Currency DEFAULT N'EGP',
+        Beneficiary NVARCHAR(200) NOT NULL,
+        PaymentMethod NVARCHAR(40) NOT NULL,
+        Notes NVARCHAR(1000) NULL,
+        ClientRequestId NVARCHAR(64) NULL,
+        CreatedBy NVARCHAR(150) NOT NULL DEFAULT N'',
+        CreatedByUserId UNIQUEIDENTIFIER NULL,
+        CreatedAt DATETIME2 NOT NULL CONSTRAINT DF_CustodyTransactions_CreatedAt DEFAULT GETUTCDATE(),
+        UpdatedBy NVARCHAR(150) NULL,
+        UpdatedByUserId UNIQUEIDENTIFIER NULL,
+        UpdatedAt DATETIME2 NULL
+    );
+    CREATE INDEX IX_CustodyTransactions_CustodyAccountId_TransactionDateTime ON CustodyTransactions(CustodyAccountId, TransactionDateTime);
+    CREATE INDEX IX_CustodyTransactions_SectionType ON CustodyTransactions(SectionType);
+    CREATE UNIQUE INDEX IX_CustodyTransactions_ClientRequestId ON CustodyTransactions(ClientRequestId) WHERE [ClientRequestId] IS NOT NULL;
+END
+
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'WarehouseStoreItems')
+BEGIN
+    CREATE TABLE WarehouseStoreItems (
+        Id INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+        StoreType NVARCHAR(30) NOT NULL,
+        ImportKey NVARCHAR(120) NULL,
+        ItemName NVARCHAR(250) NOT NULL,
+        NormalizedItemName NVARCHAR(250) NOT NULL,
+        Description NVARCHAR(1000) NULL,
+        TotalQuantity DECIMAL(18,2) NOT NULL DEFAULT 0,
+        BorrowedQuantity DECIMAL(18,2) NOT NULL CONSTRAINT DF_WarehouseStoreItems_BorrowedQuantity DEFAULT 0,
+        IssuedQuantity DECIMAL(18,2) NOT NULL DEFAULT 0,
+        Unit NVARCHAR(40) NOT NULL CONSTRAINT DF_WarehouseStoreItems_Unit DEFAULT N'قطعة',
+        Notes NVARCHAR(1000) NULL,
+        ClientRequestId NVARCHAR(64) NULL,
+        IsInitialSeed BIT NOT NULL CONSTRAINT DF_WarehouseStoreItems_IsInitialSeed DEFAULT 0,
+        CreatedBy NVARCHAR(150) NOT NULL DEFAULT N'',
+        CreatedByUserId UNIQUEIDENTIFIER NULL,
+        CreatedAt DATETIME2 NOT NULL CONSTRAINT DF_WarehouseStoreItems_CreatedAt DEFAULT GETUTCDATE(),
+        UpdatedAt DATETIME2 NULL,
+        UpdatedBy NVARCHAR(150) NULL
+    );
+    CREATE INDEX IX_WarehouseStoreItems_StoreType ON WarehouseStoreItems(StoreType);
+    CREATE INDEX IX_WarehouseStoreItems_StoreType_NormalizedItemName ON WarehouseStoreItems(StoreType, NormalizedItemName);
+    CREATE UNIQUE INDEX IX_WarehouseStoreItems_StoreType_ImportKey ON WarehouseStoreItems(StoreType, ImportKey) WHERE [ImportKey] IS NOT NULL;
+    CREATE UNIQUE INDEX IX_WarehouseStoreItems_ClientRequestId ON WarehouseStoreItems(ClientRequestId) WHERE [ClientRequestId] IS NOT NULL;
+END
+
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'WarehouseStoreIssueRecords')
+BEGIN
+    CREATE TABLE WarehouseStoreIssueRecords (
+        Id INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+        StoreItemId INT NOT NULL CONSTRAINT FK_WarehouseStoreIssueRecords_Item REFERENCES WarehouseStoreItems(Id) ON DELETE NO ACTION,
+        StoreType NVARCHAR(30) NOT NULL,
+        IssueType NVARCHAR(30) NOT NULL CONSTRAINT DF_WarehouseStoreIssueRecords_IssueType DEFAULT N'PERMANENT',
+        ItemNameSnapshot NVARCHAR(250) NOT NULL,
+        UnitSnapshot NVARCHAR(40) NOT NULL,
+        EmployeeUserId UNIQUEIDENTIFIER NOT NULL,
+        EmployeeName NVARCHAR(150) NOT NULL,
+        EmployeeUsername NVARCHAR(100) NULL,
+        EmployeeDepartment NVARCHAR(100) NULL,
+        QuantityIssued DECIMAL(18,2) NOT NULL,
+        ReturnedQuantity DECIMAL(18,2) NOT NULL CONSTRAINT DF_WarehouseStoreIssueRecords_ReturnedQuantity DEFAULT 0,
+        IssuedAt DATETIME2 NOT NULL,
+        ExpectedReturnDate DATETIME2 NULL,
+        ActualReturnAt DATETIME2 NULL,
+        ReturnNotes NVARCHAR(1000) NULL,
+        Status NVARCHAR(40) NOT NULL CONSTRAINT DF_WarehouseStoreIssueRecords_Status DEFAULT N'PERMANENTLY_ISSUED',
+        Purpose NVARCHAR(500) NOT NULL,
+        Notes NVARCHAR(1000) NULL,
+        ClientRequestId NVARCHAR(64) NULL,
+        IssuedBy NVARCHAR(150) NOT NULL DEFAULT N'',
+        IssuedByUserId UNIQUEIDENTIFIER NULL,
+        CreatedAt DATETIME2 NOT NULL CONSTRAINT DF_WarehouseStoreIssueRecords_CreatedAt DEFAULT GETUTCDATE()
+    );
+    CREATE INDEX IX_WarehouseStoreIssueRecords_StoreType_IssuedAt ON WarehouseStoreIssueRecords(StoreType, IssuedAt);
+    CREATE INDEX IX_WarehouseStoreIssueRecords_StoreItemId ON WarehouseStoreIssueRecords(StoreItemId);
+    CREATE INDEX IX_WarehouseStoreIssueRecords_EmployeeUserId ON WarehouseStoreIssueRecords(EmployeeUserId);
+    CREATE UNIQUE INDEX IX_WarehouseStoreIssueRecords_ClientRequestId ON WarehouseStoreIssueRecords(ClientRequestId) WHERE [ClientRequestId] IS NOT NULL;
+END
+
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'WarehouseStoreAdjustmentRecords')
+BEGIN
+    CREATE TABLE WarehouseStoreAdjustmentRecords (
+        Id INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+        StoreItemId INT NOT NULL CONSTRAINT FK_WarehouseStoreAdjustmentRecords_Item REFERENCES WarehouseStoreItems(Id) ON DELETE NO ACTION,
+        StoreType NVARCHAR(30) NOT NULL,
+        ItemNameSnapshot NVARCHAR(250) NOT NULL,
+        UnitSnapshot NVARCHAR(40) NOT NULL,
+        AdjustmentType NVARCHAR(50) NOT NULL,
+        Quantity DECIMAL(18,2) NOT NULL,
+        QuantityDelta DECIMAL(18,2) NOT NULL,
+        PreviousTotalQuantity DECIMAL(18,2) NOT NULL,
+        NewTotalQuantity DECIMAL(18,2) NOT NULL,
+        AdjustmentAt DATETIME2 NOT NULL,
+        Reason NVARCHAR(500) NOT NULL,
+        ResponsibleEmployeeUserId UNIQUEIDENTIFIER NULL,
+        ResponsibleEmployeeName NVARCHAR(150) NOT NULL,
+        ClientRequestId NVARCHAR(64) NULL,
+        RecordedBy NVARCHAR(150) NOT NULL DEFAULT N'',
+        RecordedByUserId UNIQUEIDENTIFIER NULL,
+        CreatedAt DATETIME2 NOT NULL CONSTRAINT DF_WarehouseStoreAdjustmentRecords_CreatedAt DEFAULT GETUTCDATE()
+    );
+    CREATE INDEX IX_WarehouseStoreAdjustmentRecords_StoreType_AdjustmentAt ON WarehouseStoreAdjustmentRecords(StoreType, AdjustmentAt);
+    CREATE INDEX IX_WarehouseStoreAdjustmentRecords_StoreItemId ON WarehouseStoreAdjustmentRecords(StoreItemId);
+    CREATE UNIQUE INDEX IX_WarehouseStoreAdjustmentRecords_ClientRequestId ON WarehouseStoreAdjustmentRecords(ClientRequestId) WHERE [ClientRequestId] IS NOT NULL;
+END
+
+IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('WarehouseStoreItems') AND name = 'BorrowedQuantity')
+    ALTER TABLE WarehouseStoreItems ADD BorrowedQuantity DECIMAL(18,2) NOT NULL CONSTRAINT DF_WarehouseStoreItems_BorrowedQuantity2 DEFAULT 0;
+
+IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('WarehouseStoreIssueRecords') AND name = 'IssueType')
+    ALTER TABLE WarehouseStoreIssueRecords ADD IssueType NVARCHAR(30) NOT NULL CONSTRAINT DF_WarehouseStoreIssueRecords_IssueType2 DEFAULT N'PERMANENT';
+IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('WarehouseStoreIssueRecords') AND name = 'ReturnedQuantity')
+    ALTER TABLE WarehouseStoreIssueRecords ADD ReturnedQuantity DECIMAL(18,2) NOT NULL CONSTRAINT DF_WarehouseStoreIssueRecords_ReturnedQuantity2 DEFAULT 0;
+IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('WarehouseStoreIssueRecords') AND name = 'ExpectedReturnDate')
+    ALTER TABLE WarehouseStoreIssueRecords ADD ExpectedReturnDate DATETIME2 NULL;
+IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('WarehouseStoreIssueRecords') AND name = 'ActualReturnAt')
+    ALTER TABLE WarehouseStoreIssueRecords ADD ActualReturnAt DATETIME2 NULL;
+IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('WarehouseStoreIssueRecords') AND name = 'ReturnNotes')
+    ALTER TABLE WarehouseStoreIssueRecords ADD ReturnNotes NVARCHAR(1000) NULL;
+IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('WarehouseStoreIssueRecords') AND name = 'Status')
+    ALTER TABLE WarehouseStoreIssueRecords ADD Status NVARCHAR(40) NOT NULL CONSTRAINT DF_WarehouseStoreIssueRecords_Status2 DEFAULT N'PERMANENTLY_ISSUED';
+
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'WarehouseStoreReturnRecords')
+BEGIN
+    CREATE TABLE WarehouseStoreReturnRecords (
+        Id INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+        IssueRecordId INT NOT NULL CONSTRAINT FK_WarehouseStoreReturnRecords_Issue REFERENCES WarehouseStoreIssueRecords(Id) ON DELETE NO ACTION,
+        StoreItemId INT NOT NULL CONSTRAINT FK_WarehouseStoreReturnRecords_Item REFERENCES WarehouseStoreItems(Id) ON DELETE NO ACTION,
+        StoreType NVARCHAR(30) NOT NULL,
+        ReturnedQuantity DECIMAL(18,2) NOT NULL,
+        ReturnedAt DATETIME2 NOT NULL,
+        Notes NVARCHAR(1000) NULL,
+        ClientRequestId NVARCHAR(64) NULL,
+        RecordedBy NVARCHAR(150) NOT NULL DEFAULT N'',
+        RecordedByUserId UNIQUEIDENTIFIER NULL,
+        CreatedAt DATETIME2 NOT NULL CONSTRAINT DF_WarehouseStoreReturnRecords_CreatedAt DEFAULT GETUTCDATE()
+    );
+    CREATE INDEX IX_WarehouseStoreReturnRecords_IssueRecordId_ReturnedAt ON WarehouseStoreReturnRecords(IssueRecordId, ReturnedAt);
+    CREATE INDEX IX_WarehouseStoreReturnRecords_StoreType ON WarehouseStoreReturnRecords(StoreType);
+    CREATE UNIQUE INDEX IX_WarehouseStoreReturnRecords_ClientRequestId ON WarehouseStoreReturnRecords(ClientRequestId) WHERE [ClientRequestId] IS NOT NULL;
+END
+
 IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('WarehouseBatches') AND name = 'LaboratoryCertificateId')
 BEGIN
     ALTER TABLE WarehouseBatches ADD LaboratoryCertificateId INT NULL;
@@ -2354,6 +2521,12 @@ IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = '2026
 
             // Clean up legacy test/demo accounts and idempotently ensure real employee accounts exist
             await SynchronizeRealEmployeeAccountsAsync(db, logger, cts.Token);
+
+            // Idempotently ensure initial Cash Custody (العهدة) accounts exist once without fake transactions
+            await SeedCustodyAccountsAsync(db, logger, cts.Token);
+
+            // Idempotently seed initial Mechanical Store (84 items) & Electrical Store (54 items) inventory once
+            await SeedWarehouseStoresAsync(db, logger, cts.Token);
 
             // Initialize Production Sequences if needed
             var seqTypes = new[] { "ORDER", "BATCH", "OUTPUT", "REWORK", "DAILY_SUBMISSION" };
@@ -5374,6 +5547,288 @@ COMMIT TRANSACTION;
         catch (Exception ex)
         {
             logger.LogError(ex, "[AutoAccept] Error during automatic approval reconciliation.");
+        }
+    }
+
+    /// <summary>
+    /// Idempotently seeds the initial Cash Custody (العهدة) sheets once.
+    /// Does NOT insert any sample or fake financial transactions.
+    /// </summary>
+    private static async Task SeedCustodyAccountsAsync(FaceStoneDbContext db, ILogger logger, CancellationToken ct = default)
+    {
+        var initialAccounts = new (string SectionType, string OwnerName)[]
+        {
+            // Factory Cash Custody (عهدة المصنع)
+            ("FACTORY", "أشرف"),
+            ("FACTORY", "معاذ"),
+            ("FACTORY", "محمد نجاح"),
+
+            // Company & Personal Expenses (عهدة الشركة والمصروفات الشخصية)
+            ("COMPANY_PERSONAL", "معاذ"),
+            ("COMPANY_PERSONAL", "رنا"),
+            ("COMPANY_PERSONAL", "م/ محمد دهـا")
+        };
+
+        var existingKeys = await db.CustodyAccounts
+            .Select(a => a.SectionType + "|" + a.NormalizedOwnerName)
+            .ToListAsync(ct);
+        var existingSet = new HashSet<string>(existingKeys, StringComparer.OrdinalIgnoreCase);
+
+        var added = 0;
+        foreach (var (sectionType, ownerName) in initialAccounts)
+        {
+            var normalized = ownerName.Trim().ToLowerInvariant();
+            var key = $"{sectionType}|{normalized}";
+            if (existingSet.Contains(key))
+                continue;
+
+            db.CustodyAccounts.Add(new CustodyAccount
+            {
+                SectionType = sectionType,
+                OwnerName = ownerName,
+                NormalizedOwnerName = normalized,
+                IsSystemDefault = true,
+                CreatedBy = "SYSTEM",
+                CreatedAt = DateTime.UtcNow
+            });
+            existingSet.Add(key);
+            added++;
+        }
+
+        if (added > 0)
+        {
+            await db.SaveChangesAsync(ct);
+            logger.LogInformation("[Custody] Seeded {Count} initial Cash Custody accounts.", added);
+        }
+    }
+
+    /// <summary>
+    /// Idempotently seeds the initial Mechanical Store (المخزن الميكانيكي - 84 items)
+    /// and Electrical Store (المخزن الكهربائي - 54 items) once without overwriting modified quantities.
+    /// </summary>
+    private static async Task SeedWarehouseStoresAsync(FaceStoneDbContext db, ILogger logger, CancellationToken ct = default)
+    {
+        var initialItems = new (string StoreType, string ImportKey, string ItemName, decimal Qty, string Unit)[]
+        {
+            // ====================================================================
+            // A. MECHANICAL STORE — المخزن الميكانيكي (Part 1: 26 items)
+            // ====================================================================
+            ("MECHANICAL", "MECH-P1-01", "مفتاح (٧)", 1m, "قطعة"),
+            ("MECHANICAL", "MECH-P1-02", "مفتاح (١٠)", 2m, "قطعة"),
+            ("MECHANICAL", "MECH-P1-03", "مفتاح (١٣)", 4m, "قطعة"),
+            ("MECHANICAL", "MECH-P1-04", "مفتاح (١٥)", 3m, "قطعة"),
+            ("MECHANICAL", "MECH-P1-05", "مفتاح (١٦)", 1m, "قطعة"),
+            ("MECHANICAL", "MECH-P1-06", "مفتاح (١٧)", 4m, "قطعة"),
+            ("MECHANICAL", "MECH-P1-07", "مفتاح (١٨)", 1m, "قطعة"),
+            ("MECHANICAL", "MECH-P1-08", "مفتاح (١٩)", 6m, "قطعة"),
+            ("MECHANICAL", "MECH-P1-09", "مفتاح (٢٠-٢٢)", 11m, "قطعة"),
+            ("MECHANICAL", "MECH-P1-10", "مفتاح(٢١)", 3m, "قطعة"),
+            ("MECHANICAL", "MECH-P1-11", "مفتاح(٢٣)", 2m, "قطعة"),
+            ("MECHANICAL", "MECH-P1-12", "مفتاح (٢٤-٢٧)", 5m, "قطعة"),
+            ("MECHANICAL", "MECH-P1-13", "مفتاح (٢٥-٢٨)", 7m, "قطعة"),
+            ("MECHANICAL", "MECH-P1-14", "مفتاح (٣٠-٣٢)", 12m, "قطعة"),
+            ("MECHANICAL", "MECH-P1-15", "مفتاح (٤٦)", 1m, "قطعة"),
+            ("MECHANICAL", "MECH-P1-16", "كلابة", 1m, "قطعة"),
+            ("MECHANICAL", "MECH-P1-17", "مقص سلك", 1m, "قطعة"),
+            ("MECHANICAL", "MECH-P1-18", "مفتاح بلدي صاروخ", 5m, "قطعة"),
+            ("MECHANICAL", "MECH-P1-19", "ذرجينة (٢٠)", 6m, "قطعة"),
+            ("MECHANICAL", "MECH-P1-20", "مفتاح صليبة (١٧/١٤)", 1m, "قطعة"),
+            ("MECHANICAL", "MECH-P1-21", "مفتاح الانكا كوكتيل", 18m, "قطعة"),
+            ("MECHANICAL", "MECH-P1-22", "ماكينة لحام كبيرة ترانس (شغالة)", 1m, "قطعة"),
+            ("MECHANICAL", "MECH-P1-23", "ماكينة كارت لحام هاند", 1m, "قطعة"),
+            ("MECHANICAL", "MECH-P1-24", "ماكينة لحام ( صيانة) لا يعملوا", 2m, "قطعة"),
+            ("MECHANICAL", "MECH-P1-25", "ديسك تزكا", 1m, "قطعة"),
+            ("MECHANICAL", "MECH-P1-26", "ماكينة كهرباء صنفرة", 1m, "قطعة"),
+
+            // ====================================================================
+            // A. MECHANICAL STORE — تكملة جرد مخزن الميكانيكا (Part 2: 58 items)
+            // ====================================================================
+            ("MECHANICAL", "MECH-P2-01", "طقم لقم توتال", 1m, "طقم"),
+            ("MECHANICAL", "MECH-P2-02", "مقياس متر", 2m, "قطعة"),
+            ("MECHANICAL", "MECH-P2-03", "علبة غرا", 2m, "علبة"),
+            ("MECHANICAL", "MECH-P2-04", "مسدس سيلكون", 1m, "قطعة"),
+            ("MECHANICAL", "MECH-P2-05", "ماكينة برشام", 1m, "قطعة"),
+            ("MECHANICAL", "MECH-P2-06", "منشار خشبي", 3m, "قطعة"),
+            ("MECHANICAL", "MECH-P2-07", "مكبس ترامل", 1m, "قطعة"),
+            ("MECHANICAL", "MECH-P2-08", "فديا", 1m, "قطعة"),
+            ("MECHANICAL", "MECH-P2-09", "ذرجينة خشب", 2m, "قطعة"),
+            ("MECHANICAL", "MECH-P2-10", "كوبلن مسمط", 1m, "قطعة"),
+            ("MECHANICAL", "MECH-P2-11", "زاوية قائمة", 1m, "قطعة"),
+            ("MECHANICAL", "MECH-P2-12", "طقم لقم عادي", 1m, "طقم"),
+            ("MECHANICAL", "MECH-P2-13", "فديا حوائط", 1m, "قطعة"),
+            ("MECHANICAL", "MECH-P2-14", "مهزة", 2m, "قطعة"),
+            ("MECHANICAL", "MECH-P2-15", "يد هيلتي abt", 1m, "قطعة"),
+            ("MECHANICAL", "MECH-P2-16", "مبرد", 1m, "قطعة"),
+            ("MECHANICAL", "MECH-P2-17", "مفتاح الانكا", 21m, "قطعة"),
+            ("MECHANICAL", "MECH-P2-18", "مسطرين", 2m, "قطعة"),
+            ("MECHANICAL", "MECH-P2-19", "جاويط افيز", 4m, "قطعة"),
+            ("MECHANICAL", "MECH-P2-20", "منظم هواء", 7m, "قطعة"),
+            ("MECHANICAL", "MECH-P2-21", "اجنة", 3m, "قطعة"),
+            ("MECHANICAL", "MECH-P2-22", "شاكوش", 2m, "قطعة"),
+            ("MECHANICAL", "MECH-P2-23", "لاكور تجميع", 1m, "قطعة"),
+            ("MECHANICAL", "MECH-P2-24", "فرشة سلك", 1m, "قطعة"),
+            ("MECHANICAL", "MECH-P2-25", "فلتر زيت راجع", 1m, "قطعة"),
+            ("MECHANICAL", "MECH-P2-26", "فلتر زيت سحب t3", 1m, "قطعة"),
+            ("MECHANICAL", "MECH-P2-27", "بونتة حدادي", 19m, "قطعة"),
+            ("MECHANICAL", "MECH-P2-28", "بك نحاس", 2m, "قطعة"),
+            ("MECHANICAL", "MECH-P2-29", "مفتاح زيت", 1m, "قطعة"),
+            ("MECHANICAL", "MECH-P2-30", "عوامة ماتور", 1m, "قطعة"),
+            ("MECHANICAL", "MECH-P2-31", "فلتر زيت", 3m, "قطعة"),
+            ("MECHANICAL", "MECH-P2-32", "فرشة صاروخ سلك abt", 1m, "قطعة"),
+            ("MECHANICAL", "MECH-P2-33", "صاروخ (لا يعملوا)", 2m, "قطعة"),
+            ("MECHANICAL", "MECH-P2-34", "كومبروسر هواء صغير", 1m, "قطعة"),
+            ("MECHANICAL", "MECH-P2-35", "قطعة ارتيلون لمفصلة الطاحونة حرف الO", 1m, "قطعة"),
+            ("MECHANICAL", "MECH-P2-36", "ونش", 1m, "قطعة"),
+            ("MECHANICAL", "MECH-P2-37", "دراع سستيم", 1m, "قطعة"),
+            ("MECHANICAL", "MECH-P2-38", "لقمة٥٤", 1m, "قطعة"),
+            ("MECHANICAL", "MECH-P2-39", "لقمة٤٦", 1m, "قطعة"),
+            ("MECHANICAL", "MECH-P2-40", "لقمة٣٠", 3m, "قطعة"),
+            ("MECHANICAL", "MECH-P2-41", "لقمة٢٧", 1m, "قطعة"),
+            ("MECHANICAL", "MECH-P2-42", "لقمة٢٢", 2m, "قطعة"),
+            ("MECHANICAL", "MECH-P2-43", "لقمة١٨", 1m, "قطعة"),
+            ("MECHANICAL", "MECH-P2-44", "قبضة تزويدabt", 1m, "قطعة"),
+            ("MECHANICAL", "MECH-P2-45", "لقمة١٩", 1m, "قطعة"),
+            ("MECHANICAL", "MECH-P2-46", "بوكليز", 1m, "قطعة"),
+            ("MECHANICAL", "MECH-P2-47", "طقم دكورة الاووز", 3m, "طقم"),
+            ("MECHANICAL", "MECH-P2-48", "دراع دكورة الاووز", 1m, "قطعة"),
+            ("MECHANICAL", "MECH-P2-49", "كوريك رفع عربية", 1m, "قطعة"),
+            ("MECHANICAL", "MECH-P2-50", "ماكينة تسليب", 1m, "قطعة"),
+            ("MECHANICAL", "MECH-P2-51", "ذرضية", 1m, "قطعة"),
+            ("MECHANICAL", "MECH-P2-52", "كلارك جر", 1m, "قطعة"),
+            ("MECHANICAL", "MECH-P2-53", "كوريك", 6m, "قطعة"),
+            ("MECHANICAL", "MECH-P2-54", "فأس", 1m, "قطعة"),
+            ("MECHANICAL", "MECH-P2-55", "ازمة", 1m, "قطعة"),
+            ("MECHANICAL", "MECH-P2-56", "دستة بكر شريط لحام كهرباء", 2m, "دستة"),
+            ("MECHANICAL", "MECH-P2-57", "سلك دبرياج", 4m, "قطعة"),
+            ("MECHANICAL", "MECH-P2-58", "مشحمة", 3m, "قطعة"),
+
+            // ====================================================================
+            // B. ELECTRICAL STORE — المخزن الكهربائي (54 items)
+            // ====================================================================
+            ("ELECTRICAL", "ELEC-01", "بنسة أمبير", 2m, "قطعة"),
+            ("ELECTRICAL", "ELEC-02", "دباسة هواء abt", 1m, "قطعة"),
+            ("ELECTRICAL", "ELEC-03", "طقم سستيم توتال", 1m, "طقم"),
+            ("ELECTRICAL", "ELEC-04", "كونتكتور جينرون", 1m, "قطعة"),
+            ("ELECTRICAL", "ELEC-05", "نضارة قطعية", 1m, "قطعة"),
+            ("ELECTRICAL", "ELEC-06", "جوانتي", 2m, "قطعة"),
+            ("ELECTRICAL", "ELEC-07", "بنسة تيال توتال", 2m, "قطعة"),
+            ("ELECTRICAL", "ELEC-08", "بوشبوتين", 3m, "قطعة"),
+            ("ELECTRICAL", "ELEC-09", "اويل سيل", 1m, "قطعة"),
+            ("ELECTRICAL", "ELEC-10", "رشاش دوكو", 1m, "قطعة"),
+            ("ELECTRICAL", "ELEC-11", "مفتاح كمثري فتح و قفل", 1m, "قطعة"),
+            ("ELECTRICAL", "ELEC-12", "مقياس متر بالليزر توتال", 1m, "قطعة"),
+            ("ELECTRICAL", "ELEC-13", "بلية 6208", 2m, "قطعة"),
+            ("ELECTRICAL", "ELEC-14", "شبريون", 1m, "قطعة"),
+            ("ELECTRICAL", "ELEC-15", "مثبت سن", 1m, "قطعة"),
+            ("ELECTRICAL", "ELEC-16", "مفكات", 4m, "قطعة"),
+            ("ELECTRICAL", "ELEC-17", "سيلكون حراري", 1m, "قطعة"),
+            ("ELECTRICAL", "ELEC-18", "دبل فيس", 1m, "قطعة"),
+            ("ELECTRICAL", "ELEC-19", "فرشة سلك صاروخ", 1m, "قطعة"),
+            ("ELECTRICAL", "ELEC-20", "علبة مسامير", 2m, "علبة"),
+            ("ELECTRICAL", "ELEC-21", "بليةuc208q", 4m, "قطعة"),
+            ("ELECTRICAL", "ELEC-22", "كرسي uc207", 2m, "قطعة"),
+            ("ELECTRICAL", "ELEC-23", "كرسي 206", 3m, "قطعة"),
+            ("ELECTRICAL", "ELEC-24", "سبراي دوكو", 2m, "قطعة"),
+            ("ELECTRICAL", "ELEC-25", "سبراي فوم", 3m, "قطعة"),
+            ("ELECTRICAL", "ELEC-26", "قطعة نحاس مسمطة نص متر", 1m, "قطعة"),
+            ("ELECTRICAL", "ELEC-27", "كلابة", 1m, "قطعة"),
+            ("ELECTRICAL", "ELEC-28", "سستيم لقم", 1m, "قطعة"),
+            ("ELECTRICAL", "ELEC-29", "روزتة ماتور", 3m, "قطعة"),
+            ("ELECTRICAL", "ELEC-30", "ارت لون مسمط", 2m, "قطعة"),
+            ("ELECTRICAL", "ELEC-31", "سيلكتور", 3m, "قطعة"),
+            ("ELECTRICAL", "ELEC-32", "مسدس خرسانة", 1m, "قطعة"),
+            ("ELECTRICAL", "ELEC-33", "شنيور بطارية ربط مسامير", 1m, "قطعة"),
+            ("ELECTRICAL", "ELEC-34", "شنيور لقم", 1m, "قطعة"),
+            ("ELECTRICAL", "ELEC-35", "بلية طاحونة قلاب", 2m, "قطعة"),
+            ("ELECTRICAL", "ELEC-36", "استشوار توتال", 1m, "قطعة"),
+            ("ELECTRICAL", "ELEC-37", "اسطوانة abt شق رخام", 1m, "قطعة"),
+            ("ELECTRICAL", "ELEC-38", "عربية نقل عدة", 2m, "قطعة"),
+            ("ELECTRICAL", "ELEC-39", "طقم بونت", 1m, "طقم"),
+            ("ELECTRICAL", "ELEC-40", "بونتة مسلوبة هيلتي", 9m, "قطعة"),
+            ("ELECTRICAL", "ELEC-41", "كشاف٣٠*٤٠", 2m, "قطعة"),
+            ("ELECTRICAL", "ELEC-42", "مكوة لحام", 1m, "قطعة"),
+            ("ELECTRICAL", "ELEC-43", "وش مفتاح بني اللون", 3m, "قطعة"),
+            ("ELECTRICAL", "ELEC-44", "شاشة طبلية ميزان ديجيتال", 2m, "قطعة"),
+            ("ELECTRICAL", "ELEC-45", "سدة", 23m, "قطعة"),
+            ("ELECTRICAL", "ELEC-46", "وش المفتاح", 10m, "قطعة"),
+            ("ELECTRICAL", "ELEC-47", "مفتاح ستوب", 4m, "قطعة"),
+            ("ELECTRICAL", "ELEC-48", "صاروخ صغير", 1m, "قطعة"),
+            ("ELECTRICAL", "ELEC-49", "صاروخ كبير", 1m, "قطعة"),
+            ("ELECTRICAL", "ELEC-50", "هيلتي", 1m, "قطعة"),
+            ("ELECTRICAL", "ELEC-51", "لفة مواسير سوستة ١٢ميل احمر اللون", 1m, "لفة"),
+            ("ELECTRICAL", "ELEC-52", "لفة مواسير ١٢ميل ابيض اللون", 1m, "لفة"),
+            ("ELECTRICAL", "ELEC-53", "ميتاب", 1m, "قطعة"),
+            ("ELECTRICAL", "ELEC-54", "تونجر شحن بطاريات عربيات", 1m, "قطعة")
+        };
+
+        var existingKeys = await db.WarehouseStoreItems
+            .AsNoTracking()
+            .Where(i => i.ImportKey != null)
+            .Select(i => i.StoreType + "|" + i.ImportKey)
+            .ToListAsync(ct);
+
+        var existingSet = new HashSet<string>(existingKeys, StringComparer.OrdinalIgnoreCase);
+        var added = 0;
+
+        foreach (var entry in initialItems)
+        {
+            var key = $"{entry.StoreType}|{entry.ImportKey}";
+            if (existingSet.Contains(key))
+                continue;
+
+            db.WarehouseStoreItems.Add(new WarehouseStoreItem
+            {
+                StoreType = entry.StoreType,
+                ImportKey = entry.ImportKey,
+                ItemName = entry.ItemName,
+                NormalizedItemName = entry.ItemName.Trim().ToLowerInvariant(),
+                Description = null,
+                TotalQuantity = entry.Qty,
+                IssuedQuantity = 0m,
+                Unit = entry.Unit,
+                Notes = null,
+                IsInitialSeed = true,
+                CreatedBy = "SYSTEM",
+                CreatedAt = DateTime.UtcNow
+            });
+            existingSet.Add(key);
+            added++;
+        }
+
+        if (added > 0)
+        {
+            await db.SaveChangesAsync(ct);
+            logger.LogInformation("[WarehouseStores] Seeded {Count} initial Mechanical/Electrical store items.", added);
+        }
+
+        // Sync confirmed quantities for Mechanical items #53 (#5 -> 6) and #58 (#1 -> 3) idempotently without duplicating records.
+        var confirmedMechanicalOverrides = new (string ImportKey, string ItemName, decimal OldSeedQty, decimal TargetQty)[]
+        {
+            ("MECH-P2-53", "كوريك", 5m, 6m),
+            ("MECH-P2-58", "مشحمة", 1m, 3m)
+        };
+
+        var synced = 0;
+        foreach (var ov in confirmedMechanicalOverrides)
+        {
+            var existing = await db.WarehouseStoreItems
+                .FirstOrDefaultAsync(i => i.StoreType == "MECHANICAL" && (i.ImportKey == ov.ImportKey || i.ItemName == ov.ItemName), ct);
+            if (existing != null && existing.IsInitialSeed && existing.TotalQuantity == ov.OldSeedQty)
+            {
+                var hasAdjustments = await db.WarehouseStoreAdjustmentRecords.AnyAsync(a => a.StoreItemId == existing.Id, ct);
+                if (!hasAdjustments)
+                {
+                    existing.TotalQuantity = ov.TargetQty;
+                    existing.UpdatedAt = DateTime.UtcNow;
+                    existing.UpdatedBy = "SYSTEM";
+                    synced++;
+                }
+            }
+        }
+        if (synced > 0)
+        {
+            await db.SaveChangesAsync(ct);
+            logger.LogInformation("[WarehouseStores] Synchronized {Count} Mechanical store item quantities.", synced);
         }
     }
 }
