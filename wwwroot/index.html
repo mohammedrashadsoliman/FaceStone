@@ -38,7 +38,7 @@
   <!-- Control & Monitoring Department Stylesheet -->
   <link rel="stylesheet" href="/css/control-monitoring.css?v=20261007_v3">
   <!-- Storage Department Stylesheet (Item Card & Material Management) -->
-  <link rel="stylesheet" href="/css/storage.css?v=20261216_borrow_v4">
+  <link rel="stylesheet" href="/css/storage.css?v=20261216_trf_slider_v1">
   <link rel="stylesheet" href="/css/laboratory.css?v=20261027_v2">
   <!-- Production Department Stylesheet (Orders, In-Process QC, Output & Traceability) -->
   <link rel="stylesheet" href="/css/production.css?v=20261025_v1">
@@ -3081,53 +3081,112 @@
 
       </div>
 
-          <!-- WAREHOUSE CONFIRM ORDER TRANSFER MODAL -->
-    <div class="storage-modal-backdrop" id="storage-modal-confirm-order-transfer" role="dialog" aria-modal="true" style="display: none;" dir="rtl">
-      <div class="storage-modal-box" style="max-width: 920px; width: 95%;">
-        <div class="storage-modal-header" style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #f1f5f9; padding-bottom: 1rem; margin-bottom: 1.25rem;">
+          <!-- WAREHOUSE CONFIRM ORDER TRANSFER SIDE SLIDER / DRAWER -->
+    <div class="storage-drawer-backdrop" id="storage-modal-confirm-order-transfer" role="dialog" aria-modal="true" style="display: none;" dir="rtl">
+      <div class="storage-drawer-panel" id="storage-transfer-drawer-panel">
+        <div class="storage-drawer-header">
           <div>
-            <h3 style="margin: 0; font-size: 1.25rem; font-weight: 800; color: #1e3a8a;" id="stg-trf-modal-order-number">تأكيد نقل المواد لأمر الإنتاج LAB-PO-...</h3>
-            <span style="font-size: 0.85rem; color: #64748b;" id="stg-trf-modal-product-name">المنتج المستهدف: ...</span>
+            <h3 style="margin: 0; font-size: 1.2rem; font-weight: 800; color: #1e3a8a;" id="stg-trf-modal-order-number">مراجعة واعتماد طلب التحويل للإنتاج</h3>
+            <span style="font-size: 0.84rem; color: #64748b;" id="stg-trf-modal-product-name">مراجعة تفاصيل الأمر والتشغيلات قبل خصم المخزون</span>
           </div>
-          <button type="button" class="storage-modal-close" id="btn-close-storage-trf-modal" style="background: none; border: none; font-size: 1.4rem; cursor: pointer; color: #94a3b8; padding: 0.25rem 0.5rem;">✕</button>
+          <button type="button" class="storage-modal-close" id="btn-close-storage-trf-modal" style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 1.2rem; cursor: pointer; color: #475569; padding: 0.25rem 0.65rem;">✕</button>
         </div>
 
-        <form id="storage-confirm-transfer-form" novalidate>
+        <form id="storage-confirm-transfer-form" novalidate style="display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0;">
           <input type="hidden" id="stg-trf-order-id" />
-          
-          <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 0.85rem 1rem; margin-bottom: 1.25rem; font-size: 0.85rem; color: #1e40af;">
-            ℹ️ يتيح هذا النموذج تأكيد النقل الفعلي للمواد الخام إلى قسم الإنتاج مع إمكانية التحويل الجزئي. سيتم خصم الكميات المنقولة فوراً من تشغيلات المستودع وسجل المخزون العام.
+
+          <div class="storage-drawer-body">
+            <!-- Loading State -->
+            <div id="stg-trf-slider-loading" style="display: none; text-align: center; padding: 2.5rem 1rem; color: #2563eb; font-weight: 700;">
+              ⏳ جاري تحميل بيانات الطلب والتشغيلات من قاعدة البيانات...
+            </div>
+
+            <!-- Error State -->
+            <div id="stg-trf-slider-error" style="display: none; background: #fef2f2; border: 1px solid #f87171; border-radius: 8px; padding: 0.9rem 1rem; color: #b91c1c; font-weight: 700; margin-bottom: 1rem;"></div>
+
+            <!-- Content Wrapper -->
+            <div id="stg-trf-slider-content">
+              <!-- A. Transfer Request Information -->
+              <h4 style="margin: 0 0 0.6rem; font-size: 0.95rem; font-weight: 800; color: #1e293b;">أولاً: بيانات طلب التحويل (Transfer Request Information)</h4>
+              <div class="storage-drawer-info-grid" id="stg-trf-info-grid">
+                <div class="storage-drawer-info-card">
+                  <span class="lbl">رقم أمر الإنتاج</span>
+                  <span class="val" id="stg-trf-info-order-number" style="color: #1d4ed8; font-family: monospace;">—</span>
+                </div>
+                <div class="storage-drawer-info-card">
+                  <span class="lbl">اسم المنتج النهائي</span>
+                  <span class="val" id="stg-trf-info-product-name">—</span>
+                </div>
+                <div class="storage-drawer-info-card">
+                  <span class="lbl">تاريخ الطلب</span>
+                  <span class="val" id="stg-trf-info-request-date">—</span>
+                </div>
+                <div class="storage-drawer-info-card">
+                  <span class="lbl">الموظف الطالب</span>
+                  <span class="val" id="stg-trf-info-requesting-employee">—</span>
+                </div>
+                <div class="storage-drawer-info-card">
+                  <span class="lbl">إجمالي الكمية المطلوبة</span>
+                  <span class="val" id="stg-trf-info-total-requested" style="color: #059669;">0.000 كجم</span>
+                </div>
+                <div class="storage-drawer-info-card">
+                  <span class="lbl">حالة الطلب الحالية</span>
+                  <span class="val" id="stg-trf-info-status">—</span>
+                </div>
+              </div>
+
+              <!-- B. Batch Details Table -->
+              <h4 style="margin: 0 0 0.6rem; font-size: 0.95rem; font-weight: 800; color: #1e293b;">ثانياً: تفاصيل التشغيلات والدفعات المخصصة (Batch Details)</h4>
+              <div style="overflow-x: auto; max-height: 320px; border: 1px solid #e2e8f0; border-radius: 10px; margin-bottom: 1.15rem;">
+                <table id="storage-transfer-items-table" style="width: 100%; text-align: right; border-collapse: collapse; font-size: 0.83rem;">
+                  <thead style="background: #f1f5f9; position: sticky; top: 0; z-index: 1;">
+                    <tr>
+                      <th style="padding: 10px 10px; border-bottom: 1px solid #e2e8f0;">رقم الدفعة (Batch Number)</th>
+                      <th style="padding: 10px 10px; border-bottom: 1px solid #e2e8f0;">اسم المادة (Material Name)</th>
+                      <th style="padding: 10px 10px; border-bottom: 1px solid #e2e8f0;">الرقم المرجعي (Reference #)</th>
+                      <th style="padding: 10px 10px; border-bottom: 1px solid #e2e8f0;">الكمية المتاحة</th>
+                      <th style="padding: 10px 10px; border-bottom: 1px solid #e2e8f0;">الكمية المطلوبة</th>
+                      <th style="padding: 10px 10px; border-bottom: 1px solid #e2e8f0;">الوحدة</th>
+                      <th style="padding: 10px 10px; border-bottom: 1px solid #e2e8f0; width: 155px;">الكمية المخصصة للنقل الآن</th>
+                    </tr>
+                  </thead>
+                  <tbody id="storage-transfer-items-tbody">
+                  </tbody>
+                </table>
+              </div>
+
+              <!-- C. Approval Summary -->
+              <h4 style="margin: 0 0 0.6rem; font-size: 0.95rem; font-weight: 800; color: #1e293b;">ثالثاً: ملخص الاعتماد (Approval Summary)</h4>
+              <div id="stg-trf-summary-card" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0.75rem; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 0.9rem 1rem; margin-bottom: 1rem;">
+                <div>
+                  <span style="font-size: 0.76rem; color: #1e40af; display: block;">إجمالي عدد الدفعات</span>
+                  <strong id="stg-trf-sum-batches-count" style="font-size: 1.15rem; color: #0f172a;">0</strong>
+                </div>
+                <div>
+                  <span style="font-size: 0.76rem; color: #1e40af; display: block;">إجمالي الكمية المطلوبة (المتبقية)</span>
+                  <strong id="stg-trf-sum-requested-qty" style="font-size: 1.15rem; color: #d97706;">0.000 كجم</strong>
+                </div>
+                <div>
+                  <span style="font-size: 0.76rem; color: #1e40af; display: block;">إجمالي الكمية المخصصة من الدفعات</span>
+                  <strong id="stg-trf-sum-allocated-qty" style="font-size: 1.15rem; color: #059669;">0.000 كجم</strong>
+                </div>
+              </div>
+
+              <div style="margin-bottom: 0.5rem;">
+                <label style="display: block; font-weight: 700; font-size: 0.85rem; margin-bottom: 0.35rem; color: #334155;">ملاحظات النقل (اختياري)</label>
+                <input type="text" id="stg-trf-modal-notes" class="storage-input" placeholder="ملاحظات أمين المستودع، رقم الإذن الداخلي أو سيارة النقل..." style="width: 100%;">
+              </div>
+            </div>
           </div>
 
-          <div style="overflow-x: auto; border: 1px solid #e2e8f0; border-radius: 8px; margin-bottom: 1.25rem;">
-            <table style="width: 100%; text-align: right; border-collapse: collapse; font-size: 0.85rem;">
-              <thead style="background: #f8fafc;">
-                <tr>
-                  <th style="padding: 10px 12px; border-bottom: 1px solid #e2e8f0;">المادة الخام</th>
-                  <th style="padding: 10px 12px; border-bottom: 1px solid #e2e8f0;">رقم الدفعة</th>
-                  <th style="padding: 10px 12px; border-bottom: 1px solid #e2e8f0;">الرقم المرجعي</th>
-                  <th style="padding: 10px 12px; border-bottom: 1px solid #e2e8f0;">المطلوب (كجم)</th>
-                  <th style="padding: 10px 12px; border-bottom: 1px solid #e2e8f0;">المنقول سابقاً</th>
-                  <th style="padding: 10px 12px; border-bottom: 1px solid #e2e8f0;">المتبقي للنقل</th>
-                  <th style="padding: 10px 12px; border-bottom: 1px solid #e2e8f0;">رصيد المستودع الحالي</th>
-                  <th style="padding: 10px 12px; border-bottom: 1px solid #e2e8f0; width: 170px;">الكمية المنقولة الآن (كجم)</th>
-                </tr>
-              </thead>
-              <tbody id="storage-transfer-items-tbody">
-              </tbody>
-            </table>
-          </div>
-
-          <div style="margin-bottom: 1.5rem;">
-            <label style="display: block; font-weight: 700; font-size: 0.85rem; margin-bottom: 0.35rem; color: #334155;">ملاحظات النقل</label>
-            <input type="text" id="stg-trf-modal-notes" class="storage-input" placeholder="ملاحظات أمين المستودع، رقم الإذن الداخلي أو سيارة النقل..." style="width: 100%;">
-          </div>
-
-          <div style="display: flex; justify-content: flex-end; gap: 1rem; align-items: center; border-top: 1px solid #e2e8f0; padding-top: 1rem;">
-            <button type="button" id="btn-cancel-storage-trf-modal" class="storage-btn-ghost" style="padding: 0.6rem 1.25rem;">إلغاء</button>
-            <button type="submit" id="btn-confirm-storage-trf-submit" style="background: #2563eb; color: #ffffff; border: none; border-radius: 8px; padding: 0.65rem 1.75rem; font-weight: 700; font-size: 0.95rem; cursor: pointer; display: flex; align-items: center; gap: 0.5rem;">
-              <span>تأكيد النقل والخصم من المستودع</span>
-            </button>
+          <div class="storage-drawer-footer">
+            <span style="font-size: 0.78rem; color: #64748b;">لن يتم خصم أي كميات من المخزون إلا بعد الضغط على «اعتماد التحويل»</span>
+            <div style="display: flex; gap: 0.75rem; align-items: center;">
+              <button type="button" id="btn-cancel-storage-trf-modal" class="storage-btn-ghost" style="padding: 0.6rem 1.35rem;">إلغاء</button>
+              <button type="submit" id="btn-confirm-storage-trf-submit" style="background: #059669; color: #ffffff; border: none; border-radius: 8px; padding: 0.65rem 1.75rem; font-weight: 800; font-size: 0.95rem; cursor: pointer; display: flex; align-items: center; gap: 0.5rem;">
+                <span>اعتماد التحويل</span>
+              </button>
+            </div>
           </div>
         </form>
       </div>
@@ -11303,13 +11362,13 @@
 
   <!-- Real-Time Client Libraries & Application Modules -->
   <script src="/js/signalr.min.js?v=20260927_management"></script>
-  <script src="/js/api.js?v=20261216_fp_fix_v1"></script>
+  <script src="/js/api.js?v=20261216_trf_slider_v1"></script>
   <script src="/js/map.js?v=20260927_management"></script>
   <script src="/js/realtime.js?v=20260927_management"></script>
   <script src="/js/chat-state.js?v=20260927_management"></script>
   <script src="/js/chat-app.js?v=20261216_borrow_v3"></script>
   <script src="/js/transportation.js?v=20261107_live"></script>
-  <script src="/js/storage.js?v=20261216_borrow_v4"></script>
+  <script src="/js/storage.js?v=20261216_trf_slider_v1"></script>
   <script src="/js/storage-stores.js?v=20261216_borrow_v4"></script>
   <script src="/js/laboratory.js?v=20261215_chem_hist"></script>
   <script src="/js/production.js?v=20261216_fp_fix_v1"></script>

@@ -5437,6 +5437,131 @@ public class StorageController : ControllerBase
     // 12. LABORATORY PRODUCTION ORDERS WAREHOUSE TRANSFER INTEGRATION
     // =========================================================================
 
+    private static LaboratoryProductionOrderDetailDto MapOrderTransferDetailDto(
+        ProductionOrder order,
+        Dictionary<int, decimal> currentBatchesById,
+        Dictionary<string, decimal> currentBatchesByNumber)
+    {
+        return new LaboratoryProductionOrderDetailDto
+        {
+            Id = order.Id,
+            OrderNumber = order.OrderNumber,
+            ProductName = order.ProductName,
+            ProductDescription = order.ProductDescription,
+            RequestedQuantity = order.RequestedQuantity,
+            Unit = order.Unit,
+            StorageLocationId = order.StorageLocationId,
+            StorageLocationName = order.StorageLocationName,
+            TotalPlannedRawMaterialQuantity = order.TotalPlannedRawMaterialQuantity,
+            TotalTransferredQuantity = order.TotalTransferredQuantity,
+            Status = order.Status,
+            StatusArabic = order.Status switch
+            {
+                "PENDING_TRANSFER" => "في انتظار نقل المستودع",
+                "PARTIALLY_TRANSFERRED" => "تم النقل جزئياً",
+                "TRANSFERRED_TO_PRODUCTION" => "تم النقل بالكامل - جاهز للتشغيل بالإنتاج",
+                _ => order.Status
+            },
+            LaboratoryManagerName = order.LaboratoryManagerName ?? order.CreatedBy,
+            FormulaVersion = order.FormulaVersion,
+            ProductionInstructions = order.ProductionInstructions,
+            Notes = order.Notes,
+            CreatedAt = order.CreatedAt,
+            ItemsCount = order.Items.Count,
+            Items = order.Items.Select(i =>
+            {
+                decimal curQty = 0;
+                if (i.WarehouseBatchId.HasValue && currentBatchesById.TryGetValue(i.WarehouseBatchId.Value, out var byIdQty))
+                {
+                    curQty = byIdQty;
+                }
+                else if (!string.IsNullOrWhiteSpace(i.BatchNumber) && currentBatchesByNumber.TryGetValue(i.BatchNumber, out var byNumQty))
+                {
+                    curQty = byNumQty;
+                }
+
+                return new LaboratoryProductionOrderItemDto
+                {
+                    Id = i.Id,
+                    WarehouseBatchId = i.WarehouseBatchId ?? 0,
+                    BatchNumber = i.BatchNumber ?? string.Empty,
+                    ProductionReferenceNumber = i.ProductionReferenceNumber ?? 0,
+                    SampleCode = i.SampleCode ?? string.Empty,
+                    RawMaterialId = i.RawMaterialId,
+                    MaterialName = i.MaterialName,
+                    MaterialType = i.MaterialType ?? string.Empty,
+                    StorageLocationName = i.StorageLocationName ?? order.StorageLocationName,
+                    AvailableQuantityBefore = i.AvailableQuantityBefore,
+                    CurrentWarehouseBatchQuantity = curQty,
+                    RequestedQuantity = i.RequestedQuantity,
+                    IssuedQuantity = i.IssuedQuantity,
+                    Unit = i.Unit
+                };
+            }).ToList(),
+            Transfers = order.Transfers.OrderByDescending(t => t.ConfirmedAt).Select(t => new LaboratoryProductionOrderTransferDto
+            {
+                Id = t.Id,
+                ProductionOrderItemId = t.ProductionOrderItemId,
+                WarehouseBatchId = t.WarehouseBatchId,
+                BatchNumber = t.BatchNumber,
+                MaterialName = t.MaterialName,
+                TransferredQuantity = t.TransferredQuantity,
+                Unit = t.Unit,
+                StorageLocationName = t.StorageLocationName,
+                ConfirmedBy = t.ConfirmedBy,
+                ConfirmedAt = t.ConfirmedAt,
+                TransferTransactionNumber = t.TransferTransactionNumber,
+                Notes = t.Notes
+            }).ToList()
+        };
+    }
+
+    /// <summary>
+    /// Gets live preview details (header + all associated batches with current Warehouse stock)
+    /// for a specific Production Order transfer request before Warehouse Manager approval.
+    /// </summary>
+    [HttpGet("production-orders/{id:int}/transfer-preview")]
+    [ProducesResponseType(typeof(ApiResponse<LaboratoryProductionOrderDetailDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetProductionOrderTransferPreview(int id)
+    {
+        var order = await _db.ProductionOrders
+            .AsNoTracking()
+            .Include(o => o.Items)
+            .Include(o => o.Transfers)
+            .FirstOrDefaultAsync(o => o.Id == id);
+
+        if (order == null)
+        {
+            return NotFound(ApiResponse.Fail("طلب أمر الإنتاج غير موجود."));
+        }
+
+        var batchIds = order.Items
+            .Select(i => i.WarehouseBatchId ?? 0)
+            .Where(b => b > 0)
+            .Distinct()
+            .ToList();
+
+        var batchNumbers = order.Items
+            .Select(i => i.BatchNumber)
+            .Where(b => !string.IsNullOrWhiteSpace(b))
+            .Distinct()
+            .ToList();
+
+        var currentBatches = await _db.WarehouseBatches
+            .AsNoTracking()
+            .Where(b => batchIds.Contains(b.Id) || (b.BatchNumber != null && batchNumbers.Contains(b.BatchNumber)))
+            .ToListAsync();
+
+        var byId = currentBatches.ToDictionary(b => b.Id, b => b.CurrentQuantity);
+        var byNumber = currentBatches
+            .Where(b => !string.IsNullOrWhiteSpace(b.BatchNumber))
+            .GroupBy(b => b.BatchNumber!)
+            .ToDictionary(g => g.Key, g => g.OrderByDescending(b => b.CurrentQuantity).First().CurrentQuantity);
+
+        return Ok(ApiResponse<LaboratoryProductionOrderDetailDto>.Ok(MapOrderTransferDetailDto(order, byId, byNumber)));
+    }
+
     /// <summary>
     /// Gets all Laboratory Production Orders waiting for physical transfer to production.
     /// </summary>
@@ -5475,71 +5600,9 @@ public class StorageController : ControllerBase
             .GroupBy(b => b.BatchNumber!)
             .ToDictionary(g => g.Key, g => g.OrderByDescending(b => b.CurrentQuantity).First().CurrentQuantity);
 
-        var result = orders.Select(order => new LaboratoryProductionOrderDetailDto
-        {
-            Id = order.Id,
-            OrderNumber = order.OrderNumber,
-            ProductName = order.ProductName,
-            ProductDescription = order.ProductDescription,
-            RequestedQuantity = order.RequestedQuantity,
-            Unit = order.Unit,
-            StorageLocationId = order.StorageLocationId,
-            StorageLocationName = order.StorageLocationName,
-            TotalPlannedRawMaterialQuantity = order.TotalPlannedRawMaterialQuantity,
-            TotalTransferredQuantity = order.TotalTransferredQuantity,
-            Status = order.Status,
-            StatusArabic = order.Status == "PENDING_TRANSFER" ? "في انتظار نقل المستودع" : "تم النقل جزئياً",
-            LaboratoryManagerName = order.LaboratoryManagerName ?? order.CreatedBy,
-            FormulaVersion = order.FormulaVersion,
-            ProductionInstructions = order.ProductionInstructions,
-            Notes = order.Notes,
-            CreatedAt = order.CreatedAt,
-            ItemsCount = order.Items.Count,
-            Items = order.Items.Select(i => {
-                decimal curQty = 0;
-                if (i.WarehouseBatchId.HasValue && currentBatchesById.ContainsKey(i.WarehouseBatchId.Value))
-                {
-                    curQty = currentBatchesById[i.WarehouseBatchId.Value];
-                }
-                else if (!string.IsNullOrWhiteSpace(i.BatchNumber) && currentBatchesByNumber.ContainsKey(i.BatchNumber))
-                {
-                    curQty = currentBatchesByNumber[i.BatchNumber];
-                }
-
-                return new LaboratoryProductionOrderItemDto
-                {
-                    Id = i.Id,
-                    WarehouseBatchId = i.WarehouseBatchId ?? 0,
-                    BatchNumber = i.BatchNumber ?? string.Empty,
-                    ProductionReferenceNumber = i.ProductionReferenceNumber ?? 0,
-                    SampleCode = i.SampleCode ?? string.Empty,
-                    RawMaterialId = i.RawMaterialId,
-                    MaterialName = i.MaterialName,
-                    MaterialType = i.MaterialType ?? string.Empty,
-                    StorageLocationName = i.StorageLocationName ?? order.StorageLocationName,
-                    AvailableQuantityBefore = i.AvailableQuantityBefore,
-                    CurrentWarehouseBatchQuantity = curQty,
-                    RequestedQuantity = i.RequestedQuantity,
-                    IssuedQuantity = i.IssuedQuantity,
-                    Unit = i.Unit
-                };
-            }).ToList(),
-            Transfers = order.Transfers.OrderByDescending(t => t.ConfirmedAt).Select(t => new LaboratoryProductionOrderTransferDto
-            {
-                Id = t.Id,
-                ProductionOrderItemId = t.ProductionOrderItemId,
-                WarehouseBatchId = t.WarehouseBatchId,
-                BatchNumber = t.BatchNumber,
-                MaterialName = t.MaterialName,
-                TransferredQuantity = t.TransferredQuantity,
-                Unit = t.Unit,
-                StorageLocationName = t.StorageLocationName,
-                ConfirmedBy = t.ConfirmedBy,
-                ConfirmedAt = t.ConfirmedAt,
-                TransferTransactionNumber = t.TransferTransactionNumber,
-                Notes = t.Notes
-            }).ToList()
-        }).ToList();
+        var result = orders
+            .Select(order => MapOrderTransferDetailDto(order, currentBatchesById, currentBatchesByNumber))
+            .ToList();
 
         return Ok(ApiResponse<List<LaboratoryProductionOrderDetailDto>>.Ok(result));
     }
@@ -5549,7 +5612,7 @@ public class StorageController : ControllerBase
     /// Supports partial transfers: deducts only confirmed quantities from WarehouseBatches and StorageInventoryLedger.
     /// </summary>
     [HttpPost("production-orders/{id:int}/confirm-transfer")]
-    [ProducesResponseType(typeof(ApiResponse<LaboratoryProductionOrderDetailDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> ConfirmProductionOrderTransfer(int id, [FromBody] ConfirmWarehouseTransferRequestDto request)
@@ -5560,98 +5623,102 @@ public class StorageController : ControllerBase
             return StatusCode(StatusCodes.Status403Forbidden, ApiResponse.Fail("غير مصرح لك بتأكيد نقل المواد من المستودع."));
         }
 
-        var order = await _db.ProductionOrders
-            .Include(o => o.Items)
-            .Include(o => o.Transfers)
-            .FirstOrDefaultAsync(o => o.Id == id);
-
-        if (order == null)
-        {
-            return NotFound(ApiResponse.Fail("أمر الإنتاج المطلوب غير موجود."));
-        }
-
-        if (order.Status != "PENDING_TRANSFER" && order.Status != "PARTIALLY_TRANSFERRED")
-        {
-            return BadRequest(ApiResponse.Fail("لا يمكن نقل هذا الأمر لأنه في حالة: " + order.Status));
-        }
-
-        if (request.Items == null || request.Items.Count == 0 || !request.Items.Any(i => i.TransferQuantity > 0))
+        if (request?.Items == null || request.Items.Count == 0 || !request.Items.Any(i => i.TransferQuantity > 0))
         {
             return BadRequest(ApiResponse.Fail("يجب تحديد كمية نقل أكبر من الصفر لمادة واحدة على الأقل."));
         }
 
-        // Fallback: If request items have WarehouseBatchId <= 0, resolve from order item
-        foreach (var reqItem in request.Items.Where(i => i.TransferQuantity > 0))
-        {
-            var orderItem = order.Items.FirstOrDefault(oi => oi.Id == reqItem.ProductionOrderItemId);
-            if (orderItem != null && reqItem.WarehouseBatchId <= 0 && orderItem.WarehouseBatchId.HasValue && orderItem.WarehouseBatchId.Value > 0)
-            {
-                reqItem.WarehouseBatchId = orderItem.WarehouseBatchId.Value;
-            }
-        }
-
-        // Validate items and quantities
-        var validTransferItems = request.Items.Where(i => i.TransferQuantity > 0).ToList();
-        var batchIds = validTransferItems.Select(i => i.WarehouseBatchId).Where(b => b > 0).Distinct().ToList();
-        var batches = await _db.WarehouseBatches
-            .Include(b => b.StorageLocation)
-            .Where(b => batchIds.Contains(b.Id))
-            .ToListAsync();
-
-        // Fallback: Check if any items can be resolved by BatchNumber
-        if (batches.Count < batchIds.Count)
-        {
-            var missingBatchNumbers = order.Items
-                .Where(oi => !string.IsNullOrWhiteSpace(oi.BatchNumber) && !batches.Any(b => b.Id == oi.WarehouseBatchId))
-                .Select(oi => oi.BatchNumber!)
-                .Distinct()
-                .ToList();
-
-            if (missingBatchNumbers.Count > 0)
-            {
-                var extraBatches = await _db.WarehouseBatches
-                    .Include(b => b.StorageLocation)
-                    .Where(b => missingBatchNumbers.Contains(b.BatchNumber))
-                    .ToListAsync();
-                batches.AddRange(extraBatches.Where(eb => !batches.Any(b => b.Id == eb.Id)));
-            }
-        }
-
-        foreach (var reqItem in validTransferItems)
-        {
-            var orderItem = order.Items.FirstOrDefault(oi => oi.Id == reqItem.ProductionOrderItemId);
-            if (orderItem == null)
-            {
-                return BadRequest(ApiResponse.Fail($"عنصر أمر الإنتاج رقم {reqItem.ProductionOrderItemId} غير موجود في هذا الأمر."));
-            }
-
-            var remainingRequested = orderItem.RequestedQuantity - orderItem.IssuedQuantity;
-            if (reqItem.TransferQuantity > remainingRequested)
-            {
-                return BadRequest(ApiResponse.Fail($"الكمية المطلوب نقلها ({reqItem.TransferQuantity:N3} كجم) للمادة {orderItem.MaterialName} تتجاوز المتبقي من أمر الإنتاج ({remainingRequested:N3} كجم)."));
-            }
-
-            var batch = batches.FirstOrDefault(b => b.Id == reqItem.WarehouseBatchId)
-                     ?? (orderItem.WarehouseBatchId.HasValue ? batches.FirstOrDefault(b => b.Id == orderItem.WarehouseBatchId.Value) : null)
-                     ?? (!string.IsNullOrWhiteSpace(orderItem.BatchNumber) ? batches.FirstOrDefault(b => b.BatchNumber == orderItem.BatchNumber) : null);
-
-            if (batch == null)
-            {
-                return BadRequest(ApiResponse.Fail($"التشغيلة ذات المعرف {reqItem.WarehouseBatchId} غير موجودة."));
-            }
-
-            // Ensure reqItem has the resolved batch id
-            reqItem.WarehouseBatchId = batch.Id;
-
-            if (batch.CurrentQuantity < reqItem.TransferQuantity)
-            {
-                return BadRequest(ApiResponse.Fail($"الكمية المتوفرة حالياً في تشغيلة المستودع {batch.BatchNumber} ({batch.CurrentQuantity:N3} كجم) غير كافية لنقل {reqItem.TransferQuantity:N3} كجم."));
-            }
-        }
-
-        using var dbTx = await _db.Database.BeginTransactionAsync();
+        await using var dbTx = await _db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
         try
         {
+            var order = await _db.ProductionOrders
+                .Include(o => o.Items)
+                .Include(o => o.Transfers)
+                .FirstOrDefaultAsync(o => o.Id == id);
+
+            if (order == null)
+            {
+                await dbTx.RollbackAsync();
+                return NotFound(ApiResponse.Fail("أمر الإنتاج المطلوب غير موجود."));
+            }
+
+            if (order.Status != "PENDING_TRANSFER" && order.Status != "PARTIALLY_TRANSFERRED")
+            {
+                await dbTx.RollbackAsync();
+                return BadRequest(ApiResponse.Fail("لا يمكن اعتماد هذا الطلب لأنه تم نقله أو تعديل حالته مسبقاً (" + order.Status + ")."));
+            }
+
+            // Fallback: If request items have WarehouseBatchId <= 0, resolve from order item
+            foreach (var reqItem in request.Items.Where(i => i.TransferQuantity > 0))
+            {
+                var orderItem = order.Items.FirstOrDefault(oi => oi.Id == reqItem.ProductionOrderItemId);
+                if (orderItem != null && reqItem.WarehouseBatchId <= 0 && orderItem.WarehouseBatchId.HasValue && orderItem.WarehouseBatchId.Value > 0)
+                {
+                    reqItem.WarehouseBatchId = orderItem.WarehouseBatchId.Value;
+                }
+            }
+
+            // Validate items and quantities inside Serializable transaction
+            var validTransferItems = request.Items.Where(i => i.TransferQuantity > 0).ToList();
+            var batchIds = validTransferItems.Select(i => i.WarehouseBatchId).Where(b => b > 0).Distinct().ToList();
+            var batches = await _db.WarehouseBatches
+                .Include(b => b.StorageLocation)
+                .Where(b => batchIds.Contains(b.Id))
+                .ToListAsync();
+
+            if (batches.Count < batchIds.Count)
+            {
+                var missingBatchNumbers = order.Items
+                    .Where(oi => !string.IsNullOrWhiteSpace(oi.BatchNumber) && !batches.Any(b => b.Id == oi.WarehouseBatchId))
+                    .Select(oi => oi.BatchNumber!)
+                    .Distinct()
+                    .ToList();
+
+                if (missingBatchNumbers.Count > 0)
+                {
+                    var extraBatches = await _db.WarehouseBatches
+                        .Include(b => b.StorageLocation)
+                        .Where(b => missingBatchNumbers.Contains(b.BatchNumber))
+                        .ToListAsync();
+                    batches.AddRange(extraBatches.Where(eb => !batches.Any(b => b.Id == eb.Id)));
+                }
+            }
+
+            foreach (var reqItem in validTransferItems)
+            {
+                var orderItem = order.Items.FirstOrDefault(oi => oi.Id == reqItem.ProductionOrderItemId);
+                if (orderItem == null)
+                {
+                    await dbTx.RollbackAsync();
+                    return BadRequest(ApiResponse.Fail($"عنصر أمر الإنتاج رقم {reqItem.ProductionOrderItemId} غير موجود في هذا الأمر."));
+                }
+
+                var remainingRequested = orderItem.RequestedQuantity - orderItem.IssuedQuantity;
+                if (reqItem.TransferQuantity > remainingRequested)
+                {
+                    await dbTx.RollbackAsync();
+                    return BadRequest(ApiResponse.Fail($"الكمية المطلوب نقلها ({reqItem.TransferQuantity:N3} كجم) للمادة {orderItem.MaterialName} تتجاوز المتبقي من أمر الإنتاج ({remainingRequested:N3} كجم)."));
+                }
+
+                var batch = batches.FirstOrDefault(b => b.Id == reqItem.WarehouseBatchId)
+                         ?? (orderItem.WarehouseBatchId.HasValue ? batches.FirstOrDefault(b => b.Id == orderItem.WarehouseBatchId.Value) : null)
+                         ?? (!string.IsNullOrWhiteSpace(orderItem.BatchNumber) ? batches.FirstOrDefault(b => b.BatchNumber == orderItem.BatchNumber) : null);
+
+                if (batch == null)
+                {
+                    await dbTx.RollbackAsync();
+                    return BadRequest(ApiResponse.Fail($"التشغيلة ذات المعرف {reqItem.WarehouseBatchId} غير موجودة."));
+                }
+
+                reqItem.WarehouseBatchId = batch.Id;
+
+                if (batch.CurrentQuantity < reqItem.TransferQuantity)
+                {
+                    await dbTx.RollbackAsync();
+                    return BadRequest(ApiResponse.Fail($"الكمية المتوفرة حالياً في تشغيلة المستودع {batch.BatchNumber} ({batch.CurrentQuantity:N3} كجم) غير كافية لنقل {reqItem.TransferQuantity:N3} كجم."));
+                }
+            }
+
             var txDate = DateTime.UtcNow;
             var txNumber = await GetNextSequenceNumberAsync("TRANSFER");
 
@@ -5679,6 +5746,7 @@ public class StorageController : ControllerBase
             _db.StorageOperations.Add(op);
             await _db.SaveChangesAsync(); // Generates op.Id
 
+            var transferTxNum = $"TRF-{txDate:yyyy}-{op.TransactionNumber:D6}";
             int lineIdx = 1;
             foreach (var reqItem in validTransferItems)
             {
@@ -5747,7 +5815,7 @@ public class StorageController : ControllerBase
                     MaterialName = orderItem.MaterialName,
                     ProductionReferenceNumber = orderItem.ProductionReferenceNumber,
                     StorageOperationId = op.Id,
-                    TransferTransactionNumber = $"TRF-{txDate:yyyy}-{op.TransactionNumber:D6}",
+                    TransferTransactionNumber = transferTxNum,
                     TransferredQuantity = transferQty,
                     Unit = orderItem.Unit,
                     StorageLocationId = batch.StorageLocationId,
@@ -5809,11 +5877,20 @@ public class StorageController : ControllerBase
             _logger.LogInformation("Confirmed transfer of {Count} items for Production Order {OrderNumber}. New Status: {Status}.",
                 validTransferItems.Count, order.OrderNumber, order.Status);
 
+            var statusArabic = isFullyTransferred ? "تم النقل بالكامل - جاهز للتشغيل بالإنتاج" : "تم النقل جزئياً";
             var message = isFullyTransferred
                 ? "تم تأكيد نقل كافة المواد الخام المطلوبة بنجاح وإرسالها للإنتاج."
                 : "تم تأكيد النقل الجزئي للمواد الخام وخصمها من رصيد المستودع بنجاح.";
 
-            return Ok(ApiResponse.Ok(message));
+            return Ok(ApiResponse<object>.Ok(new
+            {
+                OrderId = order.Id,
+                OrderNumber = order.OrderNumber,
+                TransferTransactionNumber = transferTxNum,
+                TotalTransferredQuantity = order.TotalTransferredQuantity,
+                Status = order.Status,
+                StatusArabic = statusArabic
+            }, message));
         }
         catch (Exception ex)
         {

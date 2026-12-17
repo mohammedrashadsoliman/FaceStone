@@ -2140,6 +2140,10 @@ class ChatApi {
     return await this.request('/api/storage/production-orders/pending-transfers', { method: 'GET' });
   }
 
+  static async getStorageProductionOrderTransferPreview(orderId) {
+    return await this.request(`/api/storage/production-orders/${encodeURIComponent(orderId)}/transfer-preview`, { method: 'GET' });
+  }
+
   static async confirmProductionOrderTransfer(orderId, payload) {
     return await this.request(`/api/storage/production-orders/${encodeURIComponent(orderId)}/confirm-transfer`, {
       method: 'POST',

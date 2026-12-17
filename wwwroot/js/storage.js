@@ -121,13 +121,12 @@
       // Pending Production Orders Transfer Events
       document.getElementById('btn-refresh-storage-pending-orders')?.addEventListener('click', () => this.loadPendingProductionOrders());
       document.getElementById('storage-confirm-transfer-form')?.addEventListener('submit', (e) => this.submitConfirmOrderTransfer(e));
-      document.getElementById('btn-close-storage-trf-modal')?.addEventListener('click', () => {
-        const m = document.getElementById('storage-modal-confirm-order-transfer');
-        if (m) m.style.display = 'none';
-      });
-      document.getElementById('btn-cancel-storage-trf-modal')?.addEventListener('click', () => {
-        const m = document.getElementById('storage-modal-confirm-order-transfer');
-        if (m) m.style.display = 'none';
+      document.getElementById('btn-close-storage-trf-modal')?.addEventListener('click', () => this.closeConfirmTransferSlider());
+      document.getElementById('btn-cancel-storage-trf-modal')?.addEventListener('click', () => this.closeConfirmTransferSlider());
+      document.getElementById('storage-modal-confirm-order-transfer')?.addEventListener('click', (e) => {
+        if (e.target && e.target.id === 'storage-modal-confirm-order-transfer') {
+          this.closeConfirmTransferSlider();
+        }
       });
 
       // Back Buttons
@@ -3249,9 +3248,9 @@ async prepareTransferForm() {
                       </div>
 
                       <div>
-                        <button type="button" class="storage-btn-primary" onclick="window.StorageApp.openConfirmTransferModal(${o.id})" style="background: #2563eb; color: #ffffff; border: none; border-radius: 8px; padding: 8px 18px; font-size: 0.875rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 2px 4px rgba(37,99,235,0.25);">
+                        <button type="button" class="storage-btn-primary" data-order-confirm-btn="${o.id}" onclick="window.StorageApp.openConfirmTransferModal(${o.id})" style="background: #2563eb; color: #ffffff; border: none; border-radius: 8px; padding: 8px 18px; font-size: 0.875rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 2px 4px rgba(37,99,235,0.25);">
                           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
-                          <span>تأكيد النقل للإنتاج</span>
+                          <span>تأكيد الطلب</span>
                         </button>
                       </div>
                     </div>
@@ -3336,97 +3335,176 @@ async prepareTransferForm() {
       }
     }
 
+    closeConfirmTransferSlider() {
+      const modal = document.getElementById('storage-modal-confirm-order-transfer');
+      if (!modal) return;
+      modal.classList.remove('open');
+      setTimeout(() => {
+        if (!modal.classList.contains('open')) {
+          modal.style.display = 'none';
+        }
+      }, 220);
+    }
+
+    _updateTransferSummaryTotals() {
+      let allocated = 0;
+      document.querySelectorAll('#storage-transfer-items-tbody .stg-confirm-item-input').forEach(inp => {
+        if (inp.disabled) return;
+        const val = parseFloat(inp.value);
+        if (!isNaN(val) && val > 0) allocated += val;
+      });
+      const sumAllocEl = document.getElementById('stg-trf-sum-allocated-qty');
+      if (sumAllocEl) sumAllocEl.textContent = `${allocated.toFixed(3)} كجم`;
+    }
+
     async openConfirmTransferModal(orderId) {
       const modal = document.getElementById('storage-modal-confirm-order-transfer');
+      const loadingEl = document.getElementById('stg-trf-slider-loading');
+      const errorEl = document.getElementById('stg-trf-slider-error');
+      const contentEl = document.getElementById('stg-trf-slider-content');
       const orderNumEl = document.getElementById('stg-trf-modal-order-number');
       const prodNameEl = document.getElementById('stg-trf-modal-product-name');
       const hiddenId = document.getElementById('stg-trf-order-id');
       const tbody = document.getElementById('storage-transfer-items-tbody');
       const notesInp = document.getElementById('stg-trf-modal-notes');
+      const submitBtn = document.getElementById('btn-confirm-storage-trf-submit');
 
       if (!modal || !tbody) return;
 
-      tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; padding: 2rem; color: #94a3b8;">جاري تحميل بنود أمر الإنتاج...</td></tr>';
+      this.isSubmittingOrderTransfer = false;
+      if (hiddenId) hiddenId.value = '';
+      if (notesInp) notesInp.value = '';
+      tbody.innerHTML = '';
+      if (loadingEl) loadingEl.style.display = 'block';
+      if (errorEl) { errorEl.style.display = 'none'; errorEl.textContent = ''; }
+      if (contentEl) contentEl.style.display = 'none';
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<span>اعتماد التحويل</span>';
+      }
+
       modal.style.display = 'flex';
+      requestAnimationFrame(() => modal.classList.add('open'));
 
       try {
-        let order = this.cachedPendingOrders?.find(x => x.id === orderId);
-        const res = await ChatApi.getLabProductionOrderById(orderId);
-        if (res && res.success && res.data) {
-          order = res.data;
+        const res = await ChatApi.getStorageProductionOrderTransferPreview(orderId);
+        if (!res || !res.success || !res.data) {
+          throw new Error(res?.message || 'تعذر تحميل تفاصيل طلب التحويل والتشغيلات من قاعدة البيانات.');
         }
 
-        if (!order) {
-          alert('تعذر العثور على بيانات أمر الإنتاج المحدد.');
-          modal.style.display = 'none';
-          return;
-        }
-
+        const order = res.data;
         if (hiddenId) hiddenId.value = order.id;
+
         const targetQty = Number(order.requestedQuantity ?? order.requiredQuantity ?? 0);
-        if (orderNumEl) orderNumEl.textContent = `تأكيد نقل المواد لأمر الإنتاج ${order.orderNumber}`;
-        if (prodNameEl) prodNameEl.textContent = `المنتج المستهدف: ${order.productName} (${targetQty.toFixed(3)} كجم)`;
-        if (notesInp) notesInp.value = '';
+        const totalPlanned = Number(order.totalPlannedRawMaterialQuantity || 0);
+        const createdDateStr = order.createdAt
+          ? new Date(order.createdAt).toLocaleString('ar-EG', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+          : 'غير محدد';
 
-        const items = order.items || [];
-        tbody.innerHTML = items.map(it => {
-          const requested = Number(it.requestedQuantity ?? it.requiredQuantity ?? 0);
-          const prevTransferred = Number(it.issuedQuantity ?? it.transferredQuantity ?? 0);
-          const pending = Math.max(0, requested - prevTransferred);
-          const avail = Number(it.currentWarehouseBatchQuantity ?? it.availableWarehouseQuantity ?? it.availableQuantity ?? 0);
-          const defaultTransfer = Math.min(pending, avail);
+        if (orderNumEl) orderNumEl.textContent = `مراجعة طلب التحويل لأمر الإنتاج ${order.orderNumber}`;
+        if (prodNameEl) prodNameEl.textContent = `${order.productName} (${targetQty.toFixed(3)} كجم)`;
 
-          return `
-            <tr data-item-id="${it.id}" data-batch-id="${it.warehouseBatchId}">
-              <td style="padding: 10px 12px; font-weight: 700; color: #1e293b;">${this.escapeHtml(it.materialName || 'خامة')}</td>
-              <td style="padding: 10px 12px; font-family: monospace; color: #2563eb; font-weight: 700;">${this.escapeHtml(it.batchNumber || '-')}</td>
-              <td style="padding: 10px 12px; font-family: monospace; color: #475569;">REF-${it.productionReferenceNumber || '-'}</td>
-              <td style="padding: 10px 12px; font-weight: 600;">${requested.toFixed(3)} كجم</td>
-              <td style="padding: 10px 12px; color: #059669;">${prevTransferred.toFixed(3)} كجم</td>
-              <td style="padding: 10px 12px; color: #d97706; font-weight: 700;">${pending.toFixed(3)} كجم</td>
-              <td style="padding: 10px 12px; color: ${avail < pending ? '#dc2626' : '#1e293b'}; font-weight: 700;">
-                ${avail.toFixed(3)} كجم
-                ${avail < pending ? '<span style="font-size: 0.72rem; color: #dc2626; display: block;">رصيد غير كافٍ للكامل</span>' : ''}
-              </td>
-              <td style="padding: 8px 12px;">
-                <input type="number" class="stg-confirm-item-input storage-input" 
-                  data-item-id="${it.id}" 
-                  data-batch-id="${it.warehouseBatchId}"
-                  data-pending="${pending}"
-                  data-avail="${avail}"
-                  step="0.001" min="0" max="${pending}"
-                  value="${defaultTransfer.toFixed(3)}" 
-                  style="width: 100%; padding: 5px 8px; font-size: 0.85rem; font-weight: 700;" 
-                  ${pending <= 0 ? 'disabled' : ''} />
-              </td>
-            </tr>
-          `;
-        }).join('');
+        const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+        setTxt('stg-trf-info-order-number', order.orderNumber || '—');
+        setTxt('stg-trf-info-product-name', `${order.productName || '—'} (${targetQty.toFixed(3)} كجم)`);
+        setTxt('stg-trf-info-request-date', createdDateStr);
+        setTxt('stg-trf-info-requesting-employee', order.laboratoryManagerName || 'مسؤول المختبر');
+        setTxt('stg-trf-info-total-requested', `${(totalPlanned > 0 ? totalPlanned : targetQty).toFixed(3)} ${order.unit || 'كجم'}`);
+        setTxt('stg-trf-info-status', order.statusArabic || order.status || '—');
 
+        const items = Array.isArray(order.items) ? order.items : [];
+        let sumPending = 0;
+
+        if (items.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:1.5rem;color:#94a3b8;">لا توجد دفعات مرتبطة بهذا الطلب.</td></tr>';
+        } else {
+          tbody.innerHTML = items.map(it => {
+            const requested = Number(it.requestedQuantity ?? it.requiredQuantity ?? 0);
+            const prevTransferred = Number(it.issuedQuantity ?? it.transferredQuantity ?? 0);
+            const pending = Math.max(0, requested - prevTransferred);
+            const avail = Number(it.currentWarehouseBatchQuantity ?? it.availableWarehouseQuantity ?? it.availableQuantity ?? 0);
+            const defaultTransfer = Math.min(pending, avail);
+            const unitTxt = this.escapeHtml(it.unit || 'كجم');
+            const refLabel = it.productionReferenceNumber ? `REF-${it.productionReferenceNumber}` : (it.sampleCode || '—');
+            sumPending += pending;
+
+            const reqDetails = prevTransferred > 0
+              ? `<div><strong>${requested.toFixed(3)}</strong> <span style="font-size:0.74rem;color:#059669;">(نُقل: ${prevTransferred.toFixed(3)} | متبقي: ${pending.toFixed(3)})</span></div>`
+              : `<strong>${requested.toFixed(3)}</strong>`;
+
+            return `
+              <tr data-item-id="${it.id}" data-batch-id="${it.warehouseBatchId}" style="border-bottom: 1px solid #f1f5f9;">
+                <td style="padding: 9px 10px; font-family: monospace; color: #2563eb; font-weight: 800;">${this.escapeHtml(it.batchNumber || '-')}</td>
+                <td style="padding: 9px 10px; font-weight: 700; color: #1e293b;">${this.escapeHtml(it.materialName || 'خامة')}</td>
+                <td style="padding: 9px 10px; font-family: monospace; color: #475569; font-weight: 700;">${this.escapeHtml(refLabel)}</td>
+                <td style="padding: 9px 10px; color: ${avail < pending ? '#dc2626' : '#059669'}; font-weight: 800;">
+                  ${avail.toFixed(3)}
+                  ${avail < pending ? '<span style="font-size: 0.72rem; color: #dc2626; display: block;">المتاح أقل من المتبقي</span>' : ''}
+                </td>
+                <td style="padding: 9px 10px;">${reqDetails}</td>
+                <td style="padding: 9px 10px; color: #475569; font-weight: 700;">${unitTxt}</td>
+                <td style="padding: 8px 10px;">
+                  <input type="number" class="stg-confirm-item-input storage-input"
+                    data-item-id="${it.id}"
+                    data-batch-id="${it.warehouseBatchId}"
+                    data-pending="${pending}"
+                    data-avail="${avail}"
+                    step="0.001" min="0" max="${Math.min(pending, avail)}"
+                    value="${defaultTransfer.toFixed(3)}"
+                    style="width: 100%; padding: 5px 8px; font-size: 0.85rem; font-weight: 700;"
+                    ${pending <= 0 || avail <= 0 ? 'disabled' : ''} />
+                </td>
+              </tr>
+            `;
+          }).join('');
+        }
+
+        tbody.querySelectorAll('.stg-confirm-item-input').forEach(inp => {
+          inp.addEventListener('input', () => this._updateTransferSummaryTotals());
+        });
+
+        setTxt('stg-trf-sum-batches-count', String(items.length));
+        setTxt('stg-trf-sum-requested-qty', `${sumPending.toFixed(3)} ${order.unit || 'كجم'}`);
+        this._updateTransferSummaryTotals();
+
+        if (loadingEl) loadingEl.style.display = 'none';
+        if (contentEl) contentEl.style.display = 'block';
+        if (submitBtn) submitBtn.disabled = items.length === 0;
       } catch (err) {
-        tbody.innerHTML = `<tr><td colspan="8" style="text-align: center; padding: 2rem; color: #ef4444;">حدث خطأ أثناء تحميل البنود: ${this.escapeHtml(err.message)}</td></tr>`;
+        if (loadingEl) loadingEl.style.display = 'none';
+        if (errorEl) {
+          errorEl.textContent = err.message || 'حدث خطأ أثناء تحميل تفاصيل الطلب والدفعات.';
+          errorEl.style.display = 'block';
+        }
+        if (submitBtn) submitBtn.disabled = true;
       }
     }
 
     async submitConfirmOrderTransfer(e) {
       e.preventDefault();
+      if (this.isSubmittingOrderTransfer) return;
+
       const hiddenId = document.getElementById('stg-trf-order-id');
       const notesInp = document.getElementById('stg-trf-modal-notes');
       const submitBtn = document.getElementById('btn-confirm-storage-trf-submit');
-      const modal = document.getElementById('storage-modal-confirm-order-transfer');
+      const errorEl = document.getElementById('stg-trf-slider-error');
+      if (errorEl) { errorEl.style.display = 'none'; errorEl.textContent = ''; }
 
       const orderId = parseInt(hiddenId?.value || '0', 10);
       if (!orderId) {
-        alert('لم يتم تحديد أمر الإنتاج المراد تأكيد نقله.');
+        const msg = 'لم يتم تحديد أمر الإنتاج المراد اعتماده.';
+        this.showToast('error', msg);
+        if (errorEl) { errorEl.textContent = msg; errorEl.style.display = 'block'; }
         return;
       }
 
       const items = [];
       let totalToTransfer = 0;
-      let hasValidationError = false;
+      let validationErr = '';
 
       const rows = document.querySelectorAll('#storage-transfer-items-tbody tr');
       rows.forEach(row => {
+        if (validationErr) return;
         const inp = row.querySelector('.stg-confirm-item-input');
         if (!inp || inp.disabled) return;
 
@@ -3437,20 +3515,15 @@ async prepareTransferForm() {
         const val = parseFloat(inp.value);
 
         if (isNaN(val) || val < 0) {
-          alert('يرجى إدخال كمية منقولة صحيحة أكبر من أو تساوي الصفر لجميع البنود.');
-          hasValidationError = true;
+          validationErr = 'يرجى إدخال كمية صحيحة أكبر من أو تساوي الصفر لجميع الدفعات.';
           return;
         }
-
         if (val > pending + 0.0001) {
-          alert(`الكمية المحددة للدفعة (${val} كجم) تتجاوز الكمية المتبقية للنقل (${pending} كجم).`);
-          hasValidationError = true;
+          validationErr = `الكمية المخصصة (${val} كجم) تتجاوز الكمية المطلوبة المتبقية (${pending} كجم).`;
           return;
         }
-
         if (val > avail + 0.0001) {
-          alert(`الكمية المحددة (${val} كجم) تتجاوز الرصيد الفعلي المتوفر في المستودع (${avail} كجم).`);
-          hasValidationError = true;
+          validationErr = `الكمية المخصصة (${val} كجم) تتجاوز الكمية المتاحة فعلياً في المستودع (${avail} كجم).`;
           return;
         }
 
@@ -3465,40 +3538,56 @@ async prepareTransferForm() {
         }
       });
 
-      if (hasValidationError) return;
+      if (validationErr) {
+        this.showToast('error', validationErr);
+        if (errorEl) { errorEl.textContent = validationErr; errorEl.style.display = 'block'; }
+        return;
+      }
 
       if (items.length === 0 || totalToTransfer <= 0) {
-        alert('يجب تحديد كمية منقولة أكبر من الصفر لمادة خام واحدة على الأقل لتأكيد النقل.');
+        const msg = 'يجب تخصيص كمية أكبر من الصفر لbatch واحدة على الأقل لاعتماد التحويل.';
+        this.showToast('error', msg);
+        if (errorEl) { errorEl.textContent = msg; errorEl.style.display = 'block'; }
         return;
       }
 
       const payload = {
+        productionOrderId: orderId,
         notes: notesInp?.value?.trim() || null,
         items: items
       };
 
+      this.isSubmittingOrderTransfer = true;
       if (submitBtn) {
         submitBtn.disabled = true;
-        submitBtn.innerHTML = '<span>جاري تأكيد النقل وخصم المخزون...</span>';
+        submitBtn.innerHTML = '<span>جاري اعتماد التحويل وخصم المخزون...</span>';
       }
 
       try {
         const res = await ChatApi.confirmProductionOrderTransfer(orderId, payload);
-        if (res && res.success && res.data) {
-          const data = res.data;
-          this.showToast('success', `تم تأكيد النقل برقم ${data.transferTransactionNumber} بنجاح. تم خصم ${data.totalTransferredQuantity} كجم من رصيد المستودع (حالة الأمر الآن: ${data.statusArabic}).`);
-          if (modal) modal.style.display = 'none';
-          await this.loadPendingProductionOrders();
-          await this.loadHubData();
+        if (res && res.success) {
+          const d = res.data || {};
+          const txNum = d.transferTransactionNumber ? ` (${d.transferTransactionNumber})` : '';
+          this.showToast('success', res.message || `تم اعتماد التحويل${txNum} وخصم ${totalToTransfer.toFixed(3)} كجم من المستودع بنجاح.`);
+          this.closeConfirmTransferSlider();
+          await Promise.all([
+            this.loadPendingProductionOrders(),
+            this.loadHubData()
+          ]);
         } else {
-          this.showToast('error', res?.message || 'فشل تأكيد النقل من المستودع.');
+          const msg = res?.message || 'فشل اعتماد التحويل من المستودع.';
+          this.showToast('error', msg);
+          if (errorEl) { errorEl.textContent = msg; errorEl.style.display = 'block'; }
         }
       } catch (err) {
-        this.showToast('error', err.message || 'حدث خطأ في الاتصال بالسيرفر.');
+        const msg = err.message || 'حدث خطأ أثناء الاتصال بالسيرفر.';
+        this.showToast('error', msg);
+        if (errorEl) { errorEl.textContent = msg; errorEl.style.display = 'block'; }
       } finally {
+        this.isSubmittingOrderTransfer = false;
         if (submitBtn) {
           submitBtn.disabled = false;
-          submitBtn.innerHTML = '<span>تأكيد النقل والخصم من المستودع</span>';
+          submitBtn.innerHTML = '<span>اعتماد التحويل</span>';
         }
       }
     }

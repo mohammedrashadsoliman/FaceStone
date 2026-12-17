@@ -3,7 +3,7 @@
    High-performance caching, offline shell resilience, and background sync
    ========================================================================== */
 
-const CACHE_NAME = 'facestone-pwa-v2026.12.16.3';
+const CACHE_NAME = 'facestone-pwa-v2026.12.16.4';
 
 const PRECACHE_ASSETS = [
   '/',
