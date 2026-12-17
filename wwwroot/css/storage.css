@@ -1725,3 +1725,122 @@
   }
 }
 
+/* ============================================================================
+   RESPONSIVE TRANSFER CONFIRMATION BUTTON & DRAWER LAYERING (DESKTOP/TABLET/MOBILE/PWA)
+   ============================================================================ */
+.storage-transfer-order-card {
+  position: relative;
+  overflow: visible !important;
+}
+
+.storage-transfer-order-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  border-bottom: 1.5px solid #eff6ff;
+  padding-bottom: 0.85rem;
+  margin-bottom: 1rem;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.storage-transfer-order-meta {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+
+.storage-transfer-order-actions {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  position: relative;
+  z-index: 3;
+}
+
+.storage-transfer-confirm-btn {
+  background: #2563eb !important;
+  color: #ffffff !important;
+  border: none !important;
+  border-radius: 10px !important;
+  padding: 0.65rem 1.25rem !important;
+  min-height: 44px !important;
+  font-size: 0.9rem !important;
+  font-weight: 800 !important;
+  cursor: pointer;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  white-space: nowrap;
+  visibility: visible !important;
+  opacity: 1 !important;
+  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.28);
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.storage-transfer-confirm-btn:hover {
+  background: #1d4ed8 !important;
+}
+
+/* Ensure Batch Confirmation Slider always sits above Mobile AppBar & Bottom Navigation */
+.storage-drawer-backdrop {
+  z-index: 100050 !important;
+}
+
+.storage-drawer-panel {
+  width: min(940px, 100vw) !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  max-height: 100dvh !important;
+}
+
+.storage-drawer-footer {
+  padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px)) !important;
+  flex-shrink: 0;
+}
+
+@media (max-width: 900px) {
+  .storage-transfer-order-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .storage-transfer-order-actions {
+    width: 100%;
+    justify-content: stretch;
+  }
+
+  .storage-transfer-confirm-btn {
+    width: 100% !important;
+    min-height: 46px !important;
+    font-size: 0.95rem !important;
+  }
+}
+
+@media (max-width: 768px) {
+  #storage-transfer-view {
+    padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  .storage-drawer-footer {
+    flex-direction: column;
+    align-items: stretch !important;
+    gap: 0.65rem !important;
+    padding: 0.85rem 1rem calc(0.95rem + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  .storage-drawer-footer > div {
+    width: 100%;
+    display: flex;
+    gap: 0.65rem;
+  }
+
+  .storage-drawer-footer button {
+    flex: 1 1 0;
+    min-height: 46px !important;
+    justify-content: center;
+  }
+}
+
+

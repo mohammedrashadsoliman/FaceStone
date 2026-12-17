@@ -22,6 +22,10 @@
     static init() {
       this.deferredInstallPrompt = null;
       this.activeView = 'departments';
+      this.swRegistration = null;
+      this.isCheckingUpdate = false;
+      this.isReloading = false;
+      this.pendingUserUpdateReload = false;
 
       this.registerServiceWorker();
       this.bindDomElements();
@@ -29,6 +33,7 @@
       this.initNetworkStatus();
       this.initInstallPrompt();
       this.initCameraCapture();
+      this.initAppUpdateSupport();
 
       // Sync initial state
       this.syncActiveViewFromLocation();
@@ -71,6 +76,11 @@
       // Camera input
       this.cameraInput = document.getElementById('fs-mobile-camera-input');
       this.cameraBtn = document.getElementById('fs-mobile-camera-btn');
+
+      // Global Website Refresh (Departments Page)
+      this.refreshBtn = document.getElementById('btn-global-app-refresh');
+      this.versionBadge = document.getElementById('dept-app-version-badge');
+      this.refreshStatusEl = document.getElementById('dept-refresh-status');
     }
 
     static bindEvents() {
@@ -135,6 +145,12 @@
         this.triggerInstall();
       });
 
+      // Global Refresh button on Departments Page (available to all authenticated users/roles)
+      this.refreshBtn?.addEventListener('click', (e) => {
+        e.preventDefault();
+        this.checkForAppUpdates(true);
+      });
+
       // Listen for view changes from ChatApp
       document.addEventListener('chat:view:changed', (e) => {
         if (e.detail && e.detail.view) {
@@ -167,26 +183,59 @@
     }
 
     static registerServiceWorker() {
-      if ('serviceWorker' in navigator) {
-        window.addEventListener('load', () => {
-          navigator.serviceWorker.register('/sw.js')
-            .then((reg) => {
-              console.log('[FaceStone PWA] Service Worker registered with scope:', reg.scope);
-              reg.onupdatefound = () => {
-                const installing = reg.installing;
-                if (installing) {
-                  installing.onstatechange = () => {
-                    if (installing.state === 'installed' && navigator.serviceWorker.controller) {
-                      console.log('[FaceStone PWA] New update available.');
+      if (!('serviceWorker' in navigator)) return;
+
+      const doRegister = () => {
+        const hadController = Boolean(navigator.serviceWorker.controller);
+
+        navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' })
+          .then((reg) => {
+            this.swRegistration = reg;
+            console.log('[FaceStone PWA] Service Worker registered with scope:', reg.scope);
+
+            if (reg.waiting && navigator.serviceWorker.controller) {
+              console.log('[FaceStone PWA] Waiting service worker detected.');
+            }
+
+            reg.addEventListener('updatefound', () => {
+              const installing = reg.installing;
+              if (installing) {
+                installing.addEventListener('statechange', () => {
+                  if (installing.state === 'installed' && navigator.serviceWorker.controller) {
+                    console.log('[FaceStone PWA] New update available.');
+                    if (!this.isCheckingUpdate) {
+                      this.setRefreshStatus('يوجد تحديث جديد، جاري التحديث...', 'warning');
                     }
-                  };
-                }
-              };
-            })
-            .catch((err) => {
-              console.warn('[FaceStone PWA] Service Worker registration failed:', err);
+                  }
+                });
+              }
             });
+          })
+          .catch((err) => {
+            console.warn('[FaceStone PWA] Service Worker registration failed:', err);
+          });
+
+        // Handle controllerchange safely with strict single-reload guard (prevents infinite reload loops)
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+          const userRequested = this.pendingUserUpdateReload || sessionStorage.getItem('fs_expect_sw_reload') === '1';
+          if (hadController && userRequested) {
+            this.safeReloadOnce();
+          }
         });
+
+        // Listen for SW messages (cache refresh / new version broadcasts)
+        navigator.serviceWorker.addEventListener('message', (event) => {
+          const payload = event.data || {};
+          if (payload.type === 'SW_ACTIVATED' && payload.version && this.versionBadge) {
+            this.versionBadge.textContent = 'v' + payload.version;
+          }
+        });
+      };
+
+      if (document.readyState === 'complete') {
+        doRegister();
+      } else {
+        window.addEventListener('load', doRegister);
       }
     }
 
@@ -418,12 +467,296 @@
     static closeProfileSheet() {
       this.profileBackdrop?.classList.remove('open');
     }
+
+    // =========================================================================
+    // GLOBAL APPLICATION UPDATE & PWA CACHE MANAGEMENT
+    // =========================================================================
+
+    static setRefreshStatus(message, tone = 'info') {
+      if (!this.refreshStatusEl) return;
+      this.refreshStatusEl.className = 'dept-refresh-status is-' + tone;
+      this.refreshStatusEl.textContent = message;
+      this.refreshStatusEl.style.display = message ? 'block' : 'none';
+    }
+
+    static setRefreshButtonBusy(isBusy) {
+      if (!this.refreshBtn) return;
+      this.refreshBtn.disabled = Boolean(isBusy);
+      this.refreshBtn.classList.toggle('is-loading', Boolean(isBusy));
+    }
+
+    static async fetchServerVersionInfo() {
+      const response = await fetch(`/api/app/version?t=${Date.now()}`, {
+        method: 'GET',
+        cache: 'no-store',
+        headers: {
+          'Cache-Control': 'no-cache, no-store, must-revalidate',
+          'Pragma': 'no-cache'
+        }
+      });
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+      const json = await response.json();
+      if (!json || !json.data) {
+        throw new Error('Invalid version response');
+      }
+      return json.data;
+    }
+
+    static async initAppUpdateSupport() {
+      // Show post-reload confirmation if user just updated the app
+      const justUpdated = sessionStorage.getItem('fs_sw_just_updated');
+      if (justUpdated) {
+        sessionStorage.removeItem('fs_sw_just_updated');
+        sessionStorage.removeItem('fs_expect_sw_reload');
+        const updatedVer = localStorage.getItem('fs_known_app_version');
+        if (updatedVer && this.versionBadge) {
+          this.versionBadge.textContent = 'v' + updatedVer;
+        }
+        this.setRefreshStatus('تم تحديث الموقع بنجاح', 'success');
+      }
+
+      // Listen to BroadcastChannel for open PWA tabs notifications
+      try {
+        if (typeof BroadcastChannel !== 'undefined') {
+          this.updateBroadcast = new BroadcastChannel('facestone_pwa_updates');
+          this.updateBroadcast.onmessage = (event) => {
+            const msg = event.data || {};
+            if (msg.type === 'APP_UPDATE_TRIGGERED') {
+              this.setRefreshStatus('يوجد تحديث جديد، جاري التحديث...', 'warning');
+              this.safeReloadOnce(msg.version, msg.buildId);
+            } else if (msg.type === 'UPDATE_AVAILABLE' && !this.isCheckingUpdate) {
+              this.setRefreshStatus('يوجد تحديث جديد، جاري التحديث...', 'warning');
+            }
+          };
+        }
+      } catch (e) {
+        // BroadcastChannel optional
+      }
+
+      // Silently record current deployment version/build on startup
+      try {
+        const info = await this.fetchServerVersionInfo();
+        if (info.version && this.versionBadge) {
+          this.versionBadge.textContent = 'v' + info.version;
+        }
+        if (info.version && !localStorage.getItem('fs_known_app_version')) {
+          localStorage.setItem('fs_known_app_version', info.version);
+        }
+        if (info.buildId && !localStorage.getItem('fs_known_app_build')) {
+          localStorage.setItem('fs_known_app_build', info.buildId);
+        }
+      } catch (e) {
+        const fallbackVer = localStorage.getItem('fs_known_app_version');
+        if (fallbackVer && this.versionBadge) {
+          this.versionBadge.textContent = 'v' + fallbackVer;
+        }
+      }
+    }
+
+    static safeReloadOnce(nextVersion = null, nextBuildId = null) {
+      if (this.isReloading) return;
+
+      // Infinite-reload protection: block rapid repeated reloads (< 2.5s) or > 2 reloads in 20s
+      const now = Date.now();
+      const lastReloadTs = Number(sessionStorage.getItem('fs_last_sw_reload_ts') || '0');
+      let recentReloads = [];
+      try {
+        recentReloads = JSON.parse(sessionStorage.getItem('fs_sw_reload_history') || '[]')
+          .filter((ts) => typeof ts === 'number' && (now - ts) < 20000);
+      } catch (e) {
+        recentReloads = [];
+      }
+
+      if ((lastReloadTs && (now - lastReloadTs < 2500)) || recentReloads.length >= 2) {
+        console.warn('[FaceStone PWA] Reload cooldown active; preventing reload loop.');
+        return;
+      }
+
+      recentReloads.push(now);
+      this.isReloading = true;
+      sessionStorage.setItem('fs_last_sw_reload_ts', String(now));
+      sessionStorage.setItem('fs_sw_reload_history', JSON.stringify(recentReloads));
+      sessionStorage.setItem('fs_sw_just_updated', '1');
+      sessionStorage.removeItem('fs_expect_sw_reload');
+
+      if (nextVersion) {
+        localStorage.setItem('fs_known_app_version', nextVersion);
+      }
+      if (nextBuildId) {
+        localStorage.setItem('fs_known_app_build', nextBuildId);
+      }
+
+      window.location.reload();
+    }
+
+    static async refreshCoreAppCaches(targetCacheName) {
+      const cacheName = targetCacheName || ('facestone-pwa-v' + (localStorage.getItem('fs_known_app_version') || '2026.12.17.1'));
+      const activeSw = this.swRegistration?.active || navigator.serviceWorker?.controller;
+
+      if (activeSw) {
+        await new Promise((resolve) => {
+          const timer = setTimeout(resolve, 1800);
+          const handler = (ev) => {
+            if (ev?.data?.type === 'CACHES_REFRESHED') {
+              clearTimeout(timer);
+              navigator.serviceWorker?.removeEventListener('message', handler);
+              resolve();
+            }
+          };
+          navigator.serviceWorker?.addEventListener('message', handler);
+          try {
+            activeSw.postMessage({ type: 'REFRESH_CACHES', cacheName });
+          } catch (e) {
+            clearTimeout(timer);
+            navigator.serviceWorker?.removeEventListener('message', handler);
+            resolve();
+          }
+        });
+      } else if ('caches' in window) {
+        const coreUrls = ['/', '/index.html', '/css/chat-app.css', '/css/mobile-app.css', '/css/storage.css', '/js/storage.js', '/js/mobile-app.js'];
+        const cache = await caches.open(cacheName);
+        await Promise.allSettled(
+          coreUrls.map(async (u) => {
+            const r = await fetch(new Request(u, { cache: 'reload' }));
+            if (r && r.ok) await cache.put(u, r);
+          })
+        );
+      }
+    }
+
+    static async checkForAppUpdates(isManual = true) {
+      if (this.isCheckingUpdate || this.isReloading) return;
+
+      this.isCheckingUpdate = true;
+      this.setRefreshButtonBusy(true);
+      this.setRefreshStatus('جاري البحث عن تحديثات...', 'info');
+
+      try {
+        if (!navigator.onLine) {
+          throw new Error('Offline');
+        }
+
+        const serverInfo = await this.fetchServerVersionInfo();
+        const serverVersion = serverInfo.version || '2026.12.17.1';
+        const serverBuildId = serverInfo.buildId || serverVersion;
+
+        if (this.versionBadge && serverVersion) {
+          this.versionBadge.textContent = 'v' + serverVersion;
+        }
+
+        let reg = this.swRegistration;
+        if ('serviceWorker' in navigator) {
+          if (!reg) {
+            reg = await navigator.serviceWorker.getRegistration();
+            this.swRegistration = reg || null;
+          }
+          if (reg) {
+            await reg.update();
+            // Wait briefly if a new SW entered installing state
+            if (reg.installing) {
+              await new Promise((resolve) => {
+                const inst = reg.installing;
+                const timeout = setTimeout(resolve, 2500);
+                inst.addEventListener('statechange', () => {
+                  if (inst.state === 'installed' || inst.state === 'activated' || inst.state === 'redundant') {
+                    clearTimeout(timeout);
+                    resolve();
+                  }
+                });
+              });
+            }
+          }
+        }
+
+        const knownBuild = localStorage.getItem('fs_known_app_build');
+        const knownVersion = localStorage.getItem('fs_known_app_version');
+        const hasWaitingSw = Boolean(reg && reg.waiting);
+        const hasBuildDiff = Boolean(knownBuild && serverBuildId && knownBuild !== serverBuildId);
+        const hasVersionDiff = Boolean(knownVersion && serverVersion && knownVersion !== serverVersion);
+
+        let missingTargetCache = false;
+        if ('caches' in window && serverInfo.cacheName) {
+          try {
+            const keys = await caches.keys();
+            const pwaKeys = keys.filter((k) => k.startsWith('facestone-pwa-'));
+            if (pwaKeys.length > 0 && !pwaKeys.includes(serverInfo.cacheName)) {
+              missingTargetCache = true;
+            }
+          } catch (e) {
+            // Cache key check optional
+          }
+        }
+
+        if (hasWaitingSw || hasBuildDiff || hasVersionDiff || missingTargetCache) {
+          this.setRefreshStatus('يوجد تحديث جديد، جاري التحديث...', 'warning');
+
+          this.pendingUserUpdateReload = true;
+          sessionStorage.setItem('fs_expect_sw_reload', '1');
+
+          try {
+            if (this.updateBroadcast) {
+              this.updateBroadcast.postMessage({
+                type: 'APP_UPDATE_TRIGGERED',
+                version: serverVersion,
+                buildId: serverBuildId
+              });
+            }
+          } catch (e) {
+            // Ignore broadcast error
+          }
+
+          if (reg && reg.waiting) {
+            await new Promise((resolve) => {
+              const timer = setTimeout(resolve, 2000);
+              const onCtrl = () => {
+                clearTimeout(timer);
+                navigator.serviceWorker?.removeEventListener('controllerchange', onCtrl);
+                resolve();
+              };
+              navigator.serviceWorker?.addEventListener('controllerchange', onCtrl);
+              reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+            });
+          }
+
+          await this.refreshCoreAppCaches(serverInfo.cacheName);
+
+          // Pause briefly so the updating status banner is observable before clean reload
+          await new Promise((r) => setTimeout(r, 350));
+          this.safeReloadOnce(serverVersion, serverBuildId);
+          return;
+        }
+
+        // Already on the latest version — persist latest signature & ensure offline shell is fresh
+        localStorage.setItem('fs_known_app_version', serverVersion);
+        localStorage.setItem('fs_known_app_build', serverBuildId);
+        await this.refreshCoreAppCaches(serverInfo.cacheName);
+
+        if (isManual) {
+          this.setRefreshStatus('الموقع محدث بالفعل', 'success');
+        }
+      } catch (err) {
+        console.warn('[FaceStone PWA] Update check failed:', err);
+        this.setRefreshStatus('فشل التحديث، يرجى المحاولة مرة أخرى', 'error');
+      } finally {
+        this.isCheckingUpdate = false;
+        if (!this.isReloading) {
+          this.setRefreshButtonBusy(false);
+        }
+      }
+    }
   }
 
-  // Initialize on DOM ready
-  document.addEventListener('DOMContentLoaded', () => {
+  const bootstrapMobileApp = () => {
     FaceStoneMobileApp.init();
     window.FaceStoneMobileApp = FaceStoneMobileApp;
-  });
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bootstrapMobileApp);
+  } else {
+    bootstrapMobileApp();
+  }
 
 })();

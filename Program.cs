@@ -533,7 +533,8 @@ app.Use(async (context, next) =>
     {
         var reqPath = context.Request.Path.Value ?? string.Empty;
         if (reqPath.StartsWith("/api/", StringComparison.OrdinalIgnoreCase) &&
-            !reqPath.StartsWith("/api/auth/", StringComparison.OrdinalIgnoreCase))
+            !reqPath.StartsWith("/api/auth/", StringComparison.OrdinalIgnoreCase) &&
+            !reqPath.StartsWith("/api/app/version", StringComparison.OrdinalIgnoreCase))
         {
             context.Response.StatusCode = StatusCodes.Status403Forbidden;
             context.Response.ContentType = "application/json";
@@ -559,6 +560,36 @@ app.MapGet("/health", (IWebHostEnvironment env) => Results.Ok(new
     environment = env.EnvironmentName,
     timestamp = DateTime.UtcNow
 }));
+
+// Application Version & Deployment Signature Endpoint for PWA Update Detection
+app.MapGet("/api/app/version", (HttpContext httpContext, IWebHostEnvironment env) =>
+{
+    const string appVersion = "2026.12.17.1";
+    const string cacheName = "facestone-pwa-v" + appVersion;
+
+    var moduleId = typeof(FaceStoneDbContext).Assembly.ManifestModule.ModuleVersionId.ToString("N")[..8];
+    var swPath = Path.Combine(env.WebRootPath ?? string.Empty, "sw.js");
+    var swStamp = File.Exists(swPath)
+        ? File.GetLastWriteTimeUtc(swPath).Ticks.ToString("x")
+        : "0";
+
+    httpContext.Response.Headers["Cache-Control"] = "no-cache, no-store, must-revalidate, max-age=0";
+    httpContext.Response.Headers["Pragma"] = "no-cache";
+    httpContext.Response.Headers["Expires"] = "-1";
+
+    return Results.Ok(new
+    {
+        success = true,
+        data = new
+        {
+            version = appVersion,
+            buildId = $"{appVersion}+{moduleId}.{swStamp}",
+            cacheName,
+            environment = env.EnvironmentName,
+            timestamp = DateTime.UtcNow
+        }
+    });
+}).AllowAnonymous();
 
 // Route /docs to Swagger UI documentation
 app.MapGet("/docs", () => Results.Redirect("/swagger"));

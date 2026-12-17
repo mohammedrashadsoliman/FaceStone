@@ -1,33 +1,24 @@
-/* ==========================================================================
-   FACESTONE PWA SERVICE WORKER
-   High-performance caching, offline shell resilience, and background sync
-   ========================================================================== */
-
-const CACHE_NAME = 'facestone-pwa-v2026.12.16.4';
+// FaceStone Enterprise PWA Service Worker
+const APP_VERSION = '2026.12.17.1';
+const CACHE_NAME = `facestone-pwa-v${APP_VERSION}`;
+const BROADCAST_CHANNEL = 'facestone_pwa_updates';
 
 const PRECACHE_ASSETS = [
   '/',
   '/index.html',
   '/manifest.json',
-  '/manifest.webmanifest',
-  '/images/facestone-logo-transparent.png',
-  '/assets/logo.png',
-  '/assets/icon-192.png',
-  '/assets/icon-512.png',
-  '/assets/icon-maskable-512.png',
-  '/assets/apple-touch-icon.png',
   '/css/chat-app.css',
-  '/css/finance.css',
   '/css/mobile-app.css',
-  '/css/management.css',
-  '/css/control-monitoring.css',
   '/css/storage.css',
+  '/css/finance.css',
+  '/css/management.css',
   '/css/laboratory.css',
   '/css/production.css',
-  '/js/signalr.min.js',
+  '/css/control-monitoring.css',
   '/js/api.js',
   '/js/map.js',
   '/js/realtime.js',
+  '/js/signalr.min.js',
   '/js/chat-state.js',
   '/js/chat-app.js',
   '/js/transportation.js',
@@ -36,133 +27,212 @@ const PRECACHE_ASSETS = [
   '/js/laboratory.js',
   '/js/production.js',
   '/js/management.js',
+  '/js/management-custody.js',
   '/js/finance.js',
   '/js/control-monitoring.js',
   '/js/attendance.js',
-  '/js/mobile-app.js'
+  '/js/coordination.js',
+  '/js/it-admin.js',
+  '/js/mobile-app.js',
+  '/images/facestone-logo-transparent.png',
+  '/assets/icon-192.png',
+  '/assets/icon-512.png'
 ];
 
-// Install Event — precache core app shell assets
-self.addEventListener('install', (event) => {
-  self.skipWaiting();
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(PRECACHE_ASSETS).catch((err) => {
-        console.warn('[SW] Precache partial error (non-fatal):', err);
-      });
+async function precacheShell(cacheMode = 'default') {
+  const cache = await caches.open(CACHE_NAME);
+  await Promise.allSettled(
+    PRECACHE_ASSETS.map(async (assetUrl) => {
+      try {
+        const req = new Request(assetUrl, { cache: cacheMode });
+        const res = await fetch(req);
+        if (res && res.ok) {
+          await cache.put(assetUrl, res.clone());
+        }
+      } catch (err) {
+        // Ignore transient offline error per individual optional asset
+      }
     })
   );
-});
+  return cache;
+}
 
-// Activate Event — cleanup outdated caches
-self.addEventListener('activate', (event) => {
+async function cleanupOldCaches() {
+  const keys = await caches.keys();
+  await Promise.all(
+    keys
+      .filter((key) => key.startsWith('facestone-pwa-') && key !== CACHE_NAME)
+      .map((key) => caches.delete(key))
+  );
+}
+
+function broadcastToClients(payload) {
+  try {
+    if (typeof BroadcastChannel !== 'undefined') {
+      const ch = new BroadcastChannel(BROADCAST_CHANNEL);
+      ch.postMessage(payload);
+      ch.close();
+    }
+  } catch (e) {
+    // Ignore BroadcastChannel errors
+  }
+
+  self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
+    clients.forEach((client) => {
+      try {
+        client.postMessage(payload);
+      } catch (e) {
+        // Ignore per-client postMessage error
+      }
+    });
+  }).catch(() => {});
+}
+
+// Install Event - cache app shell & allow safe controlled activation
+self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) => {
-      return Promise.all(
-        keys.map((key) => {
-          if (key !== CACHE_NAME) {
-            return caches.delete(key);
-          }
-        })
-      );
-    }).then(() => self.clients.claim())
+    precacheShell('reload').then(() => self.skipWaiting())
   );
 });
 
-// Fetch Event — smart caching strategy:
-// 1. Bypass all WebSockets (/chatHub) and live APIs (/api/) to guarantee live data
-// 2. Navigation fallback to index.html for SPA routes
-// 3. Stale-while-revalidate for static scripts, styles, and assets
+// Activate Event - remove old caches and claim clients safely
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    cleanupOldCaches()
+      .then(() => self.clients.claim())
+      .then(() => {
+        broadcastToClients({
+          type: 'SW_ACTIVATED',
+          version: APP_VERSION,
+          cacheName: CACHE_NAME
+        });
+      })
+  );
+});
+
+// Message Listener - supports explicit SKIP_WAITING, REFRESH_CACHES, GET_VERSION
+self.addEventListener('message', (event) => {
+  const data = event.data || {};
+  if (data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+    return;
+  }
+
+  if (data.type === 'GET_SW_VERSION') {
+    event.source?.postMessage({
+      type: 'SW_VERSION',
+      version: APP_VERSION,
+      cacheName: CACHE_NAME
+    });
+    return;
+  }
+
+  if (data.type === 'REFRESH_CACHES') {
+    event.waitUntil(
+      (async () => {
+        await precacheShell('reload');
+        await cleanupOldCaches();
+        const payload = {
+          type: 'CACHES_REFRESHED',
+          version: APP_VERSION,
+          cacheName: CACHE_NAME,
+          sourceClientTriggered: true
+        };
+        event.source?.postMessage(payload);
+        broadcastToClients(payload);
+      })()
+    );
+  }
+});
+
+// Fetch Event Handler - network-first for HTML/API/JS/CSS with offline fallback
 self.addEventListener('fetch', (event) => {
   const request = event.request;
+  if (request.method !== 'GET') return;
+
   const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
 
-  // Exclude non-GET requests, SignalR WebSockets, DevTools refresh, and live API endpoints
-  if (request.method !== 'GET' ||
-      url.protocol === 'ws:' ||
-      url.protocol === 'wss:' ||
-      url.pathname.startsWith('/chatHub') ||
-      url.pathname.includes('aspnetcore-browser-refresh') ||
-      url.pathname.includes('browserLink') ||
-      url.pathname.startsWith('/api/chat/attachments') ||
-      url.pathname.startsWith('/swagger')) {
-    return;
-  }
-
-  // Live API requests: Network-first, do NOT cache sensitive transactions
-  if (url.pathname.startsWith('/api/')) {
+  // Always network-only for SignalR hubs and backend APIs (including /api/app/version)
+  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/chatHub')) {
     event.respondWith(
-      fetch(request).catch(() => {
-        return new Response(JSON.stringify({
-          success: false,
-          offline: true,
-          message: 'أنت غير متصل بالإنترنت حالياً. يرجى التحقق من اتصال الشبكة.'
-        }), {
-          status: 503,
-          headers: { 'Content-Type': 'application/json; charset=utf-8' }
-        });
+      fetch(request, { cache: 'no-store' }).catch((err) => {
+        return new Response(
+          JSON.stringify({
+            success: false,
+            offline: true,
+            message: 'أنت غير متصل بالإنترنت حالياً'
+          }),
+          {
+            status: 503,
+            headers: { 'Content-Type': 'application/json; charset=utf-8' }
+          }
+        );
       })
     );
     return;
   }
 
-  // HTML SPA Navigation requests (e.g. /departments, /finance, /transportation, /storage)
+  // SPA navigation requests - network-first, offline fallback to cached shell
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request).catch(async () => {
-        const cache = await caches.open(CACHE_NAME);
-        const cachedIndex = await cache.match('/index.html') || await cache.match('/');
-        return cachedIndex || new Response('<h1>FaceStone Offline</h1><p>يرجى الاتصال بالإنترنت.</p>', {
-          headers: { 'Content-Type': 'text/html; charset=utf-8' }
-        });
-      })
+      fetch(request, { cache: 'no-cache' })
+        .then((res) => {
+          if (res && res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put('/index.html', copy));
+          }
+          return res;
+        })
+        .catch(async () => {
+          return (
+            (await caches.match(request)) ||
+            (await caches.match('/index.html')) ||
+            (await caches.match('/'))
+          );
+        })
     );
     return;
   }
 
-  // Static Assets (CSS, JS, Images, Fonts): Network-first for code assets so updates appear immediately
-  const isCodeAsset = url.pathname.startsWith('/js/') || url.pathname.startsWith('/css/') || url.pathname === '/index.html';
-  if (isCodeAsset) {
+  // JS, CSS, manifest - network-first with cache fallback & path-based offline match
+  const isCodeOrManifest =
+    url.pathname.endsWith('.js') ||
+    url.pathname.endsWith('.css') ||
+    url.pathname === '/manifest.json' ||
+    url.pathname === '/index.html';
+
+  if (isCodeOrManifest) {
     event.respondWith(
-      fetch(request).then((networkResponse) => {
-        if (networkResponse && networkResponse.status === 200 && networkResponse.type === 'basic') {
-          const responseToCache = networkResponse.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(request, responseToCache)).catch(() => {});
-        }
-        return networkResponse;
-      }).catch(async () => {
-        const cachedResponse = await caches.match(request);
-        return cachedResponse || new Response('Asset not available offline', {
-          status: 404,
-          statusText: 'Not Found',
-          headers: { 'Content-Type': 'text/plain; charset=utf-8' }
-        });
-      })
+      fetch(request, { cache: 'no-cache' })
+        .then((res) => {
+          if (res && res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(url.pathname, copy));
+          }
+          return res;
+        })
+        .catch(async () => {
+          return (
+            (await caches.match(request, { ignoreSearch: true })) ||
+            (await caches.match(url.pathname))
+          );
+        })
     );
     return;
   }
 
-  // Non-code static assets (Images, Fonts, Icons): Stale-while-revalidate with guaranteed Response
+  // Images, fonts, icons - cache-first with network fallback & background update
   event.respondWith(
-    caches.match(request).then((cachedResponse) => {
-      const fetchPromise = fetch(request).then((networkResponse) => {
-        if (networkResponse && networkResponse.status === 200 && networkResponse.type === 'basic') {
-          const responseToCache = networkResponse.clone();
-          caches.open(CACHE_NAME).then((cache) => {
-            cache.put(request, responseToCache);
-          }).catch(() => {});
+    caches.match(request).then((cached) => {
+      if (cached) return cached;
+      return fetch(request).then((res) => {
+        if (res && res.ok && res.type === 'basic') {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
         }
-        return networkResponse;
-      }).catch(() => {
-        // Fallback to cached response or a clean 404 response so respondWith never gets undefined
-        return cachedResponse || new Response('Asset not available offline', {
-          status: 404,
-          statusText: 'Not Found',
-          headers: { 'Content-Type': 'text/plain; charset=utf-8' }
-        });
+        return res;
       });
-
-      return cachedResponse || fetchPromise;
     })
   );
 });

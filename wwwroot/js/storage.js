@@ -3230,10 +3230,10 @@ async prepareTransferForm() {
                 const items = Array.isArray(o.items) ? o.items : [];
 
                 return `
-                  <div class="storage-card" style="border: 1px solid #bfdbfe; border-radius: 10px; background: #ffffff; padding: 1.25rem; box-shadow: 0 2px 5px rgba(0,0,0,0.04);">
+                  <div class="storage-card storage-transfer-order-card" style="border: 1px solid #bfdbfe; border-radius: 10px; background: #ffffff; padding: 1.25rem; box-shadow: 0 2px 5px rgba(0,0,0,0.04);">
                     <!-- Order Header -->
-                    <div style="display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1.5px solid #eff6ff; padding-bottom: 0.85rem; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.75rem;">
-                      <div>
+                    <div class="storage-transfer-order-header">
+                      <div class="storage-transfer-order-meta">
                         <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 4px;">
                           <span style="font-size: 1.1rem; font-weight: 800; color: #1e3a8a; font-family: monospace;">📋 ${this.escapeHtml(o.orderNumber)}</span>
                           <span style="background: ${isPart ? '#e0f2fe' : '#fef3c7'}; color: ${isPart ? '#0369a1' : '#b45309'}; border: 1px solid ${isPart ? '#bae6fd' : '#fde68a'}; padding: 3px 10px; border-radius: 9999px; font-weight: 700; font-size: 0.78rem;">
@@ -3247,10 +3247,10 @@ async prepareTransferForm() {
                         </div>
                       </div>
 
-                      <div>
-                        <button type="button" class="storage-btn-primary" data-order-confirm-btn="${o.id}" onclick="window.StorageApp.openConfirmTransferModal(${o.id})" style="background: #2563eb; color: #ffffff; border: none; border-radius: 8px; padding: 8px 18px; font-size: 0.875rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 2px 4px rgba(37,99,235,0.25);">
+                      <div class="storage-transfer-order-actions">
+                        <button type="button" class="storage-btn-primary storage-transfer-confirm-btn" data-order-confirm-btn="${o.id}" onclick="window.StorageApp.openConfirmTransferModal(${o.id})">
                           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
-                          <span>تأكيد الطلب</span>
+                          <span>تأكيد التحويل</span>
                         </button>
                       </div>
                     </div>
