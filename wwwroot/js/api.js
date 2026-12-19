@@ -1738,6 +1738,10 @@ class ChatApi {
   /* ------------------------------------------------------------------------
      Mechanical & Electrical Stores (/api/storage/stores)
      ------------------------------------------------------------------------ */
+  static async getWarehouseStoreEmployees() {
+    return await this.request('/api/storage/stores/employees', { method: 'GET' });
+  }
+
   static async getWarehouseStoresPermissions() {
     return await this.request('/api/storage/stores/permissions', { method: 'GET' });
   }
@@ -1778,6 +1782,7 @@ class ChatApi {
   static async getWarehouseStoreIssues(storeType, params = {}) {
     const qs = new URLSearchParams();
     if (params.itemId) qs.append('itemId', String(params.itemId));
+    if (params.storeEmployeeId) qs.append('storeEmployeeId', String(params.storeEmployeeId));
     if (params.employeeId) qs.append('employeeId', params.employeeId);
     if (params.issueType && params.issueType !== 'ALL') qs.append('issueType', params.issueType);
     if (params.status && params.status !== 'ALL') qs.append('status', params.status);
@@ -1797,6 +1802,7 @@ class ChatApi {
 
   static async getWarehouseStoreEmployeeBorrows(storeType, params = {}) {
     const qs = new URLSearchParams();
+    if (params.storeEmployeeId) qs.append('storeEmployeeId', String(params.storeEmployeeId));
     if (params.employeeId) qs.append('employeeId', params.employeeId);
     if (params.search) qs.append('search', params.search);
     const queryStr = qs.toString() ? `?${qs.toString()}` : '';

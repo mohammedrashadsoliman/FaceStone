@@ -1843,4 +1843,444 @@
   }
 }
 
+/* ============================================================================
+   WAREHOUSE STORES — SEARCHABLE ARABIC EMPLOYEE PICKER (DESKTOP/MOBILE/PWA)
+   ============================================================================ */
+#storage-store-issue-modal,
+#storage-store-return-modal,
+#storage-store-adjust-modal,
+#storage-store-add-item-modal {
+  z-index: 100050 !important;
+}
+
+.store-emp-combobox {
+  position: relative;
+  width: 100%;
+  direction: rtl;
+}
+
+.store-emp-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.store-emp-search-input {
+  width: 100%;
+  padding-left: 4.1rem !important;
+  text-align: right;
+  font-weight: 700;
+  color: #0F172A;
+}
+
+.store-emp-clear-btn,
+.store-emp-toggle-btn {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  background: transparent;
+  border: none;
+  color: #64748B;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 6px;
+  padding: 0;
+  font-size: 0.9rem;
+}
+
+.store-emp-clear-btn {
+  left: 2rem;
+  color: #94A3B8;
+}
+
+.store-emp-toggle-btn {
+  left: 0.35rem;
+  font-size: 1rem;
+}
+
+.store-emp-clear-btn:hover,
+.store-emp-toggle-btn:hover {
+  background: #F1F5F9;
+  color: #0F172A;
+}
+
+.store-emp-native-backing {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.store-emp-dropdown {
+  margin-top: 0.35rem;
+  background: #FFFFFF;
+  border: 1.5px solid #2563EB;
+  border-radius: 10px;
+  box-shadow: 0 10px 25px rgba(15, 23, 42, 0.14);
+  overflow: hidden;
+  width: 100%;
+  z-index: 20;
+}
+
+.store-emp-dropdown-meta {
+  padding: 0.4rem 0.75rem;
+  background: #EFF6FF;
+  border-bottom: 1px solid #DBEAFE;
+  color: #1E40AF;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-align: right;
+}
+
+.store-emp-dropdown-list {
+  max-height: 230px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+
+.store-emp-option {
+  width: 100%;
+  border: none;
+  background: #FFFFFF;
+  border-bottom: 1px solid #F1F5F9;
+  padding: 0.6rem 0.85rem;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  text-align: right;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 0.9rem;
+  color: #0F172A;
+  transition: background 0.12s ease;
+}
+
+.store-emp-option:last-child {
+  border-bottom: none;
+}
+
+.store-emp-option:hover,
+.store-emp-option.is-highlighted {
+  background: #EFF6FF;
+}
+
+.store-emp-option.is-selected {
+  background: #DCFCE7;
+  color: #166534;
+  font-weight: 800;
+}
+
+.store-emp-option-name {
+  font-weight: 700;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.store-emp-option-meta {
+  font-size: 0.72rem;
+  color: #64748B;
+  background: #F1F5F9;
+  padding: 2px 7px;
+  border-radius: 9999px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.store-emp-option-manual {
+  background: #F8FAFC;
+  color: #1D4ED8;
+  font-weight: 800;
+}
+
+.store-emp-empty {
+  padding: 0.9rem;
+  text-align: center;
+  font-size: 0.84rem;
+  color: #64748B;
+}
+
+@media (max-width: 768px) {
+  #storage-store-issue-modal .storage-form-grid-2 {
+    grid-template-columns: 1fr !important;
+  }
+
+  #storage-store-issue-modal .storage-modal-box {
+    max-height: 92dvh !important;
+    width: 100% !important;
+  }
+
+  #storage-store-issue-modal .storage-modal-footer {
+    padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px)) !important;
+    flex-wrap: wrap;
+  }
+
+  .store-emp-dropdown-list {
+    max-height: 200px;
+  }
+}
+
+/* ============================================================================
+   RIGHT-SIDE SLIDE-IN DRAWER FOR BORROW / USE EQUIPMENT (DESKTOP/TABLET/MOBILE/PWA)
+   ============================================================================ */
+#storage-store-issue-modal.storage-drawer-right-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.56);
+  backdrop-filter: blur(2.5px);
+  z-index: 100050 !important;
+  display: none;
+  justify-content: flex-start;
+  align-items: stretch;
+  opacity: 0;
+  transition: opacity 0.22s ease;
+}
+
+#storage-store-issue-modal.storage-drawer-right-backdrop.open {
+  opacity: 1;
+}
+
+.store-issue-drawer-panel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: auto;
+  width: min(600px, 95vw);
+  max-width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  max-height: 100dvh;
+  background: #FFFFFF;
+  box-shadow: -10px 0 36px rgba(15, 23, 42, 0.25);
+  display: flex;
+  flex-direction: column;
+  transform: translateX(100%);
+  transition: transform 0.26s cubic-bezier(0.16, 1, 0.3, 1);
+  overflow: hidden;
+  z-index: 100051;
+}
+
+#storage-store-issue-modal.storage-drawer-right-backdrop.open .store-issue-drawer-panel {
+  transform: translateX(0);
+}
+
+.store-issue-drawer-header {
+  padding: 1.05rem 1.35rem;
+  border-bottom: 1.5px solid #E2E8F0;
+  background: #F8FAFC;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.75rem;
+  flex-shrink: 0;
+}
+
+.store-issue-steps {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.65rem 1rem;
+  background: #F1F5F9;
+  border-bottom: 1px solid #E2E8F0;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+
+.store-issue-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #64748B;
+  padding: 0.25rem 0.65rem;
+  border-radius: 9999px;
+}
+
+.store-issue-step .store-issue-step-num {
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  background: #CBD5E1;
+  color: #334155;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.76rem;
+  font-weight: 800;
+}
+
+.store-issue-step.is-active {
+  background: #DCFCE7;
+  color: #166534;
+}
+
+.store-issue-step.is-active .store-issue-step-num {
+  background: #059669;
+  color: #FFFFFF;
+}
+
+.store-issue-step.is-done {
+  background: #EFF6FF;
+  color: #1E40AF;
+}
+
+.store-issue-step.is-done .store-issue-step-num {
+  background: #2563EB;
+  color: #FFFFFF;
+}
+
+.store-issue-step-sep {
+  color: #94A3B8;
+  font-weight: 800;
+  font-size: 0.9rem;
+}
+
+.store-issue-drawer-form {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.store-issue-drawer-body {
+  padding: 1.15rem 1.35rem;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.store-issue-drawer-footer {
+  padding: 0.95rem 1.35rem calc(0.95rem + env(safe-area-inset-bottom, 0px)) !important;
+  border-top: 1.5px solid #E2E8F0;
+  background: #F8FAFC;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  flex-shrink: 0;
+}
+
+.store-confirm-notice {
+  background: #FFFBEB;
+  border: 1px solid #FDE68A;
+  color: #92400E;
+  border-radius: 10px;
+  padding: 0.8rem 1rem;
+  margin-bottom: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  font-size: 0.84rem;
+}
+
+.store-confirm-notice strong {
+  font-size: 0.92rem;
+  color: #78350F;
+}
+
+.store-confirm-summary-card {
+  background: #F8FAFC;
+  border: 1.5px solid #CBD5E1;
+  border-radius: 12px;
+  padding: 1rem;
+}
+
+.store-confirm-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.store-confirm-item {
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 9px;
+  padding: 0.7rem 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.store-confirm-item-full {
+  grid-column: 1 / -1;
+}
+
+.store-confirm-item .lbl {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #64748B;
+}
+
+.store-confirm-item .val {
+  font-size: 0.94rem;
+  font-weight: 800;
+  color: #0F172A;
+  word-break: break-word;
+}
+
+.store-confirm-item .sub {
+  font-size: 0.76rem;
+  color: #475569;
+  font-weight: 600;
+}
+
+.store-confirm-error {
+  margin-top: 0.9rem;
+  background: #FEF2F2;
+  border: 1px solid #FECACA;
+  color: #B91C1C;
+  border-radius: 9px;
+  padding: 0.7rem 0.9rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+@media (max-width: 900px) {
+  .store-issue-drawer-panel {
+    width: min(560px, 94vw);
+  }
+}
+
+@media (max-width: 768px) {
+  .store-issue-drawer-panel {
+    width: 100vw !important;
+    max-width: 100vw !important;
+  }
+
+  .store-issue-drawer-header,
+  .store-issue-drawer-body {
+    padding: 0.95rem 1rem;
+  }
+
+  .store-issue-drawer-footer {
+    flex-direction: row;
+    padding: 0.85rem 1rem calc(0.9rem + env(safe-area-inset-bottom, 0px)) !important;
+    gap: 0.6rem !important;
+  }
+
+  .store-issue-drawer-footer button {
+    flex: 1 1 0;
+    min-height: 46px !important;
+    justify-content: center;
+  }
+
+  .store-confirm-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+
+
 

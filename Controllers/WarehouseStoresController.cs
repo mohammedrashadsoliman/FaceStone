@@ -178,6 +178,7 @@ public class WarehouseStoresController : ControllerBase
             ItemName = r.ItemNameSnapshot,
             Unit = r.UnitSnapshot,
             EmployeeUserId = r.EmployeeUserId,
+            StoreEmployeeId = r.StoreEmployeeId,
             EmployeeName = r.EmployeeName,
             EmployeeDepartment = r.EmployeeDepartment,
             QuantityIssued = r.QuantityIssued,
@@ -207,6 +208,94 @@ public class WarehouseStoresController : ControllerBase
             canManage = isManager,
             actorName = userName
         }));
+    }
+
+    /// <summary>
+    /// Returns all eligible employees for Mechanical & Electrical Store lending/issuance:
+    /// all active records from the dedicated WarehouseStoreEmployees directory (28 names, no login accounts created),
+    /// plus any active login-account Users not already linked to a directory record (zero duplicates, zero hidden roles).
+    /// </summary>
+    [HttpGet("employees")]
+    [ProducesResponseType(typeof(ApiResponse<List<WarehouseStoreEmployeeOptionDto>>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetStoreEligibleEmployees()
+    {
+        var directoryRows = await _db.WarehouseStoreEmployees
+            .AsNoTracking()
+            .Where(e => e.IsActive)
+            .OrderBy(e => e.DisplayOrder)
+            .ThenBy(e => e.FullName)
+            .ToListAsync();
+
+        var activeUsers = await _db.Users
+            .AsNoTracking()
+            .Where(u => u.IsActive && !u.IsSuspended)
+            .OrderBy(u => u.FullName)
+            .ToListAsync();
+
+        var activeUsersById = activeUsers.ToDictionary(u => u.Id, u => u);
+        var linkedUserIds = new HashSet<Guid>();
+        var result = new List<WarehouseStoreEmployeeOptionDto>();
+
+        foreach (var emp in directoryRows)
+        {
+            string? dept = emp.Department;
+            string? role = null;
+            bool hasLogin = false;
+
+            if (emp.LinkedUserId.HasValue)
+            {
+                linkedUserIds.Add(emp.LinkedUserId.Value);
+                if (activeUsersById.TryGetValue(emp.LinkedUserId.Value, out var matchedUser))
+                {
+                    hasLogin = true;
+                    role = matchedUser.Role;
+                    if (string.IsNullOrWhiteSpace(dept))
+                    {
+                        dept = string.IsNullOrWhiteSpace(matchedUser.Department)
+                            ? AppRoles.GetDefaultDepartmentForRole(matchedUser.Role)
+                            : matchedUser.Department;
+                    }
+                }
+            }
+
+            result.Add(new WarehouseStoreEmployeeOptionDto
+            {
+                SelectionKey = $"emp:{emp.Id}",
+                StoreEmployeeId = emp.Id,
+                UserId = emp.LinkedUserId,
+                FullName = emp.FullName,
+                Department = dept,
+                Role = role,
+                Source = "DIRECTORY",
+                DisplayOrder = emp.DisplayOrder,
+                HasLoginAccount = hasLogin
+            });
+        }
+
+        var nextOrder = 1000;
+        foreach (var u in activeUsers)
+        {
+            if (linkedUserIds.Contains(u.Id)) continue;
+
+            var dept = string.IsNullOrWhiteSpace(u.Department)
+                ? AppRoles.GetDefaultDepartmentForRole(u.Role)
+                : u.Department;
+
+            result.Add(new WarehouseStoreEmployeeOptionDto
+            {
+                SelectionKey = $"usr:{u.Id}",
+                StoreEmployeeId = null,
+                UserId = u.Id,
+                FullName = u.FullName,
+                Department = dept,
+                Role = u.Role,
+                Source = "USER",
+                DisplayOrder = nextOrder++,
+                HasLoginAccount = true
+            });
+        }
+
+        return Ok(ApiResponse<List<WarehouseStoreEmployeeOptionDto>>.Ok(result));
     }
 
     [HttpGet("overview")]
@@ -414,9 +503,10 @@ public class WarehouseStoresController : ControllerBase
             return BadRequest(ApiResponse.Fail("بيانات الطلب مطلوبة."));
         }
 
+        var hasStoreEmpId = dto.StoreEmployeeId.HasValue && dto.StoreEmployeeId.Value > 0;
         var hasEmpId = dto.EmployeeUserId.HasValue && dto.EmployeeUserId.Value != Guid.Empty;
         var manualEmpName = string.IsNullOrWhiteSpace(dto.EmployeeName) ? null : dto.EmployeeName.Trim();
-        if (!hasEmpId && manualEmpName == null)
+        if (!hasStoreEmpId && !hasEmpId && manualEmpName == null)
         {
             return BadRequest(ApiResponse.Fail("يرجى اختيار الموظف أو إدخال اسمه."));
         }
@@ -438,12 +528,43 @@ public class WarehouseStoresController : ControllerBase
             clientRequestId = clientRequestId.Substring(0, 64);
         }
 
+        int? resolvedStoreEmpId = null;
         Guid resolvedEmpId = Guid.Empty;
         string resolvedEmpName = manualEmpName ?? string.Empty;
         string? resolvedEmpUsername = null;
         string? resolvedEmpDept = null;
 
-        if (hasEmpId)
+        if (hasStoreEmpId)
+        {
+            var storeEmp = await _db.WarehouseStoreEmployees.AsNoTracking()
+                .FirstOrDefaultAsync(e => e.Id == dto.StoreEmployeeId!.Value && e.IsActive);
+            if (storeEmp == null)
+            {
+                return BadRequest(ApiResponse.Fail("الموظف المحدد غير موجود أو غير نشط في دليل المعدات."));
+            }
+
+            resolvedStoreEmpId = storeEmp.Id;
+            resolvedEmpName = storeEmp.FullName;
+            resolvedEmpDept = storeEmp.Department;
+
+            if (storeEmp.LinkedUserId.HasValue)
+            {
+                resolvedEmpId = storeEmp.LinkedUserId.Value;
+                var linkedUser = await _db.Users.AsNoTracking()
+                    .FirstOrDefaultAsync(u => u.Id == storeEmp.LinkedUserId.Value);
+                if (linkedUser != null)
+                {
+                    resolvedEmpUsername = linkedUser.Username;
+                    if (string.IsNullOrWhiteSpace(resolvedEmpDept))
+                    {
+                        resolvedEmpDept = string.IsNullOrWhiteSpace(linkedUser.Department)
+                            ? AppRoles.GetDefaultDepartmentForRole(linkedUser.Role)
+                            : linkedUser.Department;
+                    }
+                }
+            }
+        }
+        else if (hasEmpId)
         {
             var employee = await _db.Users.AsNoTracking()
                 .FirstOrDefaultAsync(u => u.Id == dto.EmployeeUserId!.Value && u.IsActive && !u.IsSuspended);
@@ -457,6 +578,30 @@ public class WarehouseStoresController : ControllerBase
             resolvedEmpDept = string.IsNullOrWhiteSpace(employee.Department)
                 ? AppRoles.GetDefaultDepartmentForRole(employee.Role)
                 : employee.Department;
+
+            var linkedDir = await _db.WarehouseStoreEmployees.AsNoTracking()
+                .FirstOrDefaultAsync(e => e.LinkedUserId == employee.Id && e.IsActive);
+            if (linkedDir != null)
+            {
+                resolvedStoreEmpId = linkedDir.Id;
+                resolvedEmpName = linkedDir.FullName;
+            }
+        }
+        else if (manualEmpName != null)
+        {
+            var normManual = DbInitializer.NormalizeStoreEmployeeName(manualEmpName);
+            var existingDir = await _db.WarehouseStoreEmployees.AsNoTracking()
+                .FirstOrDefaultAsync(e => e.NormalizedFullName == normManual && e.IsActive);
+            if (existingDir != null)
+            {
+                resolvedStoreEmpId = existingDir.Id;
+                resolvedEmpName = existingDir.FullName;
+                resolvedEmpDept = existingDir.Department;
+                if (existingDir.LinkedUserId.HasValue)
+                {
+                    resolvedEmpId = existingDir.LinkedUserId.Value;
+                }
+            }
         }
 
         await using var tx = await _db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
@@ -501,6 +646,7 @@ public class WarehouseStoresController : ControllerBase
                 ItemNameSnapshot = item.ItemName,
                 UnitSnapshot = item.Unit,
                 EmployeeUserId = resolvedEmpId,
+                StoreEmployeeId = resolvedStoreEmpId,
                 EmployeeName = resolvedEmpName,
                 EmployeeUsername = resolvedEmpUsername,
                 EmployeeDepartment = resolvedEmpDept,
@@ -848,6 +994,7 @@ public class WarehouseStoresController : ControllerBase
         string storeType,
         [FromQuery] int? itemId = null,
         [FromQuery] Guid? employeeId = null,
+        [FromQuery] int? storeEmployeeId = null,
         [FromQuery] string? issueType = null,
         [FromQuery] string? status = null,
         [FromQuery] DateTime? fromDate = null,
@@ -870,7 +1017,23 @@ public class WarehouseStoresController : ControllerBase
             query = query.Where(r => r.StoreItemId == itemId.Value);
         }
 
-        if (employeeId.HasValue && employeeId.Value != Guid.Empty)
+        if (storeEmployeeId.HasValue && storeEmployeeId.Value > 0)
+        {
+            var linkedUid = await _db.WarehouseStoreEmployees.AsNoTracking()
+                .Where(e => e.Id == storeEmployeeId.Value)
+                .Select(e => e.LinkedUserId)
+                .FirstOrDefaultAsync();
+            if (linkedUid.HasValue && linkedUid.Value != Guid.Empty)
+            {
+                query = query.Where(r => r.StoreEmployeeId == storeEmployeeId.Value ||
+                                         (r.StoreEmployeeId == null && r.EmployeeUserId == linkedUid.Value));
+            }
+            else
+            {
+                query = query.Where(r => r.StoreEmployeeId == storeEmployeeId.Value);
+            }
+        }
+        else if (employeeId.HasValue && employeeId.Value != Guid.Empty)
         {
             query = query.Where(r => r.EmployeeUserId == employeeId.Value);
         }
@@ -930,6 +1093,7 @@ public class WarehouseStoresController : ControllerBase
     public async Task<IActionResult> GetEmployeeBorrowings(
         string storeType,
         [FromQuery] Guid? employeeId = null,
+        [FromQuery] int? storeEmployeeId = null,
         [FromQuery] string? search = null)
     {
         var normalizedStore = NormalizeStoreType(storeType);
@@ -945,7 +1109,23 @@ public class WarehouseStoresController : ControllerBase
                         r.QuantityIssued > r.ReturnedQuantity)
             .AsQueryable();
 
-        if (employeeId.HasValue && employeeId.Value != Guid.Empty)
+        if (storeEmployeeId.HasValue && storeEmployeeId.Value > 0)
+        {
+            var linkedUid = await _db.WarehouseStoreEmployees.AsNoTracking()
+                .Where(e => e.Id == storeEmployeeId.Value)
+                .Select(e => e.LinkedUserId)
+                .FirstOrDefaultAsync();
+            if (linkedUid.HasValue && linkedUid.Value != Guid.Empty)
+            {
+                query = query.Where(r => r.StoreEmployeeId == storeEmployeeId.Value ||
+                                         (r.StoreEmployeeId == null && r.EmployeeUserId == linkedUid.Value));
+            }
+            else
+            {
+                query = query.Where(r => r.StoreEmployeeId == storeEmployeeId.Value);
+            }
+        }
+        else if (employeeId.HasValue && employeeId.Value != Guid.Empty)
         {
             query = query.Where(r => r.EmployeeUserId == employeeId.Value);
         }
@@ -974,6 +1154,7 @@ public class WarehouseStoresController : ControllerBase
                 StoreItemId = r.StoreItemId,
                 StoreType = r.StoreType,
                 EmployeeUserId = r.EmployeeUserId,
+                StoreEmployeeId = r.StoreEmployeeId,
                 EmployeeName = r.EmployeeName,
                 EmployeeDepartment = r.EmployeeDepartment,
                 ItemName = r.ItemNameSnapshot,

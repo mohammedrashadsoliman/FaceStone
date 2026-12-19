@@ -42,6 +42,31 @@
     return d.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
   }
 
+  function normalizeArabicSearch(raw) {
+    return String(raw || '')
+      .trim()
+      .replace(/\s+/g, ' ')
+      .replace(/[أإآ]/g, 'ا')
+      .replace(/ة/g, 'ه')
+      .replace(/ى/g, 'ي')
+      .toLowerCase();
+  }
+
+  function parseEmployeeSelectionKey(key) {
+    const k = String(key || '').trim();
+    if (!k) return { type: 'NONE', storeEmployeeId: null, userId: null };
+    if (k === '__MANUAL__') return { type: 'MANUAL', storeEmployeeId: null, userId: null };
+    if (k.startsWith('emp:')) {
+      const id = Number(k.slice(4));
+      return { type: 'DIRECTORY', storeEmployeeId: Number.isFinite(id) && id > 0 ? id : null, userId: null };
+    }
+    if (k.startsWith('usr:')) {
+      return { type: 'USER', storeEmployeeId: null, userId: k.slice(4) || null };
+    }
+    // Backward compatibility if a raw Guid is encountered
+    return { type: 'USER', storeEmployeeId: null, userId: k };
+  }
+
   function statusBadgeHtml(status, statusAr) {
     const map = {
       BORROWED: { bg: '#EDE9FE', color: '#6D28D9', border: '#DDD6FE' },
@@ -116,14 +141,25 @@
       this.submitStoreAddItem();
     });
 
-    // Issue / Borrow modal & conditional Expected Return Date + Manual employee toggle
+    // Issue / Borrow side slider & two-step confirmation
     document.getElementById('btn-close-store-issue')?.addEventListener('click', () => this.closeStoreModal('storage-store-issue-modal'));
     document.getElementById('btn-cancel-store-issue')?.addEventListener('click', () => this.closeStoreModal('storage-store-issue-modal'));
+    document.getElementById('btn-back-store-issue-edit')?.addEventListener('click', () => this._setStoreIssueStep('FORM'));
+    document.getElementById('btn-approve-store-issue')?.addEventListener('click', () => this.approveStoreIssue());
     document.getElementById('store-issue-type')?.addEventListener('change', () => this._toggleExpectedReturnVisibility());
     document.getElementById('store-issue-emp-select')?.addEventListener('change', () => this._toggleManualEmployeeVisibility());
+    this._bindStoreEmployeeComboboxEvents();
     document.getElementById('store-issue-form')?.addEventListener('submit', (e) => {
       e.preventDefault();
-      this.submitStoreIssue();
+      this.proceedStoreIssueConfirmation();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        const m = document.getElementById('storage-store-issue-modal');
+        if (m && m.classList.contains('open')) {
+          this.closeStoreModal('storage-store-issue-modal');
+        }
+      }
     });
 
     // Return Borrowed Item modal
@@ -200,7 +236,56 @@
 
   proto.closeStoreModal = function (id) {
     const el = document.getElementById(id);
-    if (el) el.style.display = 'none';
+    if (!el) return;
+    if (id === 'storage-store-issue-modal') {
+      el.classList.remove('open');
+      this._closeStoreEmpDropdown?.();
+      this._pendingStoreIssuePayload = null;
+      this._storeIssueStep = 'FORM';
+      clearTimeout(this._storeIssueCloseTimer);
+      this._storeIssueCloseTimer = setTimeout(() => {
+        if (!el.classList.contains('open')) {
+          el.style.display = 'none';
+        }
+      }, 240);
+      return;
+    }
+    el.style.display = 'none';
+  };
+
+  proto._setStoreIssueStep = function (step) {
+    const isConfirm = step === 'CONFIRM';
+    this._storeIssueStep = isConfirm ? 'CONFIRM' : 'FORM';
+
+    const formWrap = document.getElementById('store-issue-step-form');
+    const confirmWrap = document.getElementById('store-issue-step-confirm');
+    const footerForm = document.getElementById('store-issue-footer-form');
+    const footerConfirm = document.getElementById('store-issue-footer-confirm');
+    const ind1 = document.getElementById('store-issue-step-ind-1');
+    const ind2 = document.getElementById('store-issue-step-ind-2');
+    const bodyEl = document.querySelector('#storage-store-issue-modal .store-issue-drawer-body');
+
+    if (formWrap) formWrap.style.display = isConfirm ? 'none' : 'block';
+    if (confirmWrap) confirmWrap.style.display = isConfirm ? 'block' : 'none';
+    if (footerForm) footerForm.style.display = isConfirm ? 'none' : 'flex';
+    if (footerConfirm) footerConfirm.style.display = isConfirm ? 'flex' : 'none';
+
+    if (ind1) {
+      ind1.classList.toggle('is-active', !isConfirm);
+      ind1.classList.toggle('is-done', isConfirm);
+    }
+    if (ind2) {
+      ind2.classList.toggle('is-active', isConfirm);
+      ind2.classList.remove('is-done');
+    }
+
+    const errBox = document.getElementById('store-issue-confirm-error');
+    if (errBox && !isConfirm) {
+      errBox.style.display = 'none';
+      errBox.textContent = '';
+    }
+
+    if (bodyEl) bodyEl.scrollTop = 0;
   };
 
   proto.loadStoreHubBadges = async function () {
@@ -237,16 +322,241 @@
     if (addBtn) addBtn.style.display = this.canManageStores ? 'inline-flex' : 'none';
   };
 
+  proto._bindStoreEmployeeComboboxEvents = function () {
+    const searchInput = document.getElementById('store-issue-emp-search');
+    const toggleBtn = document.getElementById('btn-toggle-store-issue-emp');
+    const clearBtn = document.getElementById('btn-clear-store-issue-emp');
+    const listEl = document.getElementById('store-issue-emp-dropdown-list');
+    const combobox = document.getElementById('store-issue-emp-combobox');
+
+    if (!searchInput || !listEl) return;
+
+    searchInput.addEventListener('focus', () => {
+      this._openStoreEmpDropdown(this._selectedIssueEmpKey ? '' : searchInput.value);
+    });
+
+    searchInput.addEventListener('input', () => {
+      const selEl = document.getElementById('store-issue-emp-select');
+      const selectedObj = this._findStoreEmployeeByKey(this._selectedIssueEmpKey);
+      const val = searchInput.value;
+      if (this._selectedIssueEmpKey && (!selectedObj || val.trim() !== selectedObj.fullName)) {
+        this._selectedIssueEmpKey = '';
+        if (selEl) selEl.value = '';
+        this._toggleManualEmployeeVisibility();
+      }
+      if (clearBtn) clearBtn.style.display = val.length > 0 ? 'inline-flex' : 'none';
+      this._highlightedEmpIdx = -1;
+      this._openStoreEmpDropdown(val);
+    });
+
+    searchInput.addEventListener('keydown', (e) => {
+      const dd = document.getElementById('store-issue-emp-dropdown');
+      const isOpen = dd && dd.style.display !== 'none';
+      const opts = Array.from(listEl.querySelectorAll('.store-emp-option'));
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        if (!isOpen) {
+          this._openStoreEmpDropdown(this._selectedIssueEmpKey ? '' : searchInput.value);
+          return;
+        }
+        if (opts.length > 0) {
+          this._highlightedEmpIdx = Math.min(opts.length - 1, (this._highlightedEmpIdx ?? -1) + 1);
+          this._applyEmpHighlight(opts);
+        }
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (opts.length > 0) {
+          this._highlightedEmpIdx = Math.max(0, (this._highlightedEmpIdx ?? 0) - 1);
+          this._applyEmpHighlight(opts);
+        }
+      } else if (e.key === 'Enter' && isOpen) {
+        e.preventDefault();
+        const target = (this._highlightedEmpIdx >= 0 && opts[this._highlightedEmpIdx])
+          ? opts[this._highlightedEmpIdx]
+          : opts[0];
+        if (target) {
+          const k = target.getAttribute('data-emp-key');
+          if (k) this._selectStoreIssueEmployee(k);
+        }
+      } else if (e.key === 'Escape' && isOpen) {
+        e.stopPropagation();
+        this._closeStoreEmpDropdown();
+      }
+    });
+
+    toggleBtn?.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const dd = document.getElementById('store-issue-emp-dropdown');
+      if (dd && dd.style.display !== 'none') {
+        this._closeStoreEmpDropdown();
+      } else {
+        this._openStoreEmpDropdown('');
+        searchInput.focus();
+      }
+    });
+
+    clearBtn?.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      this._selectedIssueEmpKey = '';
+      const selEl = document.getElementById('store-issue-emp-select');
+      if (selEl) selEl.value = '';
+      searchInput.value = '';
+      clearBtn.style.display = 'none';
+      this._toggleManualEmployeeVisibility();
+      this._openStoreEmpDropdown('');
+      searchInput.focus();
+    });
+
+    listEl.addEventListener('mousedown', (e) => {
+      // Prevent input blur before click fires
+      e.preventDefault();
+    });
+
+    listEl.addEventListener('click', (e) => {
+      const btn = e.target.closest('.store-emp-option');
+      if (!btn) return;
+      const k = btn.getAttribute('data-emp-key');
+      if (k) this._selectStoreIssueEmployee(k);
+    });
+
+    document.addEventListener('click', (e) => {
+      if (combobox && !combobox.contains(e.target)) {
+        this._closeStoreEmpDropdown();
+      }
+    });
+  };
+
+  proto._applyEmpHighlight = function (opts) {
+    opts.forEach((el, idx) => {
+      el.classList.toggle('is-highlighted', idx === this._highlightedEmpIdx);
+    });
+    const active = opts[this._highlightedEmpIdx];
+    if (active && typeof active.scrollIntoView === 'function') {
+      active.scrollIntoView({ block: 'nearest' });
+    }
+  };
+
+  proto._findStoreEmployeeByKey = function (key) {
+    if (!key) return null;
+    if (key === '__MANUAL__') return { selectionKey: '__MANUAL__', fullName: 'إدخال اسم موظف يدوياً' };
+    return (this.storeEmployees || []).find(u => u.selectionKey === key) || null;
+  };
+
+  proto._openStoreEmpDropdown = function (queryText = '') {
+    const dd = document.getElementById('store-issue-emp-dropdown');
+    const searchInput = document.getElementById('store-issue-emp-search');
+    if (!dd) return;
+    this._renderStoreEmpDropdown(queryText);
+    dd.style.display = 'block';
+    if (searchInput) searchInput.setAttribute('aria-expanded', 'true');
+  };
+
+  proto._closeStoreEmpDropdown = function () {
+    const dd = document.getElementById('store-issue-emp-dropdown');
+    const searchInput = document.getElementById('store-issue-emp-search');
+    if (dd) dd.style.display = 'none';
+    if (searchInput) searchInput.setAttribute('aria-expanded', 'false');
+    this._highlightedEmpIdx = -1;
+  };
+
+  proto._renderStoreEmpDropdown = function (queryText = '') {
+    const listEl = document.getElementById('store-issue-emp-dropdown-list');
+    const metaEl = document.getElementById('store-issue-emp-count-meta');
+    if (!listEl) return;
+
+    const all = Array.isArray(this.storeEmployees) ? this.storeEmployees : [];
+    const normQ = normalizeArabicSearch(queryText);
+    const filtered = normQ
+      ? all.filter(u => {
+          const nameNorm = normalizeArabicSearch(u.fullName);
+          const deptNorm = normalizeArabicSearch(u.department || '');
+          return nameNorm.includes(normQ) || deptNorm.includes(normQ);
+        })
+      : all;
+
+    if (metaEl) {
+      metaEl.textContent = normQ
+        ? `نتائج البحث: ${filtered.length} من أصل ${all.length} موظف`
+        : `قائمة الموظفين المتاحة (${all.length} موظف)`;
+    }
+
+    let html = '';
+    if (filtered.length === 0) {
+      html += '<div class="store-emp-empty">لا توجد نتائج مطابقة للبحث.</div>';
+    } else {
+      html += filtered.map(u => {
+        const isSelected = this._selectedIssueEmpKey === u.selectionKey;
+        const metaTxt = u.department ? this.escapeHtml(u.department) : '';
+        return `
+          <button type="button" role="option" aria-selected="${isSelected ? 'true' : 'false'}"
+                  class="store-emp-option ${isSelected ? 'is-selected' : ''}"
+                  data-emp-key="${this.escapeHtml(u.selectionKey)}">
+            <span class="store-emp-option-name">${this.escapeHtml(u.fullName)}</span>
+            ${metaTxt ? `<span class="store-emp-option-meta">${metaTxt}</span>` : ''}
+          </button>
+        `;
+      }).join('');
+    }
+
+    const isManualSelected = this._selectedIssueEmpKey === '__MANUAL__';
+    html += `
+      <button type="button" role="option" aria-selected="${isManualSelected ? 'true' : 'false'}"
+              class="store-emp-option store-emp-option-manual ${isManualSelected ? 'is-selected' : ''}"
+              data-emp-key="__MANUAL__">
+        <span class="store-emp-option-name">+ إدخال اسم موظف يدوياً</span>
+      </button>
+    `;
+
+    listEl.innerHTML = html;
+  };
+
+  proto._selectStoreIssueEmployee = function (selectionKey) {
+    const selEl = document.getElementById('store-issue-emp-select');
+    const searchInput = document.getElementById('store-issue-emp-search');
+    const clearBtn = document.getElementById('btn-clear-store-issue-emp');
+    const errEl = document.getElementById('err-store-issue-emp');
+
+    this._selectedIssueEmpKey = selectionKey || '';
+    if (selEl) selEl.value = this._selectedIssueEmpKey;
+    if (errEl) errEl.textContent = '';
+
+    const emp = this._findStoreEmployeeByKey(selectionKey);
+    if (searchInput) {
+      searchInput.value = selectionKey === '__MANUAL__'
+        ? 'إدخال اسم موظف يدوياً'
+        : (emp?.fullName || '');
+    }
+    if (clearBtn) {
+      clearBtn.style.display = selectionKey ? 'inline-flex' : 'none';
+    }
+
+    this._toggleManualEmployeeVisibility();
+    this._closeStoreEmpDropdown();
+    if (selectionKey === '__MANUAL__') {
+      document.getElementById('store-issue-emp-manual')?.focus();
+    }
+  };
+
   proto.loadStoreEmployees = async function () {
     try {
-      const res = await ChatApi.getEquipmentEligibleEmployees();
+      const res = await ChatApi.getWarehouseStoreEmployees();
       if (res && res.success && Array.isArray(res.data)) {
-        this.storeEmployees = res.data;
+        this.storeEmployees = res.data.map(u => ({
+          ...u,
+          selectionKey: u.selectionKey || (u.storeEmployeeId ? `emp:${u.storeEmployeeId}` : `usr:${u.userId || u.id}`)
+        }));
+
+        const buildLabel = (u) => u.department
+          ? `${this.escapeHtml(u.fullName)} (${this.escapeHtml(u.department)})`
+          : this.escapeHtml(u.fullName);
+
         const empOptions = '<option value="">-- اختر الموظف --</option>' +
-          this.storeEmployees.map(u => `<option value="${this.escapeHtml(u.id)}">${this.escapeHtml(u.fullName)} (${this.escapeHtml(u.department || u.role || '')})</option>`).join('') +
+          this.storeEmployees.map(u => `<option value="${this.escapeHtml(u.selectionKey)}">${buildLabel(u)}</option>`).join('') +
           '<option value="__MANUAL__">-- إدخال اسم موظف يدوياً --</option>';
         const adjEmpOptions = '<option value="">-- اختر الموظف --</option>' +
-          this.storeEmployees.map(u => `<option value="${this.escapeHtml(u.id)}">${this.escapeHtml(u.fullName)} (${this.escapeHtml(u.department || u.role || '')})</option>`).join('');
+          this.storeEmployees.map(u => `<option value="${this.escapeHtml(u.selectionKey)}">${buildLabel(u)}</option>`).join('');
         const issueSel = document.getElementById('store-issue-emp-select');
         const adjSel = document.getElementById('store-adj-resp-select');
         const filterEmpSel = document.getElementById('store-issue-filter-emp');
@@ -254,9 +564,12 @@
         if (issueSel) issueSel.innerHTML = empOptions;
         if (adjSel) adjSel.innerHTML = adjEmpOptions;
         const filterOpts = '<option value="">-- كل الموظفين --</option>' +
-          this.storeEmployees.map(u => `<option value="${this.escapeHtml(u.id)}">${this.escapeHtml(u.fullName)}</option>`).join('');
+          this.storeEmployees.map(u => `<option value="${this.escapeHtml(u.selectionKey)}">${this.escapeHtml(u.fullName)}</option>`).join('');
         if (filterEmpSel) filterEmpSel.innerHTML = filterOpts;
         if (ebEmpSel) ebEmpSel.innerHTML = filterOpts;
+
+        // Refresh searchable dropdown list with freshly fetched employees
+        this._renderStoreEmpDropdown(document.getElementById('store-issue-emp-search')?.value || '');
       }
     } catch (e) {
       console.error('Failed to load store employees:', e);
@@ -423,12 +736,14 @@
     if (!tbody) return;
     tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:2rem;color:#64748B;">جاري تحميل سجل الصرف والاستعارة...</td></tr>';
 
+    const empFilterParsed = parseEmployeeSelectionKey(document.getElementById('store-issue-filter-emp')?.value || '');
     const params = {
       search: document.getElementById('store-issue-filter-search')?.value?.trim() || '',
       issueType: document.getElementById('store-issue-filter-type')?.value || 'ALL',
       status: document.getElementById('store-issue-filter-status')?.value || 'ALL',
       itemId: document.getElementById('store-issue-filter-item')?.value || '',
-      employeeId: document.getElementById('store-issue-filter-emp')?.value || '',
+      storeEmployeeId: empFilterParsed.storeEmployeeId || '',
+      employeeId: empFilterParsed.userId || '',
       fromDate: document.getElementById('store-issue-filter-from')?.value || '',
       toDate: document.getElementById('store-issue-filter-to')?.value || ''
     };
@@ -494,8 +809,10 @@
     if (!tbody) return;
     tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:2rem;color:#64748B;">جاري تحميل عهدة واستعارات الموظفين...</td></tr>';
 
+    const ebFilterParsed = parseEmployeeSelectionKey(document.getElementById('store-emp-borrow-filter')?.value || '');
     const params = {
-      employeeId: document.getElementById('store-emp-borrow-filter')?.value || '',
+      storeEmployeeId: ebFilterParsed.storeEmployeeId || '',
+      employeeId: ebFilterParsed.userId || '',
       search: document.getElementById('store-emp-borrow-search')?.value?.trim() || ''
     };
 
@@ -658,8 +975,20 @@
 
     this.isIssuingStoreItem = false;
     this.currentStoreIssueRequestId = newReqId();
+    this._selectedIssueEmpKey = '';
+    this._highlightedEmpIdx = -1;
     document.getElementById('store-issue-form')?.reset();
     document.getElementById('store-issue-item-id').value = String(item.id);
+    const searchInput = document.getElementById('store-issue-emp-search');
+    const clearBtn = document.getElementById('btn-clear-store-issue-emp');
+    if (searchInput) searchInput.value = '';
+    if (clearBtn) clearBtn.style.display = 'none';
+    this._closeStoreEmpDropdown();
+    if (!Array.isArray(this.storeEmployees) || this.storeEmployees.length === 0) {
+      this.loadStoreEmployees();
+    } else {
+      this._renderStoreEmpDropdown('');
+    }
     const typeSel = document.getElementById('store-issue-type');
     if (typeSel) typeSel.value = 'BORROW';
     this._toggleExpectedReturnVisibility();
@@ -688,14 +1017,35 @@
 
     const btn = document.getElementById('btn-confirm-store-issue');
     if (btn) { btn.disabled = false; btn.textContent = 'تأكيد الاستعارة / الاستخدام'; }
+    const approveBtn = document.getElementById('btn-approve-store-issue');
+    if (approveBtn) { approveBtn.disabled = false; approveBtn.textContent = 'اعتماد العملية'; }
+    const confirmErr = document.getElementById('store-issue-confirm-error');
+    if (confirmErr) { confirmErr.style.display = 'none'; confirmErr.textContent = ''; }
+
+    this._pendingStoreIssuePayload = null;
+    this._setStoreIssueStep('FORM');
+
     const m = document.getElementById('storage-store-issue-modal');
-    if (m) m.style.display = 'flex';
+    if (m) {
+      clearTimeout(this._storeIssueCloseTimer);
+      m.style.display = 'flex';
+      // Force reflow so right-side slide-in animation plays smoothly every open
+      void m.offsetWidth;
+      m.classList.add('open');
+    }
   };
 
-  proto.submitStoreIssue = async function () {
+  proto.proceedStoreIssueConfirmation = function () {
     if (this.isIssuingStoreItem) return;
+    if (this._storeIssueStep === 'CONFIRM') {
+      this.approveStoreIssue();
+      return;
+    }
+
     const itemId = Number(document.getElementById('store-issue-item-id')?.value);
-    const empId = document.getElementById('store-issue-emp-select')?.value || '';
+    const empKey = this._selectedIssueEmpKey || document.getElementById('store-issue-emp-select')?.value || '';
+    const empParsed = parseEmployeeSelectionKey(empKey);
+    const selectedEmpObj = this._findStoreEmployeeByKey(empKey);
     const empManual = document.getElementById('store-issue-emp-manual')?.value?.trim() || '';
     const qtyRaw = document.getElementById('store-issue-qty')?.value || '';
     const issueType = document.getElementById('store-issue-type')?.value || 'BORROW';
@@ -708,11 +1058,11 @@
     const setErr = (id, msg) => { const el = document.getElementById(id); if (el) el.textContent = msg; };
     ['err-store-issue-emp', 'err-store-issue-emp-manual', 'err-store-issue-qty', 'err-store-issue-date', 'err-store-issue-time', 'err-store-issue-expected-return', 'err-store-issue-purpose'].forEach(id => setErr(id, ''));
 
-    const isManualEmp = empId === '__MANUAL__';
+    const isManualEmp = empParsed.type === 'MANUAL';
     let ok = true;
     const qty = Number(qtyRaw);
     const item = (this.storeItems || []).find(i => i.id === itemId);
-    if (!empId) { setErr('err-store-issue-emp', 'يرجى اختيار الموظف أو الإدخال اليدوي.'); ok = false; }
+    if (!empKey || empParsed.type === 'NONE') { setErr('err-store-issue-emp', 'يرجى اختيار الموظف من القائمة أو الإدخال اليدوي.'); ok = false; }
     if (isManualEmp && !empManual) { setErr('err-store-issue-emp-manual', 'يرجى إدخال اسم الموظف.'); ok = false; }
     if (!Number.isFinite(qty) || qty <= 0) { setErr('err-store-issue-qty', 'الكمية يجب أن تكون أكبر من صفر.'); ok = false; }
     else if (item && qty > Number(item.availableQuantity || 0)) {
@@ -723,36 +1073,114 @@
     if (!timeVal) { setErr('err-store-issue-time', 'وقت الحركة مطلوب.'); ok = false; }
     if (!ok) return;
 
-    this.isIssuingStoreItem = true;
-    const btn = document.getElementById('btn-confirm-store-issue');
-    if (btn) { btn.disabled = true; btn.textContent = 'جاري التنفيذ...'; }
+    const unitTxt = item?.unit || 'قطعة';
+    const availBefore = Number(item?.availableQuantity || 0);
+    const availAfter = Math.max(0, availBefore - qty);
+    const empDisplayName = isManualEmp ? empManual : (selectedEmpObj?.fullName || '');
+    const empDept = isManualEmp ? '' : (selectedEmpObj?.department || '');
+    const isBorrow = issueType === 'BORROW';
+    const storeNameAr = this.activeStoreType === 'ELECTRICAL' ? 'المخزن الكهربائي' : 'المخزن الميكانيكي';
 
-    try {
-      const res = await ChatApi.issueWarehouseStoreItem(itemId, {
-        employeeUserId: isManualEmp ? null : empId,
+    // Store prepared payload in memory ONLY — nothing is sent or deducted until 'اعتماد العملية'
+    this._pendingStoreIssuePayload = {
+      itemId,
+      body: {
+        storeEmployeeId: empParsed.storeEmployeeId || null,
+        employeeUserId: empParsed.type === 'USER' ? empParsed.userId : (selectedEmpObj?.userId || null),
         employeeName: isManualEmp ? empManual : null,
         quantity: qty,
         issueType,
         issuedAt: `${dateVal}T${timeVal}:00`,
-        expectedReturnDate: (issueType === 'BORROW' && expReturn) ? expReturn : null,
+        expectedReturnDate: (isBorrow && expReturn) ? expReturn : null,
         purpose: purpose || null,
         notes: notes || null,
         clientRequestId: this.currentStoreIssueRequestId
-      });
+      }
+    };
+
+    const setText = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+    setText('store-confirm-store-name', storeNameAr);
+    setText('store-confirm-item-name', item?.itemName || '—');
+    setText('store-confirm-emp-name', empDisplayName || '—');
+
+    const deptEl = document.getElementById('store-confirm-emp-dept');
+    if (deptEl) {
+      deptEl.textContent = empDept;
+      deptEl.style.display = empDept ? 'inline' : 'none';
+    }
+
+    const typeEl = document.getElementById('store-confirm-issue-type');
+    if (typeEl) {
+      typeEl.textContent = isBorrow ? 'استعارة مؤقتة' : 'استخدام دائم / لن يتم إرجاعه';
+      typeEl.style.color = isBorrow ? '#6D28D9' : '#B45309';
+    }
+
+    setText('store-confirm-qty', `${fmtQty(qty)} ${unitTxt}`);
+    setText('store-confirm-avail-preview', `${fmtQty(availBefore)} ← ${fmtQty(availAfter)} ${unitTxt}`);
+    setText('store-confirm-datetime', `${dateVal} • ${timeVal}`);
+
+    const expRow = document.getElementById('store-confirm-expected-return-row');
+    if (expRow) expRow.style.display = isBorrow ? 'flex' : 'none';
+    setText('store-confirm-expected-return', expReturn || 'غير محدد');
+
+    const purposeRow = document.getElementById('store-confirm-purpose-row');
+    if (purposeRow) purposeRow.style.display = purpose ? 'flex' : 'none';
+    setText('store-confirm-purpose', purpose);
+
+    const notesRow = document.getElementById('store-confirm-notes-row');
+    if (notesRow) notesRow.style.display = notes ? 'flex' : 'none';
+    setText('store-confirm-notes', notes);
+
+    this._closeStoreEmpDropdown();
+    this._setStoreIssueStep('CONFIRM');
+  };
+
+  proto.approveStoreIssue = async function () {
+    if (this.isIssuingStoreItem) return;
+    const pending = this._pendingStoreIssuePayload;
+    if (!pending || !pending.itemId || !pending.body) {
+      this._setStoreIssueStep('FORM');
+      return;
+    }
+
+    this.isIssuingStoreItem = true;
+    const approveBtn = document.getElementById('btn-approve-store-issue');
+    const backBtn = document.getElementById('btn-back-store-issue-edit');
+    const errBox = document.getElementById('store-issue-confirm-error');
+    if (errBox) { errBox.style.display = 'none'; errBox.textContent = ''; }
+    if (approveBtn) { approveBtn.disabled = true; approveBtn.textContent = 'جاري الاعتماد والحفظ...'; }
+    if (backBtn) backBtn.disabled = true;
+
+    try {
+      const res = await ChatApi.issueWarehouseStoreItem(pending.itemId, pending.body);
       if (!res || !res.success) {
-        this.showToast?.(res?.message || 'تعذر تنفيذ العملية.', true);
+        const msg = res?.message || 'تعذر تنفيذ العملية.';
+        if (errBox) { errBox.textContent = msg; errBox.style.display = 'block'; }
+        this.showToast?.(msg, true);
         return;
       }
       this.closeStoreModal('storage-store-issue-modal');
       this.showToast?.(res.message || 'تم تسجيل العملية بنجاح');
-      await this.loadStoreInventory();
+      await Promise.all([
+        this.loadStoreInventory(),
+        this.loadStoreIssues(),
+        this.loadEmployeeBorrows()
+      ]);
       this.loadStoreHubBadges();
     } catch (ex) {
-      this.showToast?.(ex.message || 'حدث خطأ أثناء التنفيذ.', true);
+      const msg = ex.message || 'حدث خطأ أثناء التنفيذ.';
+      if (errBox) { errBox.textContent = msg; errBox.style.display = 'block'; }
+      this.showToast?.(msg, true);
     } finally {
       this.isIssuingStoreItem = false;
-      if (btn) { btn.disabled = false; btn.textContent = 'تأكيد الاستعارة / الاستخدام'; }
+      if (approveBtn) { approveBtn.disabled = false; approveBtn.textContent = 'اعتماد العملية'; }
+      if (backBtn) backBtn.disabled = false;
     }
+  };
+
+  proto.submitStoreIssue = async function () {
+    // Kept for backward compatibility: routes into confirmation step instead of immediate save
+    this.proceedStoreIssueConfirmation();
   };
 
   proto.openStoreReturnModal = function (issueId) {
@@ -901,8 +1329,11 @@
     const dateVal = document.getElementById('store-adj-date')?.value || '';
     const timeVal = document.getElementById('store-adj-time')?.value || '';
     const respSel = document.getElementById('store-adj-resp-select');
-    const respEmpId = respSel?.value || '';
-    const respEmpName = respSel && respSel.selectedIndex > 0 ? respSel.options[respSel.selectedIndex].text.split(' (')[0] : '';
+    const respKey = respSel?.value || '';
+    const respParsed = parseEmployeeSelectionKey(respKey);
+    const respEmpObj = this._findStoreEmployeeByKey(respKey);
+    const respEmpId = respParsed.userId || respEmpObj?.userId || null;
+    const respEmpName = respEmpObj?.fullName || (respSel && respSel.selectedIndex > 0 ? respSel.options[respSel.selectedIndex].text.split(' (')[0] : '');
     const reason = document.getElementById('store-adj-reason')?.value?.trim() || '';
 
     const setErr = (id, msg) => { const el = document.getElementById(id); if (el) el.textContent = msg; };
@@ -911,7 +1342,7 @@
     let ok = true;
     const qty = Number(qtyRaw);
     if (!Number.isFinite(qty) || qty <= 0) { setErr('err-store-adj-qty', 'الكمية يجب أن تكون أكبر من صفر.'); ok = false; }
-    if (!respEmpId) { setErr('err-store-adj-resp', 'يرجى اختيار الموظف المسؤول.'); ok = false; }
+    if (!respKey) { setErr('err-store-adj-resp', 'يرجى اختيار الموظف المسؤول.'); ok = false; }
     if (!reason) { setErr('err-store-adj-reason', 'سبب التسوية مطلوب.'); ok = false; }
     if (!ok) return;
 

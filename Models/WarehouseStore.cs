@@ -83,6 +83,39 @@ public class WarehouseStoreItem
 }
 
 /// <summary>
+/// Dedicated employee directory for Warehouse Mechanical & Electrical Store
+/// equipment lending/issuance transactions. Completely decoupled from login
+/// accounts (Users): entries here do NOT create passwords, roles, or access.
+/// Optionally links to an existing Users.Id via LinkedUserId when an employee
+/// already holds a system account.
+/// </summary>
+public class WarehouseStoreEmployee
+{
+    public int Id { get; set; }
+
+    [Required]
+    [MaxLength(150)]
+    public string FullName { get; set; } = string.Empty;
+
+    [Required]
+    [MaxLength(150)]
+    public string NormalizedFullName { get; set; } = string.Empty;
+
+    public int DisplayOrder { get; set; }
+
+    public Guid? LinkedUserId { get; set; }
+
+    [MaxLength(100)]
+    public string? Department { get; set; }
+
+    public bool IsActive { get; set; } = true;
+
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+    public ICollection<WarehouseStoreIssueRecord> IssueRecords { get; set; } = new List<WarehouseStoreIssueRecord>();
+}
+
+/// <summary>
 /// Permanent issuance or temporary borrowing record from Mechanical or Electrical Store.
 /// </summary>
 public class WarehouseStoreIssueRecord
@@ -112,6 +145,12 @@ public class WarehouseStoreIssueRecord
     public string UnitSnapshot { get; set; } = "قطعة";
 
     public Guid EmployeeUserId { get; set; }
+
+    /// <summary>
+    /// Optional FK reference to dedicated WarehouseStoreEmployees directory.
+    /// </summary>
+    public int? StoreEmployeeId { get; set; }
+    public WarehouseStoreEmployee? StoreEmployee { get; set; }
 
     [Required]
     [MaxLength(150)]

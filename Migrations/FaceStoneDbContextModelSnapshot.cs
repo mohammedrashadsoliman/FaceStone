@@ -5929,6 +5929,56 @@ namespace FaceStone.Web.Migrations
                     b.ToTable("WarehouseStoreAdjustmentRecords", (string)null);
                 });
 
+            modelBuilder.Entity("FaceStone.Web.Models.WarehouseStoreEmployee", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("GETUTCDATE()");
+
+                    b.Property<string>("Department")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("int");
+
+                    b.Property<string>("FullName")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
+                    b.Property<Guid?>("LinkedUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("NormalizedFullName")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DisplayOrder");
+
+                    b.HasIndex("LinkedUserId");
+
+                    b.HasIndex("NormalizedFullName")
+                        .IsUnique();
+
+                    b.ToTable("WarehouseStoreEmployees", (string)null);
+                });
+
             modelBuilder.Entity("FaceStone.Web.Models.WarehouseStoreIssueRecord", b =>
                 {
                     b.Property<int>("Id")
@@ -6019,6 +6069,9 @@ namespace FaceStone.Web.Migrations
                         .HasColumnType("nvarchar(40)")
                         .HasDefaultValue("PERMANENTLY_ISSUED");
 
+                    b.Property<int?>("StoreEmployeeId")
+                        .HasColumnType("int");
+
                     b.Property<int>("StoreItemId")
                         .HasColumnType("int");
 
@@ -6039,6 +6092,8 @@ namespace FaceStone.Web.Migrations
                         .HasFilter("[ClientRequestId] IS NOT NULL");
 
                     b.HasIndex("EmployeeUserId");
+
+                    b.HasIndex("StoreEmployeeId");
 
                     b.HasIndex("StoreItemId");
 
@@ -7161,11 +7216,18 @@ namespace FaceStone.Web.Migrations
 
             modelBuilder.Entity("FaceStone.Web.Models.WarehouseStoreIssueRecord", b =>
                 {
+                    b.HasOne("FaceStone.Web.Models.WarehouseStoreEmployee", "StoreEmployee")
+                        .WithMany("IssueRecords")
+                        .HasForeignKey("StoreEmployeeId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("FaceStone.Web.Models.WarehouseStoreItem", "StoreItem")
                         .WithMany("IssueRecords")
                         .HasForeignKey("StoreItemId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("StoreEmployee");
 
                     b.Navigation("StoreItem");
                 });
@@ -7323,6 +7385,11 @@ namespace FaceStone.Web.Migrations
             modelBuilder.Entity("FaceStone.Web.Models.WarehouseEquipment", b =>
                 {
                     b.Navigation("LendingHistory");
+                });
+
+            modelBuilder.Entity("FaceStone.Web.Models.WarehouseStoreEmployee", b =>
+                {
+                    b.Navigation("IssueRecords");
                 });
 
             modelBuilder.Entity("FaceStone.Web.Models.WarehouseStoreIssueRecord", b =>

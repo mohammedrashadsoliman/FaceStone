@@ -38,7 +38,7 @@
   <!-- Control & Monitoring Department Stylesheet -->
   <link rel="stylesheet" href="/css/control-monitoring.css?v=20261007_v3">
   <!-- Storage Department Stylesheet (Item Card & Material Management) -->
-  <link rel="stylesheet" href="/css/storage.css?v=20261217_pwa_v1">
+  <link rel="stylesheet" href="/css/storage.css?v=20261219_issue_slider_v1">
   <link rel="stylesheet" href="/css/laboratory.css?v=20261027_v2">
   <!-- Production Department Stylesheet (Orders, In-Process QC, Output & Traceability) -->
   <link rel="stylesheet" href="/css/production.css?v=20261025_v1">
@@ -4169,82 +4169,180 @@
       </div>
     </div>
 
-    <!-- Modal 4: Issue / Borrow Item Modal (استعارة / استخدام المعدة) -->
-    <div class="storage-modal-backdrop" id="storage-store-issue-modal" role="dialog" aria-modal="true" style="display: none;" dir="rtl">
-      <div class="storage-modal-box" style="max-width: 600px; width: 95%;">
-        <div class="storage-modal-header" style="display: flex; justify-content: space-between; align-items: center;">
+    <!-- Side Slider 4: Issue / Borrow Item Drawer (استعارة / استخدام المعدة) -->
+    <div class="storage-drawer-backdrop storage-drawer-right-backdrop" id="storage-store-issue-modal" role="dialog" aria-modal="true" style="display: none;" dir="rtl">
+      <div class="store-issue-drawer-panel" id="store-issue-drawer-panel">
+        <div class="storage-drawer-header store-issue-drawer-header">
           <div>
             <h3 style="margin: 0; font-size: 1.15rem; font-weight: 800; color: #0F172A;">استعارة / استخدام المعدة</h3>
             <span style="font-size: 0.85rem; color: #059669; font-weight: 700;" id="store-issue-item-title"></span>
           </div>
-          <button type="button" class="storage-modal-close" id="btn-close-store-issue" style="background: none; border: none; font-size: 1.35rem; cursor: pointer; color: #94A3B8;">✕</button>
+          <button type="button" class="storage-modal-close" id="btn-close-store-issue" aria-label="إغلاق" title="إغلاق" style="background: none; border: none; font-size: 1.35rem; cursor: pointer; color: #64748B;">✕</button>
         </div>
-        <form id="store-issue-form" novalidate>
+
+        <!-- Two-step indicator -->
+        <div class="store-issue-steps" id="store-issue-steps">
+          <div class="store-issue-step is-active" id="store-issue-step-ind-1">
+            <span class="store-issue-step-num">1</span>
+            <span>بيانات الاستعارة / الاستخدام</span>
+          </div>
+          <div class="store-issue-step-sep" aria-hidden="true">←</div>
+          <div class="store-issue-step" id="store-issue-step-ind-2">
+            <span class="store-issue-step-num">2</span>
+            <span>مراجعة واعتماد العملية</span>
+          </div>
+        </div>
+
+        <form id="store-issue-form" class="store-issue-drawer-form" novalidate>
           <input type="hidden" id="store-issue-item-id" />
-          <div class="storage-modal-body">
-            <div style="background: #F0FDF4; border: 1px solid #BBF7D0; border-radius: 8px; padding: 0.65rem 0.9rem; margin-bottom: 0.9rem; font-size: 0.85rem; color: #166534;">
-              الرصيد المتاح: <strong id="store-issue-available-display">0</strong>
-            </div>
-            <div class="storage-field" style="margin-bottom: 0.9rem;">
-              <label class="storage-field-label" for="store-issue-item-name-readonly"><span>اسم المعدة</span></label>
-              <input type="text" id="store-issue-item-name-readonly" class="storage-input" readonly style="background: #F8FAFC; font-weight: 800; color: #0F172A;" />
-            </div>
-            <div class="storage-form-grid-2" style="margin-bottom: 0.9rem;">
-              <div class="storage-field">
-                <label class="storage-field-label" for="store-issue-emp-select"><span>اسم الموظف</span> <span class="required">*</span></label>
-                <select id="store-issue-emp-select" class="storage-select" required>
-                  <option value="">-- اختر الموظف --</option>
+          <div class="storage-drawer-body store-issue-drawer-body">
+            <!-- Step 1: Form -->
+            <div id="store-issue-step-form">
+              <div style="background: #F0FDF4; border: 1px solid #BBF7D0; border-radius: 8px; padding: 0.65rem 0.9rem; margin-bottom: 0.9rem; font-size: 0.85rem; color: #166534;">
+                الرصيد المتاح: <strong id="store-issue-available-display">0</strong>
+              </div>
+              <div class="storage-field" style="margin-bottom: 0.9rem;">
+                <label class="storage-field-label" for="store-issue-item-name-readonly"><span>اسم المعدة</span></label>
+                <input type="text" id="store-issue-item-name-readonly" class="storage-input" readonly style="background: #F8FAFC; font-weight: 800; color: #0F172A;" />
+              </div>
+              <div class="storage-form-grid-2" style="margin-bottom: 0.9rem;">
+                <div class="storage-field">
+                  <label class="storage-field-label" for="store-issue-emp-search"><span>اسم الموظف</span> <span class="required">*</span></label>
+                  <div class="store-emp-combobox" id="store-issue-emp-combobox">
+                    <div class="store-emp-input-wrap">
+                      <input type="text"
+                             id="store-issue-emp-search"
+                             class="storage-input store-emp-search-input"
+                             autocomplete="off"
+                             role="combobox"
+                             aria-autocomplete="list"
+                             aria-expanded="false"
+                             aria-controls="store-issue-emp-dropdown"
+                             placeholder="ابحث عن اسم الموظف أو اختر..." />
+                      <button type="button" class="store-emp-clear-btn" id="btn-clear-store-issue-emp" title="مسح الاختيار" aria-label="مسح الاختيار" style="display: none;">✕</button>
+                      <button type="button" class="store-emp-toggle-btn" id="btn-toggle-store-issue-emp" title="عرض قائمة الموظفين" aria-label="عرض قائمة الموظفين">▾</button>
+                    </div>
+                    <select id="store-issue-emp-select" class="store-emp-native-backing" tabindex="-1" aria-hidden="true">
+                      <option value="">-- اختر الموظف --</option>
+                    </select>
+                    <div class="store-emp-dropdown" id="store-issue-emp-dropdown" role="listbox" style="display: none;">
+                      <div class="store-emp-dropdown-meta" id="store-issue-emp-count-meta"></div>
+                      <div class="store-emp-dropdown-list" id="store-issue-emp-dropdown-list"></div>
+                    </div>
+                  </div>
+                  <span class="storage-field-error" id="err-store-issue-emp"></span>
+                </div>
+                <div class="storage-field">
+                  <label class="storage-field-label" for="store-issue-qty"><span>الكمية</span> <span class="required">*</span></label>
+                  <input type="number" step="0.01" min="0.01" id="store-issue-qty" class="storage-input" required placeholder="1" />
+                  <span class="storage-field-error" id="err-store-issue-qty"></span>
+                </div>
+              </div>
+              <div class="storage-field" id="store-issue-emp-manual-wrap" style="display: none; margin-bottom: 0.9rem;">
+                <label class="storage-field-label" for="store-issue-emp-manual"><span>اسم الموظف (إدخال يدوي)</span> <span class="required">*</span></label>
+                <input type="text" id="store-issue-emp-manual" class="storage-input" maxlength="150" placeholder="أدخل اسم الموظف المستلم..." />
+                <span class="storage-field-error" id="err-store-issue-emp-manual"></span>
+              </div>
+              <div class="storage-field" style="margin-bottom: 0.9rem;">
+                <label class="storage-field-label" for="store-issue-type"><span>نوع الحركة</span> <span class="required">*</span></label>
+                <select id="store-issue-type" class="storage-select" required>
+                  <option value="BORROW">استعارة مؤقتة</option>
+                  <option value="PERMANENT">استخدام دائم / لن يتم إرجاعه</option>
                 </select>
-                <span class="storage-field-error" id="err-store-issue-emp"></span>
+              </div>
+              <div class="storage-form-grid-2" style="margin-bottom: 0.9rem;">
+                <div class="storage-field">
+                  <label class="storage-field-label" for="store-issue-date"><span>تاريخ الاستعارة</span> <span class="required">*</span></label>
+                  <input type="date" id="store-issue-date" class="storage-input" required />
+                  <span class="storage-field-error" id="err-store-issue-date"></span>
+                </div>
+                <div class="storage-field">
+                  <label class="storage-field-label" for="store-issue-time"><span>وقت الاستعارة</span> <span class="required">*</span></label>
+                  <input type="time" id="store-issue-time" class="storage-input" required />
+                  <span class="storage-field-error" id="err-store-issue-time"></span>
+                </div>
+              </div>
+              <div class="storage-field" id="store-issue-expected-return-wrap" style="margin-bottom: 0.9rem;">
+                <label class="storage-field-label" for="store-issue-expected-return">تاريخ الإرجاع المتوقع (اختياري - للاستعارة المؤقتة)</label>
+                <input type="date" id="store-issue-expected-return" class="storage-input" />
+                <span class="storage-field-error" id="err-store-issue-expected-return"></span>
+              </div>
+              <div class="storage-field" style="margin-bottom: 0.9rem;">
+                <label class="storage-field-label" for="store-issue-purpose">الغرض (اختياري)</label>
+                <input type="text" id="store-issue-purpose" class="storage-input" maxlength="500" placeholder="أين أو لماذا يحتاج الموظف المعدة (اختياري)..." />
+                <span class="storage-field-error" id="err-store-issue-purpose"></span>
               </div>
               <div class="storage-field">
-                <label class="storage-field-label" for="store-issue-qty"><span>الكمية</span> <span class="required">*</span></label>
-                <input type="number" step="0.01" min="0.01" id="store-issue-qty" class="storage-input" required placeholder="1" />
-                <span class="storage-field-error" id="err-store-issue-qty"></span>
+                <label class="storage-field-label" for="store-issue-notes">ملاحظات (اختياري - حالة المعدة أو الغرض)</label>
+                <textarea id="store-issue-notes" class="storage-textarea" rows="2" maxlength="1000" placeholder="أي ملاحظات حول المعدة وحالتها أو الغرض..."></textarea>
               </div>
             </div>
-            <div class="storage-field" id="store-issue-emp-manual-wrap" style="display: none; margin-bottom: 0.9rem;">
-              <label class="storage-field-label" for="store-issue-emp-manual"><span>اسم الموظف (إدخال يدوي)</span> <span class="required">*</span></label>
-              <input type="text" id="store-issue-emp-manual" class="storage-input" maxlength="150" placeholder="أدخل اسم الموظف المستلم..." />
-              <span class="storage-field-error" id="err-store-issue-emp-manual"></span>
-            </div>
-            <div class="storage-field" style="margin-bottom: 0.9rem;">
-              <label class="storage-field-label" for="store-issue-type"><span>نوع الحركة</span> <span class="required">*</span></label>
-              <select id="store-issue-type" class="storage-select" required>
-                <option value="BORROW">استعارة مؤقتة</option>
-                <option value="PERMANENT">استخدام دائم / لن يتم إرجاعه</option>
-              </select>
-            </div>
-            <div class="storage-form-grid-2" style="margin-bottom: 0.9rem;">
-              <div class="storage-field">
-                <label class="storage-field-label" for="store-issue-date"><span>تاريخ الاستعارة</span> <span class="required">*</span></label>
-                <input type="date" id="store-issue-date" class="storage-input" required />
-                <span class="storage-field-error" id="err-store-issue-date"></span>
+
+            <!-- Step 2: Confirmation Summary -->
+            <div id="store-issue-step-confirm" style="display: none;">
+              <div class="store-confirm-notice">
+                <strong>مراجعة قبل الاعتماد النهائي</strong>
+                <span>لن يتم حفظ العملية أو خصم أي كميات من المخزون إلا بعد الضغط على «اعتماد العملية».</span>
               </div>
-              <div class="storage-field">
-                <label class="storage-field-label" for="store-issue-time"><span>وقت الاستعارة</span> <span class="required">*</span></label>
-                <input type="time" id="store-issue-time" class="storage-input" required />
-                <span class="storage-field-error" id="err-store-issue-time"></span>
+              <div class="store-confirm-summary-card">
+                <div class="store-confirm-grid">
+                  <div class="store-confirm-item">
+                    <span class="lbl">المخزن</span>
+                    <span class="val" id="store-confirm-store-name">—</span>
+                  </div>
+                  <div class="store-confirm-item">
+                    <span class="lbl">اسم المعدة / الأداة</span>
+                    <span class="val" id="store-confirm-item-name">—</span>
+                  </div>
+                  <div class="store-confirm-item">
+                    <span class="lbl">اسم الموظف</span>
+                    <span class="val" id="store-confirm-emp-name">—</span>
+                    <span class="sub" id="store-confirm-emp-dept" style="display: none;"></span>
+                  </div>
+                  <div class="store-confirm-item">
+                    <span class="lbl">نوع الحركة</span>
+                    <span class="val" id="store-confirm-issue-type">—</span>
+                  </div>
+                  <div class="store-confirm-item">
+                    <span class="lbl">الكمية</span>
+                    <span class="val" id="store-confirm-qty" style="color: #059669;">—</span>
+                  </div>
+                  <div class="store-confirm-item">
+                    <span class="lbl">تأثير الرصيد المتاح</span>
+                    <span class="val" id="store-confirm-avail-preview">—</span>
+                  </div>
+                  <div class="store-confirm-item">
+                    <span class="lbl">تاريخ ووقت الحركة</span>
+                    <span class="val" id="store-confirm-datetime">—</span>
+                  </div>
+                  <div class="store-confirm-item" id="store-confirm-expected-return-row">
+                    <span class="lbl">تاريخ الإرجاع المتوقع</span>
+                    <span class="val" id="store-confirm-expected-return">—</span>
+                  </div>
+                  <div class="store-confirm-item store-confirm-item-full" id="store-confirm-purpose-row" style="display: none;">
+                    <span class="lbl">الغرض</span>
+                    <span class="val" id="store-confirm-purpose">—</span>
+                  </div>
+                  <div class="store-confirm-item store-confirm-item-full" id="store-confirm-notes-row" style="display: none;">
+                    <span class="lbl">ملاحظات</span>
+                    <span class="val" id="store-confirm-notes">—</span>
+                  </div>
+                </div>
               </div>
-            </div>
-            <div class="storage-field" id="store-issue-expected-return-wrap" style="margin-bottom: 0.9rem;">
-              <label class="storage-field-label" for="store-issue-expected-return">تاريخ الإرجاع المتوقع (اختياري - للاستعارة المؤقتة)</label>
-              <input type="date" id="store-issue-expected-return" class="storage-input" />
-              <span class="storage-field-error" id="err-store-issue-expected-return"></span>
-            </div>
-            <div class="storage-field" style="margin-bottom: 0.9rem;">
-              <label class="storage-field-label" for="store-issue-purpose">الغرض (اختياري)</label>
-              <input type="text" id="store-issue-purpose" class="storage-input" maxlength="500" placeholder="أين أو لماذا يحتاج الموظف المعدة (اختياري)..." />
-              <span class="storage-field-error" id="err-store-issue-purpose"></span>
-            </div>
-            <div class="storage-field">
-              <label class="storage-field-label" for="store-issue-notes">ملاحظات (اختياري - حالة المعدة أو الغرض)</label>
-              <textarea id="store-issue-notes" class="storage-textarea" rows="2" maxlength="1000" placeholder="أي ملاحظات حول المعدة وحالتها أو الغرض..."></textarea>
+              <div class="store-confirm-error" id="store-issue-confirm-error" style="display: none;"></div>
             </div>
           </div>
-          <div class="storage-modal-footer">
+
+          <!-- Step 1 Footer -->
+          <div class="storage-drawer-footer store-issue-drawer-footer" id="store-issue-footer-form">
             <button type="button" class="storage-btn-secondary" id="btn-cancel-store-issue">إلغاء</button>
             <button type="submit" class="storage-btn-primary" id="btn-confirm-store-issue" style="background: #059669; border-color: #047857;">تأكيد الاستعارة / الاستخدام</button>
+          </div>
+
+          <!-- Step 2 Footer -->
+          <div class="storage-drawer-footer store-issue-drawer-footer" id="store-issue-footer-confirm" style="display: none;">
+            <button type="button" class="storage-btn-secondary" id="btn-back-store-issue-edit">رجوع للتعديل</button>
+            <button type="button" class="storage-btn-primary" id="btn-approve-store-issue" style="background: #059669; border-color: #047857;">اعتماد العملية</button>
           </div>
         </form>
       </div>
@@ -11374,14 +11472,14 @@
 
   <!-- Real-Time Client Libraries & Application Modules -->
   <script src="/js/signalr.min.js?v=20260927_management"></script>
-  <script src="/js/api.js?v=20261216_trf_slider_v1"></script>
+  <script src="/js/api.js?v=20261219_emp_dir_v1"></script>
   <script src="/js/map.js?v=20260927_management"></script>
   <script src="/js/realtime.js?v=20260927_management"></script>
   <script src="/js/chat-state.js?v=20260927_management"></script>
   <script src="/js/chat-app.js?v=20261216_borrow_v3"></script>
   <script src="/js/transportation.js?v=20261107_live"></script>
   <script src="/js/storage.js?v=20261217_pwa_v1"></script>
-  <script src="/js/storage-stores.js?v=20261216_borrow_v4"></script>
+  <script src="/js/storage-stores.js?v=20261219_issue_slider_v1"></script>
   <script src="/js/laboratory.js?v=20261215_chem_hist"></script>
   <script src="/js/production.js?v=20261216_fp_fix_v1"></script>
   <script src="/js/management.js?v=20261213_custody"></script>

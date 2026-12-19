@@ -32,6 +32,7 @@ public class WarehouseStoreIssueDto
     public string ItemName { get; set; } = string.Empty;
     public string Unit { get; set; } = "قطعة";
     public Guid EmployeeUserId { get; set; }
+    public int? StoreEmployeeId { get; set; }
     public string EmployeeName { get; set; } = string.Empty;
     public string? EmployeeDepartment { get; set; }
     public decimal QuantityIssued { get; set; }
@@ -57,6 +58,7 @@ public class EmployeeBorrowedStoreItemDto
     public int StoreItemId { get; set; }
     public string StoreType { get; set; } = string.Empty;
     public Guid EmployeeUserId { get; set; }
+    public int? StoreEmployeeId { get; set; }
     public string EmployeeName { get; set; } = string.Empty;
     public string? EmployeeDepartment { get; set; }
     public string ItemName { get; set; } = string.Empty;
@@ -142,6 +144,7 @@ public class CreateWarehouseStoreItemDto
 public class IssueWarehouseStoreItemDto
 {
     public Guid? EmployeeUserId { get; set; }
+    public int? StoreEmployeeId { get; set; }
 
     [MaxLength(150)]
     public string? EmployeeName { get; set; }
@@ -208,4 +211,17 @@ public class AdjustWarehouseStoreItemDto
 
     [MaxLength(64)]
     public string? ClientRequestId { get; set; }
+}
+
+public class WarehouseStoreEmployeeOptionDto
+{
+    public string SelectionKey { get; set; } = string.Empty;
+    public int? StoreEmployeeId { get; set; }
+    public Guid? UserId { get; set; }
+    public string FullName { get; set; } = string.Empty;
+    public string? Department { get; set; }
+    public string? Role { get; set; }
+    public string Source { get; set; } = "DIRECTORY";
+    public int DisplayOrder { get; set; }
+    public bool HasLoginAccount { get; set; }
 }

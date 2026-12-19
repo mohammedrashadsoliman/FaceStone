@@ -2040,6 +2040,32 @@ BEGIN
     CREATE UNIQUE INDEX IX_WarehouseStoreReturnRecords_ClientRequestId ON WarehouseStoreReturnRecords(ClientRequestId) WHERE [ClientRequestId] IS NOT NULL;
 END
 
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'WarehouseStoreEmployees')
+BEGIN
+    CREATE TABLE WarehouseStoreEmployees (
+        Id INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+        FullName NVARCHAR(150) NOT NULL,
+        NormalizedFullName NVARCHAR(150) NOT NULL,
+        DisplayOrder INT NOT NULL CONSTRAINT DF_WarehouseStoreEmployees_DisplayOrder DEFAULT 0,
+        LinkedUserId UNIQUEIDENTIFIER NULL,
+        Department NVARCHAR(100) NULL,
+        IsActive BIT NOT NULL CONSTRAINT DF_WarehouseStoreEmployees_IsActive DEFAULT 1,
+        CreatedAt DATETIME2 NOT NULL CONSTRAINT DF_WarehouseStoreEmployees_CreatedAt DEFAULT GETUTCDATE()
+    );
+    CREATE UNIQUE INDEX IX_WarehouseStoreEmployees_NormalizedFullName ON WarehouseStoreEmployees(NormalizedFullName);
+    CREATE INDEX IX_WarehouseStoreEmployees_LinkedUserId ON WarehouseStoreEmployees(LinkedUserId);
+    CREATE INDEX IX_WarehouseStoreEmployees_DisplayOrder ON WarehouseStoreEmployees(DisplayOrder);
+END
+
+IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('WarehouseStoreIssueRecords') AND name = 'StoreEmployeeId')
+BEGIN
+    ALTER TABLE WarehouseStoreIssueRecords ADD StoreEmployeeId INT NULL;
+    CREATE INDEX IX_WarehouseStoreIssueRecords_StoreEmployeeId ON WarehouseStoreIssueRecords(StoreEmployeeId);
+    ALTER TABLE WarehouseStoreIssueRecords
+        ADD CONSTRAINT FK_WarehouseStoreIssueRecords_StoreEmployee
+        FOREIGN KEY (StoreEmployeeId) REFERENCES WarehouseStoreEmployees(Id) ON DELETE NO ACTION;
+END
+
 IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('WarehouseBatches') AND name = 'LaboratoryCertificateId')
 BEGIN
     ALTER TABLE WarehouseBatches ADD LaboratoryCertificateId INT NULL;
@@ -2527,6 +2553,9 @@ IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = '2026
 
             // Idempotently seed initial Mechanical Store (84 items) & Electrical Store (54 items) inventory once
             await SeedWarehouseStoresAsync(db, logger, cts.Token);
+
+            // Idempotently seed dedicated Warehouse Store equipment lending employee directory (28 names, no login accounts created)
+            await SeedWarehouseStoreEmployeesAsync(db, logger, cts.Token);
 
             // Initialize Production Sequences if needed
             var seqTypes = new[] { "ORDER", "BATCH", "OUTPUT", "REWORK", "DAILY_SUBMISSION" };
@@ -5829,6 +5858,149 @@ COMMIT TRANSACTION;
         {
             await db.SaveChangesAsync(ct);
             logger.LogInformation("[WarehouseStores] Synchronized {Count} Mechanical store item quantities.", synced);
+        }
+    }
+
+    public static string NormalizeStoreEmployeeName(string raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return string.Empty;
+        var collapsed = string.Join(" ", raw.Trim().Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+        return collapsed
+            .Replace('أ', 'ا')
+            .Replace('إ', 'ا')
+            .Replace('آ', 'ا')
+            .Replace('ة', 'ه')
+            .Replace('ى', 'ي')
+            .ToLowerInvariant();
+    }
+
+    /// <summary>
+    /// Idempotently seeds the 28 approved employee names for Warehouse Mechanical & Electrical Store
+    /// equipment lending transactions. NEVER creates login accounts, passwords, roles, or permissions.
+    /// Reuses existing Users.Id via LinkedUserId when a matching employee account already exists.
+    /// </summary>
+    private static async Task SeedWarehouseStoreEmployeesAsync(FaceStoneDbContext db, ILogger logger, CancellationToken ct)
+    {
+        var seedEmployees = new (int Order, string FullName, string? MatchUsername)[]
+        {
+            (1,  "أشرف إبراهيم", null),
+            (2,  "محمد ناجح", "m.nagah"),
+            (3,  "حمدي هاشم", null),
+            (4,  "أحمد فتحي", "a.fathy"),
+            (5,  "حاتم عثمان", null),
+            (6,  "يوسف", null),
+            (7,  "محمود محمد", null),
+            (8,  "آية", "aya.lab"),
+            (9,  "أسماء", null),
+            (10, "سيف فتحي", null),
+            (11, "حسام سوكر", null),
+            (12, "محمد إبراهيم", null),
+            (13, "محمد الحداد", null),
+            (14, "محمد حسن", null),
+            (15, "وليد عبدالمنعم", null),
+            (16, "محمود طويلة", null),
+            (17, "عبدو سعيد", null),
+            (18, "محمد طوح", null),
+            (19, "محمود الألماني", null),
+            (20, "محمد عزت", null),
+            (21, "أشرف عبده", null),
+            (22, "خالد", null),
+            (23, "صبري خلف", null),
+            (24, "سلامة عبدالرازق", null),
+            (25, "محمد عبدالشافي", null),
+            (26, "علي عبدالراضي", null),
+            (27, "ربيع حمدي", null),
+            (28, "وائل حسانين", null)
+        };
+
+        var existingRows = await db.WarehouseStoreEmployees.ToListAsync(ct);
+        var existingByNorm = existingRows
+            .GroupBy(e => e.NormalizedFullName)
+            .ToDictionary(g => g.Key, g => g.First());
+
+        var usernamesToMatch = seedEmployees
+            .Where(s => !string.IsNullOrWhiteSpace(s.MatchUsername))
+            .Select(s => s.MatchUsername!.ToLowerInvariant())
+            .ToList();
+
+        var existingUsers = await db.Users
+            .AsNoTracking()
+            .Where(u => usernamesToMatch.Contains(u.Username.ToLower()))
+            .ToListAsync(ct);
+        var usersByUsername = existingUsers
+            .ToDictionary(u => u.Username.ToLowerInvariant(), u => u);
+
+        var added = 0;
+        var linked = 0;
+
+        foreach (var entry in seedEmployees)
+        {
+            var norm = NormalizeStoreEmployeeName(entry.FullName);
+            UserAccount? matchedUser = null;
+            if (!string.IsNullOrWhiteSpace(entry.MatchUsername) &&
+                usersByUsername.TryGetValue(entry.MatchUsername.ToLowerInvariant(), out var found))
+            {
+                matchedUser = found;
+            }
+
+            if (existingByNorm.TryGetValue(norm, out var existing))
+            {
+                // Keep exact display name/order & link existing User account if not yet linked
+                var changed = false;
+                if (existing.LinkedUserId == null && matchedUser != null)
+                {
+                    existing.LinkedUserId = matchedUser.Id;
+                    if (string.IsNullOrWhiteSpace(existing.Department))
+                    {
+                        existing.Department = string.IsNullOrWhiteSpace(matchedUser.Department)
+                            ? AppRoles.GetDefaultDepartmentForRole(matchedUser.Role)
+                            : matchedUser.Department;
+                    }
+                    changed = true;
+                    linked++;
+                }
+                if (existing.DisplayOrder != entry.Order)
+                {
+                    existing.DisplayOrder = entry.Order;
+                    changed = true;
+                }
+                if (!existing.IsActive)
+                {
+                    existing.IsActive = true;
+                    changed = true;
+                }
+                if (changed)
+                {
+                    db.WarehouseStoreEmployees.Update(existing);
+                }
+                continue;
+            }
+
+            var dept = matchedUser == null
+                ? null
+                : (string.IsNullOrWhiteSpace(matchedUser.Department)
+                    ? AppRoles.GetDefaultDepartmentForRole(matchedUser.Role)
+                    : matchedUser.Department);
+
+            var emp = new WarehouseStoreEmployee
+            {
+                FullName = entry.FullName,
+                NormalizedFullName = norm,
+                DisplayOrder = entry.Order,
+                LinkedUserId = matchedUser?.Id,
+                Department = dept,
+                IsActive = true,
+                CreatedAt = DateTime.UtcNow
+            };
+            db.WarehouseStoreEmployees.Add(emp);
+            existingByNorm[norm] = emp;
+            added++;
+        }
+
+        if (added > 0 || linked > 0 || db.ChangeTracker.HasChanges())
+        {
+            await db.SaveChangesAsync(ct);
+            logger.LogInformation("[WarehouseStores] Employee directory synchronized (added={Added}, linkedToExistingUsers={Linked}).", added, linked);
         }
     }
 }

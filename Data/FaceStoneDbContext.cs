@@ -49,6 +49,7 @@ public class FaceStoneDbContext : DbContext
     public DbSet<CustodyAccount> CustodyAccounts => Set<CustodyAccount>();
     public DbSet<CustodyTransaction> CustodyTransactions => Set<CustodyTransaction>();
     public DbSet<WarehouseStoreItem> WarehouseStoreItems => Set<WarehouseStoreItem>();
+    public DbSet<WarehouseStoreEmployee> WarehouseStoreEmployees => Set<WarehouseStoreEmployee>();
     public DbSet<WarehouseStoreIssueRecord> WarehouseStoreIssueRecords => Set<WarehouseStoreIssueRecord>();
     public DbSet<WarehouseStoreReturnRecord> WarehouseStoreReturnRecords => Set<WarehouseStoreReturnRecord>();
     public DbSet<WarehouseStoreAdjustmentRecord> WarehouseStoreAdjustmentRecords => Set<WarehouseStoreAdjustmentRecord>();
@@ -2865,6 +2866,21 @@ public class FaceStoneDbContext : DbContext
             entity.Property(e => e.UpdatedBy).HasMaxLength(150);
         });
 
+        modelBuilder.Entity<WarehouseStoreEmployee>(entity =>
+        {
+            entity.ToTable("WarehouseStoreEmployees");
+            entity.HasKey(e => e.Id);
+            entity.HasIndex(e => e.NormalizedFullName).IsUnique();
+            entity.HasIndex(e => e.LinkedUserId);
+            entity.HasIndex(e => e.DisplayOrder);
+
+            entity.Property(e => e.FullName).HasMaxLength(150).IsRequired();
+            entity.Property(e => e.NormalizedFullName).HasMaxLength(150).IsRequired();
+            entity.Property(e => e.Department).HasMaxLength(100);
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("GETUTCDATE()");
+        });
+
         modelBuilder.Entity<WarehouseStoreIssueRecord>(entity =>
         {
             entity.ToTable("WarehouseStoreIssueRecords");
@@ -2872,6 +2888,7 @@ public class FaceStoneDbContext : DbContext
             entity.HasIndex(e => new { e.StoreType, e.IssuedAt });
             entity.HasIndex(e => e.StoreItemId);
             entity.HasIndex(e => e.EmployeeUserId);
+            entity.HasIndex(e => e.StoreEmployeeId);
             entity.HasIndex(e => e.ClientRequestId)
                 .IsUnique()
                 .HasFilter("[ClientRequestId] IS NOT NULL");
@@ -2896,6 +2913,11 @@ public class FaceStoneDbContext : DbContext
             entity.HasOne(e => e.StoreItem)
                 .WithMany(i => i.IssueRecords)
                 .HasForeignKey(e => e.StoreItemId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(e => e.StoreEmployee)
+                .WithMany(emp => emp.IssueRecords)
+                .HasForeignKey(e => e.StoreEmployeeId)
                 .OnDelete(DeleteBehavior.Restrict);
         });
 
