@@ -613,6 +613,21 @@ class ChatApi {
     return await this.request('/api/it-admin/attachments/access', { method: 'GET' });
   }
 
+  static async getItTransactions(filters = {}) {
+    const params = new URLSearchParams();
+    Object.entries(filters || {}).forEach(([k, v]) => {
+      if (v !== null && v !== undefined && String(v).trim() !== '' && String(v).toUpperCase() !== 'ALL') {
+        params.append(k, String(v).trim());
+      }
+    });
+    const qs = params.toString() ? `?${params.toString()}` : '';
+    return await this.request(`/api/it-admin/transactions${qs}`, { method: 'GET' });
+  }
+
+  static async getItTransactionDetail(key) {
+    return await this.request(`/api/it-admin/transactions/${encodeURIComponent(key)}`, { method: 'GET' });
+  }
+
   static async getCompanyAttachments(filters = {}) {
     const params = new URLSearchParams();
     if (filters.search) params.append('search', filters.search);

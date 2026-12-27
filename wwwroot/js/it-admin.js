@@ -24,6 +24,13 @@
       this.attFiltersLoaded = false;
       this.activePreviewBlobUrl = null;
       this.activePreviewItem = null;
+
+      // Global Transaction History state (All Admin / IT users, Read-Only)
+      this.txItems = [];
+      this.txPage = 1;
+      this.txTotalPages = 1;
+      this.txFiltersLoaded = false;
+      this.activeTxDetail = null;
     }
 
     init() {
@@ -114,6 +121,30 @@
       this.attPreviewIframe = document.getElementById('it-att-preview-iframe');
       this.attPreviewImg = document.getElementById('it-att-preview-img');
       this.attPreviewStatus = document.getElementById('it-att-preview-status');
+
+      // Global Transaction History elements
+      this.transactionsCard = document.getElementById('card-it-all-transactions');
+      this.transactionsCardBadge = document.getElementById('it-tx-card-count-badge');
+      this.transactionsView = document.getElementById('it-transactions-view');
+      this.txTbody = document.getElementById('it-tx-tbody');
+      this.txSearch = document.getElementById('it-tx-filter-search');
+      this.txDept = document.getElementById('it-tx-filter-dept');
+      this.txType = document.getElementById('it-tx-filter-type');
+      this.txStatus = document.getElementById('it-tx-filter-status');
+      this.txEmployee = document.getElementById('it-tx-filter-employee');
+      this.txHasAtt = document.getElementById('it-tx-filter-has-att');
+      this.txRef = document.getElementById('it-tx-filter-ref');
+      this.txShipment = document.getElementById('it-tx-filter-shipment');
+      this.txBatch = document.getElementById('it-tx-filter-batch');
+      this.txMaterial = document.getElementById('it-tx-filter-material');
+      this.txDateFrom = document.getElementById('it-tx-filter-date-from');
+      this.txDateTo = document.getElementById('it-tx-filter-date-to');
+      this.txPageSize = document.getElementById('it-tx-page-size');
+      this.txPageInfo = document.getElementById('it-tx-page-info');
+      this.txBtnPrev = document.getElementById('it-tx-btn-prev');
+      this.txBtnNext = document.getElementById('it-tx-btn-next');
+      this.txDrawerBackdrop = document.getElementById('it-tx-drawer-backdrop');
+      this.txDrawerBody = document.getElementById('it-tx-drawer-body');
     }
 
     bindEvents() {
@@ -271,6 +302,83 @@
           this.openSourceRoute(route);
         }
       });
+
+      // Global Transaction History navigation & filters
+      const openTxHandler = (e) => {
+        if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return;
+        if (e.type === 'keydown') e.preventDefault();
+        this.showTransactionsView();
+      };
+      this.transactionsCard?.addEventListener('click', openTxHandler);
+      this.transactionsCard?.addEventListener('keydown', openTxHandler);
+      document.getElementById('btn-enter-it-transactions')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.showTransactionsView();
+      });
+      document.getElementById('btn-it-tx-back')?.addEventListener('click', () => this.showOverviewView());
+      document.getElementById('it-tx-btn-refresh')?.addEventListener('click', () => this.loadTransactions(true));
+
+      let txTimer = null;
+      const debouncedTx = () => {
+        clearTimeout(txTimer);
+        txTimer = setTimeout(() => {
+          this.txPage = 1;
+          this.loadTransactions(false);
+        }, 260);
+      };
+      [this.txSearch, this.txRef, this.txShipment, this.txBatch, this.txMaterial].forEach(el => {
+        el?.addEventListener('input', debouncedTx);
+      });
+      [this.txDept, this.txType, this.txStatus, this.txEmployee, this.txHasAtt, this.txDateFrom, this.txDateTo].forEach(el => {
+        el?.addEventListener('change', () => {
+          this.txPage = 1;
+          this.loadTransactions(false);
+        });
+      });
+      this.txPageSize?.addEventListener('change', () => {
+        this.txPage = 1;
+        this.loadTransactions(false);
+      });
+      document.getElementById('it-tx-btn-clear')?.addEventListener('click', () => {
+        [this.txSearch, this.txRef, this.txShipment, this.txBatch, this.txMaterial, this.txDateFrom, this.txDateTo].forEach(el => {
+          if (el) el.value = '';
+        });
+        [this.txDept, this.txType, this.txStatus, this.txEmployee, this.txHasAtt].forEach(el => {
+          if (el) el.value = 'ALL';
+        });
+        this.txPage = 1;
+        this.loadTransactions(false);
+      });
+      this.txBtnPrev?.addEventListener('click', () => {
+        if (this.txPage > 1) {
+          this.txPage--;
+          this.loadTransactions(false);
+        }
+      });
+      this.txBtnNext?.addEventListener('click', () => {
+        if (this.txPage < this.txTotalPages) {
+          this.txPage++;
+          this.loadTransactions(false);
+        }
+      });
+
+      this.txTbody?.addEventListener('click', (e) => {
+        const row = e.target.closest('tr[data-tx-key]');
+        if (!row) return;
+        const key = row.getAttribute('data-tx-key');
+        if (key) this.openTransactionDrawer(key);
+      });
+
+      document.getElementById('it-tx-drawer-close')?.addEventListener('click', () => this.closeTransactionDrawer());
+      this.txDrawerBackdrop?.addEventListener('click', (e) => {
+        if (e.target === this.txDrawerBackdrop) this.closeTransactionDrawer();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          if (this.attPreviewModal?.style.display === 'flex') this.closePreviewModal();
+          else if (this.txDrawerBackdrop?.classList.contains('open')) this.closeTransactionDrawer();
+        }
+      });
     }
 
     updateUserBadge(user) {
@@ -290,14 +398,17 @@
       await Promise.all([
         this.loadUsers(),
         this.loadAuditLogs(),
-        this.checkCompanyAttachmentsCard()
+        this.checkCompanyAttachmentsCard(),
+        this.refreshTransactionsCardBadge()
       ]);
     }
 
     async handleRoute(subRoute) {
       this.init();
       const route = (subRoute || window.location.pathname || '/it-admin').toLowerCase();
-      if (route.includes('/it-admin/attachments')) {
+      if (route.includes('/it-admin/transactions')) {
+        await this.showTransactionsView(false);
+      } else if (route.includes('/it-admin/attachments')) {
         await this.showAttachmentsView(false);
       } else {
         await this.showOverviewView(false);
@@ -308,10 +419,309 @@
       this.activeItSubView = 'overview';
       if (this.overviewView) this.overviewView.style.display = 'block';
       if (this.attachmentsView) this.attachmentsView.style.display = 'none';
+      if (this.transactionsView) this.transactionsView.style.display = 'none';
       if (pushRoute && window.location.pathname !== '/it-admin') {
         history.pushState({ view: 'it-admin', subRoute: '/it-admin' }, '', '/it-admin');
       }
       await this.loadData();
+    }
+
+    async showTransactionsView(pushRoute = true) {
+      this.init();
+      this.activeItSubView = 'transactions';
+      if (this.overviewView) this.overviewView.style.display = 'none';
+      if (this.attachmentsView) this.attachmentsView.style.display = 'none';
+      if (this.transactionsView) this.transactionsView.style.display = 'block';
+      if (pushRoute && window.location.pathname !== '/it-admin/transactions') {
+        history.pushState({ view: 'it-admin', subRoute: '/it-admin/transactions' }, '', '/it-admin/transactions');
+      }
+      this.txPage = 1;
+      await this.loadTransactions(true);
+    }
+
+    async refreshTransactionsCardBadge() {
+      if (!this.transactionsCardBadge) return;
+      try {
+        const res = await window.ChatApi.getItTransactions({ page: 1, pageSize: 1 });
+        if (res && res.success && res.data) {
+          this.transactionsCardBadge.textContent = `${res.data.overallTotalCount ?? 0} عملية`;
+        }
+      } catch {
+        this.transactionsCardBadge.textContent = 'سجل موحد';
+      }
+    }
+
+    async loadTransactions(refreshDropdowns = false) {
+      if (!this.txTbody) return;
+      this.txTbody.innerHTML = '<tr><td colspan="12" style="text-align:center; padding:2rem; color:#64748B;">جاري تحميل جميع العمليات من كافة الأقسام...</td></tr>';
+      try {
+        const res = await window.ChatApi.getItTransactions({
+          search: this.txSearch?.value || '',
+          department: this.txDept?.value || 'ALL',
+          transactionType: this.txType?.value || 'ALL',
+          status: this.txStatus?.value || 'ALL',
+          employee: this.txEmployee?.value || 'ALL',
+          hasAttachments: this.txHasAtt?.value || 'ALL',
+          referenceNumber: this.txRef?.value || '',
+          shipmentNumber: this.txShipment?.value || '',
+          batchNumber: this.txBatch?.value || '',
+          material: this.txMaterial?.value || '',
+          dateFrom: this.txDateFrom?.value || '',
+          dateTo: this.txDateTo?.value || '',
+          page: this.txPage,
+          pageSize: Number(this.txPageSize?.value || 25)
+        });
+        if (!res || !res.success || !res.data) {
+          this.txTbody.innerHTML = `<tr><td colspan="12" style="text-align:center; padding:2rem; color:#DC2626;">${this.escape(res?.message || 'تعذر تحميل سجل العمليات.')}</td></tr>`;
+          return;
+        }
+        const d = res.data;
+        this.txItems = Array.isArray(d.items) ? d.items : [];
+        this.txPage = d.page || 1;
+        this.txTotalPages = d.totalPages || 1;
+
+        const setText = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = String(v ?? 0); };
+        setText('it-tx-kpi-filtered', d.totalCount);
+        setText('it-tx-kpi-overall', d.overallTotalCount);
+        setText('it-tx-kpi-with-att', d.withAttachmentsCount);
+        setText('it-tx-kpi-without-att', d.withoutAttachmentsCount);
+
+        if (refreshDropdowns || !this.txFiltersLoaded) {
+          this.populateTxDropdowns(d);
+          this.txFiltersLoaded = true;
+        }
+        if (this.txPageInfo) {
+          this.txPageInfo.textContent = `صفحة ${this.txPage} من ${this.txTotalPages} (إجمالي النتائج: ${d.totalCount ?? 0})`;
+        }
+        if (this.txBtnPrev) this.txBtnPrev.disabled = this.txPage <= 1;
+        if (this.txBtnNext) this.txBtnNext.disabled = this.txPage >= this.txTotalPages;
+        this.renderTransactionsTable();
+      } catch (err) {
+        console.error('[IT Transactions] Error:', err);
+        this.txTbody.innerHTML = '<tr><td colspan="12" style="text-align:center; padding:2rem; color:#DC2626;">حدث خطأ أثناء الاتصال بالخادم.</td></tr>';
+      }
+    }
+
+    populateTxDropdowns(d) {
+      const fill = (el, allLabel, items) => {
+        if (!el) return;
+        const cur = el.value || 'ALL';
+        el.innerHTML = `<option value="ALL">${allLabel}</option>` +
+          (items || []).map(x => `<option value="${this.escape(x.value)}">${this.escape(x.labelAr)} (${x.count})</option>`).join('');
+        el.value = cur;
+      };
+      fill(this.txDept, 'كل الأقسام', d.availableDepartments);
+      fill(this.txType, 'كل أنواع العمليات', d.availableTransactionTypes);
+      fill(this.txStatus, 'كل الحالات', d.availableStatuses);
+      if (this.txEmployee) {
+        const cur = this.txEmployee.value || 'ALL';
+        this.txEmployee.innerHTML = '<option value="ALL">كل الموظفين</option>' +
+          (d.availableEmployees || []).map(name => `<option value="${this.escape(name)}">${this.escape(name)}</option>`).join('');
+        this.txEmployee.value = cur;
+      }
+    }
+
+    txStatusBadgeHtml(status, statusAr) {
+      const st = String(status || '').toUpperCase();
+      let cls = 'it-badge-inactive';
+      if (['APPROVED', 'ACCEPTED', 'COMPLETED', 'CONFORMS', 'COMPLY', 'MEETS_REQUIREMENTS', 'FULLY_IMPORTED', 'PAID'].includes(st)) cls = 'it-badge-active';
+      else if (['REJECTED', 'ALL_BATCHES_REJECTED', 'NON_CONFORMING', 'DOES_NOT_MEET'].includes(st)) cls = 'it-badge-suspended';
+      else if (['PENDING', 'PENDING_INSPECTION', 'IN_PROGRESS', 'INSPECTION_IN_PROGRESS', 'PARTIALLY_IMPORTED', 'AWAITING_INSPECTION', 'AWAITING_QOC_INSPECTION', 'AVAILABLE_FOR_IMPORT', 'LENT'].includes(st)) cls = 'it-badge-warn';
+      return `<span class="it-badge ${cls}">${this.escape(statusAr || status || '—')}</span>`;
+    }
+
+    renderTransactionsTable() {
+      if (!this.txTbody) return;
+      if (!this.txItems.length) {
+        this.txTbody.innerHTML = '<tr><td colspan="12" style="text-align:center; padding:2.5rem; color:#64748B;">لا توجد عمليات مطابقة لمعايير البحث الحالية.</td></tr>';
+        return;
+      }
+      this.txTbody.innerHTML = this.txItems.map(it => {
+        const qtyStr = it.quantity != null ? `${Number(it.quantity).toLocaleString('en-US', { maximumFractionDigits: 3 })} ${it.unit || ''}`.trim() : '—';
+        const attBadge = it.attachmentsCount > 0
+          ? `<span class="it-badge" style="background:#DBEAFE; color:#1E40AF;">📎 ${it.attachmentsCount}</span>`
+          : '<span style="color:#94A3B8; font-size:0.78rem;">0</span>';
+        return `
+          <tr class="it-tx-row" data-tx-key="${this.escape(it.key)}" title="اضغط لعرض التفاصيل والمرفقات">
+            <td><span style="font-family:monospace; font-weight:800; color:#0F2A5C;">${this.escape(it.transactionId)}</span></td>
+            <td><strong>${this.escape(it.transactionTypeAr)}</strong></td>
+            <td><span class="it-badge" style="background:#EEF2FF; color:#1E40AF;">${this.escape(it.departmentAr)}</span></td>
+            <td>${this.escape(it.employee || '—')}</td>
+            <td style="font-family:monospace; font-size:0.8rem;">${this.escape(it.referenceNumber || '—')}</td>
+            <td style="font-family:monospace; font-size:0.8rem;">${this.escape(it.shipmentNumber || '—')}</td>
+            <td style="font-family:monospace; font-size:0.8rem;">${this.escape(it.batchNumber || '—')}</td>
+            <td style="max-width:190px; font-size:0.8rem;">${this.escape(it.materialOrProduct || '—')}</td>
+            <td style="white-space:nowrap; font-weight:700;">${this.escape(qtyStr)}</td>
+            <td>${this.txStatusBadgeHtml(it.status, it.statusAr)}</td>
+            <td style="white-space:nowrap; font-size:0.78rem; color:#475569;">${this.escape(this.formatDateTime(it.createdAt))}</td>
+            <td style="text-align:center;">${attBadge}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    async openTransactionDrawer(key) {
+      if (!this.txDrawerBackdrop || !this.txDrawerBody) return;
+      this.txDrawerBackdrop.classList.add('open');
+      this.txDrawerBody.innerHTML = '<div style="text-align:center; padding:2.5rem; color:#64748B;">جاري تحميل بيانات العملية والمرفقات...</div>';
+      document.getElementById('it-tx-drawer-id').textContent = '...';
+      document.getElementById('it-tx-drawer-title').textContent = 'جاري التحميل...';
+      document.getElementById('it-tx-drawer-subtitle').textContent = '';
+
+      try {
+        const res = await window.ChatApi.getItTransactionDetail(key);
+        if (!res || !res.success || !res.data) {
+          this.txDrawerBody.innerHTML = `<div style="text-align:center; padding:2rem; color:#DC2626;">${this.escape(res?.message || 'تعذر تحميل تفاصيل العملية.')}</div>`;
+          return;
+        }
+        const tx = res.data;
+        this.activeTxDetail = tx;
+
+        document.getElementById('it-tx-drawer-id').textContent = tx.transactionId;
+        document.getElementById('it-tx-drawer-title').textContent = tx.transactionTypeAr;
+        document.getElementById('it-tx-drawer-subtitle').textContent = `${tx.departmentAr} • الموظف: ${tx.employee} • ${this.formatDateTime(tx.createdAt)}`;
+        const stEl = document.getElementById('it-tx-drawer-status');
+        if (stEl) stEl.textContent = tx.statusAr || tx.status;
+
+        const baseFields = [
+          { label: 'معرف العملية', value: tx.transactionId, isMonospace: true },
+          { label: 'القسم', value: tx.departmentAr },
+          { label: 'الموظف المسؤول', value: tx.employee },
+          { label: 'نوع العملية', value: tx.transactionTypeAr },
+          { label: 'الحالة الحالية', value: tx.statusAr },
+          { label: 'تاريخ ووقت الإنشاء', value: this.formatDateTime(tx.createdAt) }
+        ];
+        if (tx.updatedAt) baseFields.push({ label: 'آخر تحديث', value: this.formatDateTime(tx.updatedAt) });
+
+        const seenLabels = new Set(baseFields.map(f => f.label));
+        const allFields = [...baseFields];
+        (tx.fields || []).forEach(f => {
+          if (f && f.value && !seenLabels.has(f.label)) {
+            seenLabels.add(f.label);
+            allFields.push(f);
+          }
+        });
+
+        const infoHtml = `
+          <div class="it-detail-section">
+            <h4>📋 معلومات العملية — Transaction Information</h4>
+            <div class="it-detail-grid">
+              ${allFields.map(f => `
+                <div class="it-detail-item">
+                  <div class="it-detail-item-label">${this.escape(f.label)}</div>
+                  <div class="it-detail-item-val" ${f.isMonospace ? 'style="font-family:monospace;"' : ''}>${this.escape(f.value)}</div>
+                </div>
+              `).join('')}
+            </div>
+            ${tx.notes ? `<div style="margin-top:0.75rem; padding:0.7rem 0.9rem; background:#FFFBEB; border:1px solid #FCD34D; border-radius:9px; font-size:0.84rem; color:#78350F;"><b>ملاحظات:</b> ${this.escape(tx.notes)}</div>` : ''}
+          </div>
+        `;
+
+        // Related records grouped by groupTitle
+        let relatedHtml = '';
+        if (tx.relatedRecords && tx.relatedRecords.length > 0) {
+          const groups = {};
+          tx.relatedRecords.forEach(r => {
+            const g = r.groupTitle || 'السجلات المرتبطة';
+            if (!groups[g]) groups[g] = [];
+            groups[g].push(r);
+          });
+          relatedHtml = Object.entries(groups).map(([title, list]) => `
+            <div class="it-detail-section">
+              <h4>🔗 ${this.escape(title)} (${list.length})</h4>
+              <div style="display:flex; flex-direction:column; gap:0.5rem;">
+                ${list.map(r => `
+                  <div class="it-rel-item">
+                    <div style="min-width:0; flex:1;">
+                      <div style="font-weight:800; color:#0F172A; font-size:0.86rem;">${this.escape(r.primaryLabel)}</div>
+                      ${r.secondaryLabel ? `<div style="font-size:0.76rem; color:#475569; margin-top:2px;">${this.escape(r.secondaryLabel)}</div>` : ''}
+                    </div>
+                    <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                      ${r.quantity ? `<span class="it-badge" style="background:#EFF6FF; color:#1E40AF;">${this.escape(r.quantity)}</span>` : ''}
+                      ${r.status ? `<span class="it-badge it-badge-audit">${this.escape(r.status)}</span>` : ''}
+                      ${r.transactionKey ? `<button type="button" class="it-rel-link" data-rel-tx="${this.escape(r.transactionKey)}">عرض العملية ←</button>` : ''}
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          `).join('');
+        }
+
+        // Attachments section (ALWAYS visible — shows explicit empty message if none)
+        const atts = tx.attachments || [];
+        let attHtml = '';
+        if (atts.length === 0) {
+          attHtml = `
+            <div class="it-detail-section">
+              <h4>📎 المرفقات — Attachments (0)</h4>
+              <div style="text-align:center; padding:1.5rem; background:#fff; border:1px dashed #CBD5E1; border-radius:10px; color:#64748B; font-weight:700;">
+                لا توجد مرفقات لهذه العملية
+              </div>
+            </div>
+          `;
+        } else {
+          attHtml = `
+            <div class="it-detail-section">
+              <h4>📎 المرفقات — Attachments (${atts.length})</h4>
+              <div style="display:flex; flex-direction:column; gap:0.65rem;">
+                ${atts.map(a => {
+                  const isPdf = a.fileType === 'PDF';
+                  const typeBg = isPdf ? '#FEE2E2; color:#991B1B' : (a.isPreviewable ? '#E0F2FE; color:#0369A1' : '#E2E8F0; color:#334155');
+                  return `
+                    <div class="it-att-card">
+                      <div style="min-width:0; flex:1;">
+                        <div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap;">
+                          <span class="it-badge" style="background:${typeBg};">${this.escape(a.fileType)}</span>
+                          <strong style="color:#0F172A; font-size:0.88rem; word-break:break-word;">${this.escape(a.fileName)}</strong>
+                          ${!a.fileAvailable ? '<span class="it-badge it-badge-warn">الملف غير موجود على الخادم</span>' : ''}
+                        </div>
+                        <div style="font-size:0.76rem; color:#64748B; margin-top:5px; line-height:1.5;">
+                          ${this.escape(a.sourceLabel)} • القسم: <b>${this.escape(a.departmentAr)}</b><br>
+                          رُفع بواسطة: <b>${this.escape(a.uploadedBy)}</b> • ${this.escape(this.formatDateTime(a.uploadedAt))} • الحجم: <b>${this.escape(this.formatFileSize(a.fileSizeBytes))}</b>
+                        </div>
+                      </div>
+                      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                        ${a.isPreviewable
+                          ? `<button type="button" class="it-action-btn" data-tx-att="preview" data-tx-att-key="${this.escape(a.key)}" ${!a.fileAvailable ? 'disabled' : ''} style="background:#EFF6FF; border-color:#93C5FD; color:#1E40AF;">👁️ عرض</button>`
+                          : `<span class="it-badge it-badge-inactive">معاينة غير مدعومة</span>`}
+                        <button type="button" class="it-action-btn" data-tx-att="download" data-tx-att-key="${this.escape(a.key)}" ${!a.fileAvailable ? 'disabled' : ''} style="background:#F0FDF4; border-color:#86EFAC; color:#166534;">⬇️ تحميل</button>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          `;
+        }
+
+        this.txDrawerBody.innerHTML = infoHtml + attHtml + relatedHtml;
+
+        this.txDrawerBody.querySelectorAll('button[data-rel-tx]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const relKey = btn.getAttribute('data-rel-tx');
+            if (relKey) this.openTransactionDrawer(relKey);
+          });
+        });
+        this.txDrawerBody.querySelectorAll('button[data-tx-att]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const action = btn.getAttribute('data-tx-att');
+            const attKey = btn.getAttribute('data-tx-att-key');
+            const att = atts.find(x => x.key === attKey);
+            if (!att) return;
+            if (action === 'preview') this.openAttachmentPreview({ ...att, sourceRecordLabel: `${tx.transactionTypeAr} (${tx.transactionId})`, sourceRoute: tx.sourceRoute });
+            else if (action === 'download') this.downloadOriginalAttachment(att);
+          });
+        });
+      } catch (err) {
+        console.error('[IT Transaction Detail] Error:', err);
+        this.txDrawerBody.innerHTML = '<div style="text-align:center; padding:2rem; color:#DC2626;">حدث خطأ أثناء تحميل تفاصيل العملية.</div>';
+      }
+    }
+
+    closeTransactionDrawer() {
+      this.txDrawerBackdrop?.classList.remove('open');
+      this.activeTxDetail = null;
     }
 
     async showAttachmentsView(pushRoute = true) {
@@ -536,10 +946,16 @@
             this.attPreviewIframe.src = this.activePreviewBlobUrl;
             this.attPreviewIframe.style.display = 'block';
           }
-        } else {
+        } else if (['JPG', 'JPEG', 'PNG'].includes(String(item.fileType || '').toUpperCase())) {
           if (this.attPreviewImg) {
             this.attPreviewImg.src = this.activePreviewBlobUrl;
             this.attPreviewImg.style.display = 'block';
+          }
+        } else {
+          if (this.attPreviewStatus) {
+            this.attPreviewStatus.style.display = 'block';
+            this.attPreviewStatus.style.color = '#475569';
+            this.attPreviewStatus.textContent = `معاينة صيغة (${item.fileType}) غير مدعومة مباشرة — يمكنك تحميل الملف الأصلي (${item.fileName}).`;
           }
         }
       } catch (err) {

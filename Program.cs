@@ -454,6 +454,7 @@ builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddSingleton<IProductionShiftService, ProductionShiftService>();
 builder.Services.AddScoped<IWarehouseInventoryService, WarehouseInventoryService>();
 builder.Services.AddScoped<ICompanyAttachmentsService, CompanyAttachmentsService>();
+builder.Services.AddScoped<IItTransactionHistoryService, ItTransactionHistoryService>();
 
 var app = builder.Build();
 
