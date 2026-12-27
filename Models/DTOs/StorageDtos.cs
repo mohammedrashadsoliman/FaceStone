@@ -383,6 +383,9 @@ public class StorageOperationLineInputDto
     public int? WarehouseBatchId { get; set; }
     public string? BatchNumber { get; set; }
     public string? SampleCode { get; set; }
+    public int? QocShipmentId { get; set; }
+    public string? QocShipmentNumber { get; set; }
+    public string? SupplierCode { get; set; }
     public int? ProductionReferenceNumber { get; set; }
     public int? ProductionOrderId { get; set; }
     public string? ProductionOrderNumber { get; set; }
@@ -472,6 +475,17 @@ public class CreateStorageImportRequestDto
     public int? ProductionFinishedProductId { get; set; }
 
     /// <summary>
+    /// Foreign key to originating QOC Shipment (when importing raw materials inspected by QOC)
+    /// </summary>
+    public int? QocShipmentId { get; set; }
+    public string? QocShipmentNumber { get; set; }
+    public string? QocShipmentReference { get; set; }
+    public string? SupplierShipmentSequence { get; set; }
+    public string? SupplierCode { get; set; }
+    public string? QocBatchesJson { get; set; }
+    public List<WarehouseQocBatchImportInputDto> QocBatches { get; set; } = new();
+
+    /// <summary>
     /// Sample Code from Laboratory (رقم العينة, e.g. SMP-0001)
     /// </summary>
     public string? SampleCode { get; set; }
@@ -534,6 +548,9 @@ public class CreateStorageExportRequestDto
     public decimal TransportedQuantity { get; set; }
     public decimal RemainingTransportationQuantity { get; set; }
     public string? SampleCode { get; set; }
+    public int? QocShipmentId { get; set; }
+    public string? QocShipmentNumber { get; set; }
+    public string? SupplierCode { get; set; }
 
     /// <summary>
     /// نوع وتصنيف الخامة: MECHANICAL (خامات ميكانيكية) | CHEMICAL (خامات كيميائية)
@@ -579,6 +596,9 @@ public class CreateStorageTransferRequestDto
 
     public int? LaboratoryReportId { get; set; }
     public string? SampleCode { get; set; }
+    public int? QocShipmentId { get; set; }
+    public string? QocShipmentNumber { get; set; }
+    public string? SupplierCode { get; set; }
 
     /// <summary>
     /// الرقم المرجعي التتبعي للإنتاج المشترك الصادر من قسم المعمل
@@ -619,6 +639,9 @@ public class StorageOperationItemDto
     public int? WarehouseBatchId { get; set; }
     public string? BatchNumber { get; set; }
     public string? SampleCode { get; set; }
+    public int? QocShipmentId { get; set; }
+    public string? QocShipmentNumber { get; set; }
+    public string? SupplierCode { get; set; }
     public int? ProductionReferenceNumber { get; set; }
     public int? ProductionOrderId { get; set; }
     public string? ProductionOrderNumber { get; set; }
@@ -639,6 +662,12 @@ public class WarehouseBatchDto
     public int? LaboratoryReportId { get; set; }
     public int? LaboratoryCertificateId { get; set; }
     public int? ProductionFinishedProductId { get; set; }
+    public int? QocShipmentId { get; set; }
+    public int? QocBatchId { get; set; }
+    public string? QocShipmentReference { get; set; }
+    public string? SupplierShipmentSequence { get; set; }
+    public string? SupplierCode { get; set; }
+    public string? QocInspectionStatus { get; set; }
     public int ProductionReferenceNumber { get; set; }
     public string SampleCode { get; set; } = string.Empty;
     public string BatchNumber { get; set; } = string.Empty;
@@ -774,6 +803,15 @@ public class StorageOperationDto
     public string? ExportType { get; set; }
     public decimal TransportedQuantity { get; set; }
     public decimal RemainingTransportationQuantity { get; set; }
+
+    /// <summary>
+    /// Foreign key to originating QOC Shipment (when importing raw materials inspected by QOC)
+    /// </summary>
+    public int? QocShipmentId { get; set; }
+    public string? QocShipmentNumber { get; set; }
+    public string? QocShipmentReference { get; set; }
+    public string? SupplierShipmentSequence { get; set; }
+    public string? SupplierCode { get; set; }
 
     /// <summary>
     /// Sample Code from Laboratory (رقم العينة, e.g. SMP-0001)

@@ -30,6 +30,23 @@ public class LaboratoryFinalConformityCertificate
     public string? SampleCode { get; set; }
 
     /// <summary>
+    /// حقول نموذج اختبارات المنتج النهائي الموحد (منقولة من هيكل اختبارات المعمل)
+    /// </summary>
+    public DateTime? SampleReceivedDate { get; set; }
+    public DateTime? ReportIssueDate { get; set; }
+    public decimal? TestedMaterialWeight { get; set; }
+    public string? LabManagerName { get; set; }
+    public string? LabManagerSignature { get; set; }
+    public DateTime? LabManagerDate { get; set; }
+    public string? ComplyStatus { get; set; }
+    public string? AnalysisResultsJson { get; set; }
+    public string? ChemicalAnalysisResultsJson { get; set; }
+    public string? QuantityConfirmationPath { get; set; }
+    public string? QuantityConfirmationFileName { get; set; }
+    public string? QuantityConfirmationFileType { get; set; }
+    public long QuantityConfirmationFileSize { get; set; }
+
+    /// <summary>
     /// قسم المعمل: PHYSICAL | CHEMICAL
     /// </summary>
     public string LaboratorySection { get; set; } = "PHYSICAL";

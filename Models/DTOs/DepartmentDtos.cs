@@ -21,6 +21,7 @@ public class DepartmentListResponseDto
     public bool HasControlMonitoringAccess { get; set; }
     public bool HasAttendanceAccess { get; set; }
     public bool HasLaboratoryAccess { get; set; }
+    public bool HasQocAccess { get; set; }
     public bool HasPhysicalLabAccess { get; set; }
     public bool HasChemicalLabAccess { get; set; }
     public bool HasProductionAccess { get; set; }

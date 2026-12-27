@@ -20,6 +20,12 @@ public class StorageOperationItem
     public WarehouseBatch? WarehouseBatch { get; set; }
 
     /// <summary>
+    /// Foreign key to linked QOC shipment / batch (for incoming raw material imports)
+    /// </summary>
+    public int? QocShipmentId { get; set; }
+    public int? QocBatchId { get; set; }
+
+    /// <summary>
     /// Batch Number (رقم الدفعة, e.g. B-0001)
     /// </summary>
     public string? BatchNumber { get; set; }

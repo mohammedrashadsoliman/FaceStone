@@ -2002,6 +2002,12 @@ public class StorageController : ControllerBase
             if (int.TryParse(form["laboratoryReportId"], out var lrIdImp)) dto.LaboratoryReportId = lrIdImp;
             if (int.TryParse(form["laboratoryCertificateId"], out var certIdImp)) dto.LaboratoryCertificateId = certIdImp;
             if (int.TryParse(form["productionFinishedProductId"], out var pfpIdImp)) dto.ProductionFinishedProductId = pfpIdImp;
+            if (int.TryParse(form["qocShipmentId"], out var qocShpIdImp)) dto.QocShipmentId = qocShpIdImp;
+            dto.QocShipmentNumber = form["qocShipmentNumber"];
+            dto.QocShipmentReference = form["qocShipmentReference"];
+            dto.SupplierShipmentSequence = form["supplierShipmentSequence"];
+            dto.SupplierCode = form["supplierCode"];
+            dto.QocBatchesJson = form["qocBatchesJson"];
             dto.SampleCode = form["sampleCode"];
             if (int.TryParse(form["numberOfBatches"], out var nbImp)) dto.NumberOfBatches = nbImp;
             dto.BatchesJson = form["batchesJson"];
@@ -2012,6 +2018,16 @@ public class StorageController : ControllerBase
             dto.WeighbridgeAttachmentPath = form["weighbridgeAttachmentPath"];
             dto.QocAttachmentPath = form["qocAttachmentPath"];
             dto.DocumentAttachmentPath = form["documentAttachmentPath"];
+
+            if (!string.IsNullOrWhiteSpace(dto.QocBatchesJson))
+            {
+                try
+                {
+                    dto.QocBatches = System.Text.Json.JsonSerializer.Deserialize<List<WarehouseQocBatchImportInputDto>>(
+                        dto.QocBatchesJson, new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new();
+                }
+                catch { }
+            }
 
             if (!string.IsNullOrWhiteSpace(dto.BatchesJson))
             {
@@ -2043,6 +2059,15 @@ public class StorageController : ControllerBase
                 body, new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true });
             if (dto != null)
             {
+                if ((dto.QocBatches == null || dto.QocBatches.Count == 0) && !string.IsNullOrWhiteSpace(dto.QocBatchesJson))
+                {
+                    try
+                    {
+                        dto.QocBatches = System.Text.Json.JsonSerializer.Deserialize<List<WarehouseQocBatchImportInputDto>>(
+                            dto.QocBatchesJson, new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new();
+                    }
+                    catch { }
+                }
                 if ((dto.Batches == null || dto.Batches.Count == 0) && !string.IsNullOrWhiteSpace(dto.BatchesJson))
                 {
                     try
@@ -2219,20 +2244,26 @@ public class StorageController : ControllerBase
             return BadRequest(ApiResponse.Fail("مكان التخزين المحدد غير موجود أو غير مفعل."));
         }
 
-        // 2. Validate Material Type (Required: MECHANICAL or CHEMICAL or FINAL_PRODUCT)
+        // 2. Validate Material Type (Required: MECHANICAL or CHEMICAL or FINAL_PRODUCT; for QOC imports it can be derived per batch)
         var materialType = (dto.MaterialType ?? string.Empty).Trim().ToUpperInvariant();
-        var isFinishedProduct = materialType == "FINAL_PRODUCT" ||
+        var isQocImport = dto.QocShipmentId.HasValue && dto.QocShipmentId.Value > 0;
+        var isFinishedProduct = !isQocImport && (materialType == "FINAL_PRODUCT" ||
                                 (dto.LaboratoryCertificateId.HasValue && dto.LaboratoryCertificateId.Value > 0) ||
-                                (dto.ProductionFinishedProductId.HasValue && dto.ProductionFinishedProductId.Value > 0);
+                                (dto.ProductionFinishedProductId.HasValue && dto.ProductionFinishedProductId.Value > 0));
 
-        if (!isFinishedProduct && (string.IsNullOrWhiteSpace(materialType) || (materialType != MaterialProcessType.Mechanical && materialType != MaterialProcessType.Chemical)))
+        if (isQocImport && string.IsNullOrWhiteSpace(materialType))
+        {
+            materialType = MaterialProcessType.Mechanical;
+        }
+
+        if (!isQocImport && !isFinishedProduct && (string.IsNullOrWhiteSpace(materialType) || (materialType != MaterialProcessType.Mechanical && materialType != MaterialProcessType.Chemical)))
         {
             return BadRequest(ApiResponse.Fail("يرجى تحديد نوع الخامات (خامات ميكانيكية أو خامات كيميائية أو منتج نهائي) قبل المتابعة."));
         }
 
-        // 3. Validate Source / Supplier
+        // 3. Validate Source / Supplier (for QOC imports, always retrieved from QOC shipment)
         var source = (dto.Source ?? string.Empty).Trim();
-        if (string.IsNullOrWhiteSpace(source))
+        if (!isQocImport && string.IsNullOrWhiteSpace(source))
         {
             source = isFinishedProduct ? "قسم الإنتاج والتصنيع" : string.Empty;
             if (string.IsNullOrWhiteSpace(source))
@@ -2248,56 +2279,136 @@ public class StorageController : ControllerBase
             return BadRequest(ApiResponse.Fail("رقم هاتف المورد / المصدر غير صالح. يرجى إدخال رقم هاتف صحيح أو تركه فارغاً."));
         }
 
-        // 5. Check if this is a Finished Product Certificate Import OR Raw Material Reference-based Import
+        // 5. Check Import Mode:
+        //    (A) QOC Completed Shipment Raw-Material Import (primary workflow)
+        //    (B) Certified Finished Product Import (downstream Laboratory final-product workflow)
+        QocShipment? qocShipment = null;
+        if (dto.QocShipmentId.HasValue && dto.QocShipmentId.Value > 0)
+        {
+            qocShipment = await _db.QocShipments
+                .Include(s => s.Batches)
+                    .ThenInclude(b => b.TestResults)
+                .FirstOrDefaultAsync(s => s.Id == dto.QocShipmentId.Value);
+
+            if (qocShipment == null)
+            {
+                return BadRequest(ApiResponse.Fail("شحنة ضبط الجودة (QOC) المحددة غير موجودة."));
+            }
+            if (qocShipment.InspectionStatus != QocConstants.ShipmentInspectionStatus.Completed)
+            {
+                return BadRequest(ApiResponse.Fail($"لا يمكن استيراد الشحنة ({qocShipment.ShipmentNumber}) لأن فحص ضبط الجودة (QOC) لم يكتمل بعد."));
+            }
+        }
+
         LaboratoryFinalConformityCertificate? finalCert = null;
-        if (dto.LaboratoryCertificateId.HasValue && dto.LaboratoryCertificateId.Value > 0)
+        if (qocShipment == null)
         {
-            finalCert = await _db.LaboratoryFinalConformityCertificates
-                .Include(c => c.ProductionFinishedProduct)
-                    .ThenInclude(f => f.ProductionProcess)
-                        .ThenInclude(p => p.Materials)
-                .FirstOrDefaultAsync(c => c.Id == dto.LaboratoryCertificateId.Value);
-        }
-        else if (isFinishedProduct && !string.IsNullOrWhiteSpace(dto.SampleCode))
-        {
-            var sc = dto.SampleCode.Trim().ToLowerInvariant();
-            finalCert = await _db.LaboratoryFinalConformityCertificates
-                .Include(c => c.ProductionFinishedProduct)
-                    .ThenInclude(f => f.ProductionProcess)
-                        .ThenInclude(p => p.Materials)
-                .FirstOrDefaultAsync(c => c.CertificateNumber.ToLower() == sc);
-        }
-        else if (isFinishedProduct && dto.ProductionFinishedProductId.HasValue && dto.ProductionFinishedProductId.Value > 0)
-        {
-            finalCert = await _db.LaboratoryFinalConformityCertificates
-                .Include(c => c.ProductionFinishedProduct)
-                    .ThenInclude(f => f.ProductionProcess)
-                        .ThenInclude(p => p.Materials)
-                .FirstOrDefaultAsync(c => c.ProductionFinishedProductId == dto.ProductionFinishedProductId.Value);
+            if (dto.LaboratoryCertificateId.HasValue && dto.LaboratoryCertificateId.Value > 0)
+            {
+                finalCert = await _db.LaboratoryFinalConformityCertificates
+                    .Include(c => c.ProductionFinishedProduct)
+                        .ThenInclude(f => f.ProductionProcess)
+                            .ThenInclude(p => p.Materials)
+                    .FirstOrDefaultAsync(c => c.Id == dto.LaboratoryCertificateId.Value);
+            }
+            else if (isFinishedProduct && !string.IsNullOrWhiteSpace(dto.SampleCode))
+            {
+                var sc = dto.SampleCode.Trim().ToLowerInvariant();
+                finalCert = await _db.LaboratoryFinalConformityCertificates
+                    .Include(c => c.ProductionFinishedProduct)
+                        .ThenInclude(f => f.ProductionProcess)
+                            .ThenInclude(p => p.Materials)
+                    .FirstOrDefaultAsync(c => c.CertificateNumber.ToLower() == sc);
+            }
+            else if (isFinishedProduct && dto.ProductionFinishedProductId.HasValue && dto.ProductionFinishedProductId.Value > 0)
+            {
+                finalCert = await _db.LaboratoryFinalConformityCertificates
+                    .Include(c => c.ProductionFinishedProduct)
+                        .ThenInclude(f => f.ProductionProcess)
+                            .ThenInclude(p => p.Materials)
+                    .FirstOrDefaultAsync(c => c.ProductionFinishedProductId == dto.ProductionFinishedProductId.Value);
+            }
         }
 
         LaboratoryRawMaterialReport? labReport = null;
-        if (finalCert == null)
+        if (qocShipment == null && finalCert == null && dto.LaboratoryReportId.HasValue && dto.LaboratoryReportId.Value > 0)
         {
-            if (dto.LaboratoryReportId.HasValue && dto.LaboratoryReportId.Value > 0)
+            return BadRequest(ApiResponse.Fail("تم نقل استلام وفحص المواد الخام الواردة إلى قسم ضبط الجودة (QOC Employee). يرجى اختيار شحنة مكتملة الفحص من قسم QOC بدلاً من الرقم المرجعي للمعمل."));
+        }
+
+        // Validate QOC selected batches up-front before opening transaction
+        List<(QocBatch Batch, decimal Weight, RawMaterial Material, string Classification, string? Notes)> validatedQocImports = new();
+        if (qocShipment != null)
+        {
+            if (dto.QocBatches == null || dto.QocBatches.Count == 0)
             {
-                labReport = await _db.LaboratoryRawMaterialReports
-                    .Include(r => r.RawMaterial)
-                    .FirstOrDefaultAsync(r => r.Id == dto.LaboratoryReportId.Value);
+                return BadRequest(ApiResponse.Fail("يجب اختيار دفعة مقبولة واحدة على الأقل وتسجيل وزنها للاستيراد."));
             }
-            else if (!string.IsNullOrWhiteSpace(dto.SampleCode))
+
+            var seenBatchIds = new HashSet<int>();
+            foreach (var bIn in dto.QocBatches)
             {
-                var sc = dto.SampleCode.Trim().ToLowerInvariant();
-                labReport = await _db.LaboratoryRawMaterialReports
-                    .Include(r => r.RawMaterial)
-                    .FirstOrDefaultAsync(r => r.SampleCode != null && r.SampleCode.ToLower() == sc);
+                if (!seenBatchIds.Add(bIn.QocBatchId))
+                {
+                    return BadRequest(ApiResponse.Fail("تم تكرار نفس الدفعة في طلب الاستيراد. لا يُسمح باستيراد الدفعة مرتين."));
+                }
+
+                var qBatch = qocShipment.Batches.FirstOrDefault(b => b.Id == bIn.QocBatchId);
+                if (qBatch == null)
+                {
+                    return BadRequest(ApiResponse.Fail($"الدفعة ذات المعرف #{bIn.QocBatchId} غير تابعة للشحنة ({qocShipment.ShipmentNumber})."));
+                }
+
+                var computedStatus = QocController.ComputeBatchInspectionStatus(qBatch.TestResults);
+                if (computedStatus != QocConstants.BatchInspectionStatus.Accepted || qBatch.InspectionStatus != QocConstants.BatchInspectionStatus.Accepted)
+                {
+                    return BadRequest(ApiResponse.Fail($"الدفعة ({qBatch.BatchNumber}) غير مقبولة في فحص ضبط الجودة ({QocConstants.BatchInspectionStatus.ToArabic(computedStatus)}) ولا يمكن إدخالها إلى المخزون القابل للاستخدام."));
+                }
+
+                if (qBatch.IsImportedToWarehouse || await _db.WarehouseBatches.AnyAsync(wb => wb.QocBatchId == qBatch.Id))
+                {
+                    return BadRequest(ApiResponse.Fail($"تم استيراد الدفعة ({qBatch.BatchNumber}) مسبقاً إلى المستودع. لا يُسمح بتكرار الاستيراد."));
+                }
+
+                if (bIn.Weight <= 0)
+                {
+                    return BadRequest(ApiResponse.Fail($"يجب إدخال وزن صحيح أكبر من الصفر للدفعة ({qBatch.BatchNumber})."));
+                }
+
+                // Enforce shipment/batch material from QOC (Warehouse must not manually override QOC material)
+                int? qocAssignedMatId = qBatch.RawMaterialId ?? qocShipment.RawMaterialId;
+                if (qocAssignedMatId.HasValue && qocAssignedMatId.Value > 0 &&
+                    bIn.RawMaterialId.HasValue && bIn.RawMaterialId.Value > 0 &&
+                    bIn.RawMaterialId.Value != qocAssignedMatId.Value)
+                {
+                    return BadRequest(ApiResponse.Fail($"لا يُسمح بتغيير نوع المادة للدفعة ({qBatch.BatchNumber}). يتم استرجاع المادة تلقائياً من شحنة ضبط الجودة ({qocShipment.MaterialName ?? qBatch.MaterialName})."));
+                }
+
+                int? targetMatId = qocAssignedMatId ?? bIn.RawMaterialId;
+                RawMaterial? rawMat = null;
+                if (targetMatId.HasValue && targetMatId.Value > 0)
+                {
+                    rawMat = await _db.RawMaterials.FirstOrDefaultAsync(m => m.Id == targetMatId.Value);
+                }
+                if (rawMat == null)
+                {
+                    return BadRequest(ApiResponse.Fail($"يجب تحديد المادة الخام للدفعة ({qBatch.BatchNumber}) قبل الاستيراد."));
+                }
+
+                var effectiveClass = !string.IsNullOrWhiteSpace(bIn.MaterialClassification)
+                    ? bIn.MaterialClassification.Trim().ToUpperInvariant()
+                    : (!string.IsNullOrWhiteSpace(rawMat.MaterialType) ? rawMat.MaterialType.Trim().ToUpperInvariant() : materialType);
+                if (effectiveClass != MaterialProcessType.Mechanical && effectiveClass != MaterialProcessType.Chemical)
+                {
+                    effectiveClass = MaterialProcessType.Mechanical;
+                }
+
+                validatedQocImports.Add((qBatch, Math.Round(bIn.Weight, 3), rawMat, effectiveClass, bIn.Notes?.Trim()));
             }
-            else if (dto.ProductionReferenceNumber.HasValue && dto.ProductionReferenceNumber.Value > 0)
-            {
-                labReport = await _db.LaboratoryRawMaterialReports
-                    .Include(r => r.RawMaterial)
-                    .FirstOrDefaultAsync(r => r.ProductionReferenceNumber == dto.ProductionReferenceNumber.Value);
-            }
+
+            // Force supplier identity from QOC (never trust tampered client input)
+            source = qocShipment.SupplierName;
+            materialType = validatedQocImports[0].Classification;
         }
 
         decimal remainingAvailable = 0m;
@@ -2456,12 +2567,12 @@ public class StorageController : ControllerBase
                 source = labReport.SupplierName.Trim();
             }
         }
-        else
+        else if (qocShipment == null)
         {
             // Legacy / Direct Item validation fallback
             if (dto.Items == null || dto.Items.Count == 0)
             {
-                return BadRequest(ApiResponse.Fail("يجب اختيار رقم عينة معتمد من المعمل أو تحديد صنف وارد واحد على الأقل."));
+                return BadRequest(ApiResponse.Fail("يجب اختيار شحنة مكتملة الفحص من قسم ضبط الجودة (QOC) أو شهادة منتج نهائي معتمد."));
             }
         }
 
@@ -2572,8 +2683,13 @@ public class StorageController : ControllerBase
                 IsDiscrepancyFlagged = isFlagged,
                 DiscrepancyExplanation = dto.DiscrepancyExplanation?.Trim(),
                 TransportationId = dto.TransportationId,
+                QocShipmentId = qocShipment?.Id,
+                QocShipmentNumber = qocShipment != null ? (qocShipment.ShipmentReference ?? qocShipment.ShipmentNumber) : null,
+                QocShipmentReference = qocShipment?.ShipmentReference,
+                SupplierShipmentSequence = qocShipment?.SupplierShipmentSequence,
+                SupplierCode = qocShipment?.SupplierCode,
                 ProductionReferenceNumber = finalCert != null ? (finalCert.ProductionReferenceNumber > 0 ? finalCert.ProductionReferenceNumber : (finalCert.ProductionFinishedProduct?.ProductionOrderId ?? 0)) : (labReport != null ? labReport.ProductionReferenceNumber : (dto.ProductionReferenceNumber ?? 0)),
-                SampleCode = finalCert != null ? finalCert.CertificateNumber : (labReport != null ? (labReport.SampleCode ?? $"SMP-{labReport.SampleNumber:D4}") : dto.SampleCode),
+                SampleCode = qocShipment != null ? (qocShipment.ShipmentReference ?? qocShipment.ShipmentNumber) : (finalCert != null ? finalCert.CertificateNumber : (labReport != null ? (labReport.SampleCode ?? $"SMP-{labReport.SampleNumber:D4}") : dto.SampleCode)),
                 ProductionOrderId = finalCert != null ? (finalCert.ProductionOrderId ?? finalCert.ProductionFinishedProduct?.ProductionOrderId) : null,
                 ProductionProcessId = finalCert != null ? (finalCert.ProductionProcessId ?? finalCert.ProductionFinishedProduct?.ProductionProcessId) : null,
                 ManufactureNumber = finalCert != null ? (finalCert.ManufactureNumber ?? finalCert.ProductionFinishedProduct?.ManufactureNumber) : null,
@@ -2601,7 +2717,83 @@ public class StorageController : ControllerBase
             var createdBatches = new List<WarehouseBatch>();
             var createdItems = new List<StorageOperationItem>();
 
-            if (finalCert != null && resolvedBatches.Count > 0)
+            if (qocShipment != null && validatedQocImports.Count > 0)
+            {
+                for (int idx = 0; idx < validatedQocImports.Count; idx++)
+                {
+                    var (qBatch, weight, rawMat, batchClass, batchNotes) = validatedQocImports[idx];
+
+                    var batch = new WarehouseBatch
+                    {
+                        LaboratoryReportId = null,
+                        QocShipmentId = qocShipment.Id,
+                        QocBatchId = qBatch.Id,
+                        QocShipmentReference = qocShipment.ShipmentReference,
+                        SupplierShipmentSequence = qocShipment.SupplierShipmentSequence,
+                        SupplierCode = qocShipment.SupplierCode,
+                        QocInspectionStatus = QocConstants.BatchInspectionStatus.Accepted,
+                        ProductionReferenceNumber = 0,
+                        SampleCode = qocShipment.ShipmentReference ?? qocShipment.ShipmentNumber,
+                        BatchNumber = qBatch.BatchNumber,
+                        RawMaterialId = rawMat.Id,
+                        MaterialName = rawMat.Name,
+                        MaterialClassification = batchClass,
+                        SupplierName = qocShipment.SupplierName,
+                        StorageLocationId = location.Id,
+                        InitialQuantity = weight,
+                        CurrentQuantity = weight,
+                        StorageOperationId = op.Id,
+                        ImportDate = txDate,
+                        Status = "APPROVED",
+                        IsActive = true,
+                        CreatedAt = DateTime.UtcNow,
+                        CreatedBy = userName,
+                        CreatedByUserId = userId,
+                        Notes = batchNotes ?? $"استيراد دفعة مقبولة من ضبط الجودة - مرجع {qocShipment.ShipmentReference ?? qocShipment.ShipmentNumber} ({qocShipment.SupplierShipmentSequence ?? qocShipment.SupplierCode})"
+                    };
+                    await _db.WarehouseBatches.AddAsync(batch);
+                    await _db.SaveChangesAsync();
+
+                    var opItem = new StorageOperationItem
+                    {
+                        StorageOperationId = op.Id,
+                        RawMaterialId = rawMat.Id,
+                        WarehouseBatchId = batch.Id,
+                        QocShipmentId = qocShipment.Id,
+                        QocBatchId = qBatch.Id,
+                        BatchNumber = qBatch.BatchNumber,
+                        SampleCode = qocShipment.ShipmentReference ?? qocShipment.ShipmentNumber,
+                        ProductionReferenceNumber = 0,
+                        MaterialName = rawMat.Name,
+                        Quantity = weight,
+                        TrackingNumber = $"IMP-{txDate:yyyy}-{txNumber:D4}-Q{idx + 1}",
+                        Notes = batchNotes
+                    };
+                    await _db.StorageOperationItems.AddAsync(opItem);
+                    await _db.SaveChangesAsync();
+
+                    batch.StorageOperationItemId = opItem.Id;
+
+                    qBatch.IsImportedToWarehouse = true;
+                    qBatch.ImportedAt = DateTime.UtcNow;
+                    qBatch.WarehouseBatchId = batch.Id;
+                    qBatch.StorageOperationId = op.Id;
+                    if (!qBatch.RawMaterialId.HasValue)
+                    {
+                        qBatch.RawMaterialId = rawMat.Id;
+                        qBatch.MaterialName = rawMat.Name;
+                        qBatch.MaterialClassification = batchClass;
+                    }
+
+                    createdBatches.Add(batch);
+                    createdItems.Add(opItem);
+                }
+
+                await _db.SaveChangesAsync();
+                qocShipment.WarehouseImportStatus = QocController.ComputeShipmentImportStatus(qocShipment);
+                await _db.SaveChangesAsync();
+            }
+            else if (finalCert != null && resolvedBatches.Count > 0)
             {
                 var fpName = (!string.IsNullOrWhiteSpace(finalCert.FinalProductName) ? finalCert.FinalProductName : "منتج نهائي").Trim();
                 var rawMat = await _db.RawMaterials.FirstOrDefaultAsync(m => m.Name.ToLower() == fpName.ToLower());
@@ -2847,6 +3039,25 @@ public class StorageController : ControllerBase
             {
                 op.ApprovalStatus = "APPROVED";
                 op.IsInventoryPosted = true;
+            }
+
+            if (qocShipment != null)
+            {
+                try
+                {
+                    await _hubContext.Clients.All.SendAsync("OnQocShipmentChanged", new
+                    {
+                        Action = "SHIPMENT_IMPORTED",
+                        ShipmentId = qocShipment.Id,
+                        ShipmentNumber = qocShipment.ShipmentNumber,
+                        ImportStatus = qocShipment.WarehouseImportStatus,
+                        Timestamp = DateTime.UtcNow
+                    });
+                }
+                catch (Exception exQocSig)
+                {
+                    _logger.LogWarning(exQocSig, "Failed to notify QOC shipment import change.");
+                }
             }
 
             _logger.LogInformation("Import Storage Operation #{TxNumber} (ID: {Id}) with {BatchesCount} batches auto-approved successfully.",
@@ -3698,65 +3909,48 @@ public class StorageController : ControllerBase
     }
 
     /// <summary>
-    /// Retrieve compliant, approved Laboratory references eligible for Warehouse Import with batch division.
-    /// Only displays materials that have passed Laboratory compliance and have unallocated accepted quantities remaining.
+    /// Retrieve completed QOC shipments available for Warehouse Import (read-only for Warehouse).
+    /// </summary>
+    [HttpGet("qoc-shipments")]
+    [ProducesResponseType(typeof(ApiResponse<List<QocShipmentDto>>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetCompletedQocShipments([FromQuery] bool includeClosed = true)
+    {
+        var list = await QocController.QueryCompletedShipmentsForWarehouseAsync(_db, includeClosed);
+        return Ok(ApiResponse<List<QocShipmentDto>>.Ok(list));
+    }
+
+    [HttpGet("qoc-shipments/{id:int}")]
+    [ProducesResponseType(typeof(ApiResponse<QocShipmentDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetCompletedQocShipmentById(int id)
+    {
+        var shipment = await _db.QocShipments
+            .AsNoTracking()
+            .Include(s => s.Batches)
+                .ThenInclude(b => b.TestResults)
+            .Include(s => s.Batches)
+                .ThenInclude(b => b.WarehouseBatch)
+            .FirstOrDefaultAsync(s => s.Id == id && s.InspectionStatus == QocConstants.ShipmentInspectionStatus.Completed);
+
+        if (shipment == null)
+        {
+            return NotFound(ApiResponse.Fail("الشحنة غير موجودة أو لم يكتمل فحص ضبط الجودة (QOC) لها بعد."));
+        }
+
+        return Ok(ApiResponse<QocShipmentDto>.Ok(QocController.MapShipmentToDto(shipment)));
+    }
+
+    /// <summary>
+    /// Retrieve compliant, approved Laboratory references eligible for Warehouse Import.
+    /// Incoming raw-material inspection has moved to QOC Employee (/api/storage/qoc-shipments);
+    /// this endpoint now returns certified Finished Products from Laboratory only.
     /// </summary>
     [HttpGet("compliant-references")]
+    [HttpGet("certified-finished-products")]
     [ProducesResponseType(typeof(ApiResponse<List<WarehouseCompliantReferenceDto>>), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetCompliantLaboratoryReferences()
     {
-        var reports = await _db.LaboratoryRawMaterialReports
-            .AsNoTracking()
-            .Include(r => r.RawMaterial)
-            .Where(r => r.ApprovalStatus == "APPROVED" &&
-                        r.ComplyStatus == "COMPLY" &&
-                        r.InspectionDecision != "REJECTED" &&
-                        r.AcceptedQuantity > 0)
-            .OrderByDescending(r => r.ProductionReferenceNumber)
-            .Take(150)
-            .ToListAsync();
-
-        var reportIds = reports.Select(r => r.Id).ToList();
-        var allocatedGrouped = await _db.WarehouseBatches
-            .AsNoTracking()
-            .Where(b => b.LaboratoryReportId.HasValue && reportIds.Contains(b.LaboratoryReportId.Value) && b.Status != "REJECTED")
-            .GroupBy(b => b.LaboratoryReportId!.Value)
-            .Select(g => new { LabId = g.Key, Allocated = g.Sum(x => x.InitialQuantity) })
-            .ToDictionaryAsync(x => x.LabId, x => x.Allocated);
-
         var result = new List<WarehouseCompliantReferenceDto>();
-        foreach (var r in reports)
-        {
-            allocatedGrouped.TryGetValue(r.Id, out var allocated);
-            var remaining = Math.Round(r.AcceptedQuantity - allocated, 3);
-            if (remaining > 0)
-            {
-                result.Add(new WarehouseCompliantReferenceDto
-                {
-                    LaboratoryReportId = r.Id,
-                    ProductionReferenceNumber = r.ProductionReferenceNumber,
-                    SampleNumber = r.SampleNumber,
-                    SampleCode = !string.IsNullOrWhiteSpace(r.SampleCode) ? r.SampleCode : (r.ProductionReferenceNumber > 0 ? $"REF-{r.ProductionReferenceNumber:D4}" : $"SMP-{r.SampleNumber:D4}"),
-                    MaterialName = !string.IsNullOrWhiteSpace(r.SampleName) ? r.SampleName : (r.RawMaterial != null ? r.RawMaterial.Name : r.RawMaterialDescription),
-                    MaterialClassification = r.MaterialClassification ?? "MECHANICAL",
-                    SupplierName = !string.IsNullOrWhiteSpace(r.SupplierName) ? r.SupplierName : "داخلي",
-                    ReceivedQuantity = r.ReceivedQuantity,
-                    AcceptedQuantity = r.AcceptedQuantity,
-                    AlreadyAllocatedQuantity = allocated,
-                    RemainingAvailableQuantity = remaining,
-                    ComplyStatus = r.ComplyStatus,
-                    InspectionDecision = r.InspectionDecision,
-                    ApprovalStatus = r.ApprovalStatus,
-                    AnalysisDateTime = r.AnalysisDateTime,
-                    SampleReceivedDate = r.SampleReceivedDate,
-                    RawMaterialId = r.RawMaterialId ?? r.RawMaterial?.Id,
-                    AttachmentPath = r.AttachmentPath,
-                    AttachmentFileName = r.AttachmentFileName,
-                    Notes = r.Notes,
-                    IsFinishedProduct = false
-                });
-            }
-        }
 
         // Include certified finished products that have passed BOTH Physical and Chemical Laboratory approvals
         var finalCerts = await _db.LaboratoryFinalConformityCertificates
@@ -4350,10 +4544,15 @@ public class StorageController : ControllerBase
             // Perform inventory updates per operation type
             if (opType == "IMPORT")
             {
-                // Activate batches created for this import operation
+                // Activate batches created for this import operation (never activate rejected QOC batches!)
                 var batches = await db.WarehouseBatches.Where(b => b.StorageOperationId == op.Id).ToListAsync();
                 foreach (var b in batches)
                 {
+                    if (b.QocInspectionStatus == QocConstants.BatchInspectionStatus.Rejected || b.Status == "REJECTED")
+                    {
+                        b.IsActive = false;
+                        continue;
+                    }
                     b.Status = "APPROVED";
                     b.CurrentQuantity = b.InitialQuantity;
                     b.IsActive = true;
@@ -4941,6 +5140,12 @@ public class StorageController : ControllerBase
         {
             Id = b.Id,
             LaboratoryReportId = b.LaboratoryReportId,
+            QocShipmentId = b.QocShipmentId,
+            QocBatchId = b.QocBatchId,
+            QocShipmentReference = b.QocShipmentReference,
+            SupplierShipmentSequence = b.SupplierShipmentSequence,
+            SupplierCode = b.SupplierCode,
+            QocInspectionStatus = b.QocInspectionStatus,
             ProductionReferenceNumber = b.ProductionReferenceNumber,
             SampleCode = b.SampleCode,
             BatchNumber = b.BatchNumber,
@@ -5063,6 +5268,11 @@ public class StorageController : ControllerBase
             ManufactureNumber = op.ManufactureNumber,
             ExportType = op.ExportType,
             SampleCode = op.SampleCode,
+            QocShipmentId = op.QocShipmentId,
+            QocShipmentNumber = op.QocShipmentNumber,
+            QocShipmentReference = op.QocShipmentReference,
+            SupplierShipmentSequence = op.SupplierShipmentSequence,
+            SupplierCode = op.SupplierCode,
             SelectionMode = op.SelectionMode,
             Batches = (op.CreatedBatches ?? new List<WarehouseBatch>()).Select(MapBatchToDto).ToList(),
             Source = op.Source,

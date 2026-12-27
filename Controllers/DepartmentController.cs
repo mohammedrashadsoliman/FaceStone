@@ -41,6 +41,7 @@ public class DepartmentController : ControllerBase
         var hasControlMonitoring = !isAuth || AppRoles.HasControlMonitoringAccess(role);
         var hasAttendance = !isAuth || AppRoles.HasAttendanceAccess(role);
         var hasLaboratory = !isAuth || AppRoles.HasLaboratoryAccess(role);
+        var hasQoc = !isAuth || AppRoles.HasQocAccess(role);
         var hasProduction = !isAuth || AppRoles.HasProductionAccess(role);
         var hasCoordination = !isAuth || AppRoles.HasCoordinationAccess(role);
         var hasItAdmin = isAuth && AppRoles.IsItAdministrator(role);
@@ -65,6 +66,20 @@ public class DepartmentController : ControllerBase
             });
         }
 
+        if (hasQoc)
+        {
+            departments.Add(new DepartmentSummaryDto
+            {
+                Id = "qoc",
+                Name = "QOC",
+                DisplayName = "QOC Employee (موظف ضبط الجودة)",
+                Description = "Incoming raw-material supplier selection, shipment registration, batch number generation, and mandatory quality tests.",
+                Icon = "qoc",
+                IsAvailable = true,
+                Route = "/qoc"
+            });
+        }
+
         if (hasLaboratory)
         {
             departments.Add(new DepartmentSummaryDto
@@ -72,7 +87,7 @@ public class DepartmentController : ControllerBase
                 Id = "laboratory",
                 Name = "LABORATORY",
                 DisplayName = "Laboratory Department (قسم المعمل)",
-                Description = "Raw material inspection, production reference origin, in-process testing, and final product conformity certificates.",
+                Description = "Final product testing, conformity certificates, and production orders using accepted warehouse batches.",
                 Icon = "laboratory",
                 IsAvailable = true,
                 Route = defaultLabRoute
@@ -191,6 +206,7 @@ public class DepartmentController : ControllerBase
  HasControlMonitoringAccess = false,
             HasAttendanceAccess = hasAttendance,
             HasLaboratoryAccess = hasLaboratory,
+            HasQocAccess = hasQoc,
             HasPhysicalLabAccess = hasPhysicalLab,
             HasChemicalLabAccess = hasChemicalLab,
             HasProductionAccess = hasProduction,
@@ -639,6 +655,52 @@ public class DepartmentController : ControllerBase
         }
 
         return Ok(ApiResponse.Ok("FaceStone Laboratory Department."));
+    }
+
+    /// <summary>
+    /// Backend authorization guard for QOC Employee department.
+    /// Returns 200 OK for CEO, IT, and QOC_EMPLOYEE.
+    /// </summary>
+    [HttpGet("qoc")]
+    [HttpGet("/api/departments/qoc")]
+    [Authorize(Policy = "QocAccess")]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status403Forbidden)]
+    public IActionResult VerifyQocAccess()
+    {
+        return Ok(ApiResponse.Ok(new
+        {
+            hasQocAccess = true,
+            department = "QOC"
+        }, "Access Granted: Authorized for QOC Department."));
+    }
+
+    /// <summary>
+    /// Direct SPA route handler for /qoc and /qoc/{*subpath}.
+    /// </summary>
+    [HttpGet("/qoc")]
+    [HttpGet("/qoc/{*subpath}")]
+    public IActionResult HandleQocDirect(string? subpath = null)
+    {
+        if (ShouldServeSpaHtml())
+        {
+            return ServeSpaIndex();
+        }
+
+        if (!User.Identity?.IsAuthenticated ?? true)
+        {
+            return Unauthorized(ApiResponse.Fail("Authentication required to access QOC."));
+        }
+
+        var role = User.FindFirst(ClaimTypes.Role)?.Value ?? string.Empty;
+        if (!AppRoles.HasQocAccess(role))
+        {
+            _logger.LogWarning("Access Denied to /qoc for user role: {Role}", role);
+            return StatusCode(StatusCodes.Status403Forbidden,
+                ApiResponse.Fail("Access Denied: QOC department is restricted to QOC Employee, IT, and CEO."));
+        }
+
+        return Ok(ApiResponse.Ok("FaceStone QOC Department."));
     }
 
     /// <summary>

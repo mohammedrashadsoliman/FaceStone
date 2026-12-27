@@ -62,6 +62,14 @@ public class FaceStoneDbContext : DbContext
     public DbSet<LaboratoryInProcessReport> LaboratoryInProcessReports => Set<LaboratoryInProcessReport>();
     public DbSet<LaboratoryFinalConformityCertificate> LaboratoryFinalConformityCertificates => Set<LaboratoryFinalConformityCertificate>();
 
+    // QOC (Quality Control - Raw Material Incoming Inspection) Department Entities
+    public DbSet<QocSupplier> QocSuppliers => Set<QocSupplier>();
+    public DbSet<QocSequence> QocSequences => Set<QocSequence>();
+    public DbSet<QocSupplierSequence> QocSupplierSequences => Set<QocSupplierSequence>();
+    public DbSet<QocShipment> QocShipments => Set<QocShipment>();
+    public DbSet<QocBatch> QocBatches => Set<QocBatch>();
+    public DbSet<QocBatchTestResult> QocBatchTestResults => Set<QocBatchTestResult>();
+
     // Production Department Entities
     public DbSet<ProductionSequence> ProductionSequences => Set<ProductionSequence>();
     public DbSet<ProductionOrder> ProductionOrders => Set<ProductionOrder>();
@@ -1600,15 +1608,25 @@ public class FaceStoneDbContext : DbContext
             entity.ToTable("WarehouseBatches");
             entity.HasKey(e => e.Id);
 
-            entity.HasIndex(e => e.BatchNumber).IsUnique();
+            entity.HasIndex(e => e.BatchNumber)
+                  .IsUnique()
+                  .HasFilter("[QocBatchId] IS NULL");
             entity.HasIndex(e => e.SampleCode);
             entity.HasIndex(e => e.ProductionReferenceNumber);
             entity.HasIndex(e => e.LaboratoryReportId);
             entity.HasIndex(e => e.StorageLocationId);
             entity.HasIndex(e => e.RawMaterialId);
             entity.HasIndex(e => e.Status);
+            entity.HasIndex(e => e.QocShipmentId);
+            entity.HasIndex(e => e.QocBatchId)
+                  .IsUnique()
+                  .HasFilter("[QocBatchId] IS NOT NULL");
 
             entity.Property(e => e.BatchNumber).HasMaxLength(100).IsRequired();
+            entity.Property(e => e.QocShipmentReference).HasMaxLength(30);
+            entity.Property(e => e.SupplierShipmentSequence).HasMaxLength(30);
+            entity.Property(e => e.SupplierCode).HasMaxLength(10);
+            entity.Property(e => e.QocInspectionStatus).HasMaxLength(30);
             entity.Property(e => e.SampleCode).HasMaxLength(50).IsRequired();
             entity.Property(e => e.MaterialName).HasMaxLength(250).IsRequired();
             entity.Property(e => e.MaterialClassification).HasMaxLength(50).HasDefaultValue("MECHANICAL").IsRequired();
@@ -1667,6 +1685,192 @@ public class FaceStoneDbContext : DbContext
                   .WithMany()
                   .HasForeignKey(e => e.ProductionProcessId)
                   .OnDelete(DeleteBehavior.SetNull);
+
+            entity.HasOne(e => e.QocShipment)
+                  .WithMany()
+                  .HasForeignKey(e => e.QocShipmentId)
+                  .IsRequired(false)
+                  .OnDelete(DeleteBehavior.NoAction);
+
+            entity.HasOne(e => e.QocBatch)
+                  .WithMany()
+                  .HasForeignKey(e => e.QocBatchId)
+                  .IsRequired(false)
+                  .OnDelete(DeleteBehavior.NoAction);
+        });
+
+        modelBuilder.Entity<StorageOperation>(entity =>
+        {
+            entity.HasIndex(e => e.QocShipmentId);
+            entity.HasIndex(e => e.QocShipmentReference);
+            entity.Property(e => e.QocShipmentNumber).HasMaxLength(50);
+            entity.Property(e => e.QocShipmentReference).HasMaxLength(30);
+            entity.Property(e => e.SupplierShipmentSequence).HasMaxLength(30);
+            entity.Property(e => e.SupplierCode).HasMaxLength(10);
+            entity.HasOne(e => e.QocShipment)
+                  .WithMany()
+                  .HasForeignKey(e => e.QocShipmentId)
+                  .IsRequired(false)
+                  .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelBuilder.Entity<QocSequence>(entity =>
+        {
+            entity.ToTable("QocSequences");
+            entity.HasKey(e => e.SequenceName);
+            entity.Property(e => e.SequenceName).HasMaxLength(50);
+            entity.Property(e => e.NextValue).HasDefaultValue(1);
+            entity.Property(e => e.UpdatedAt).HasDefaultValueSql("GETUTCDATE()");
+        });
+
+        modelBuilder.Entity<QocSupplierSequence>(entity =>
+        {
+            entity.ToTable("QocSupplierSequences");
+            entity.HasKey(e => e.QocSupplierId);
+            entity.Property(e => e.NextSequenceNumber).HasDefaultValue(1);
+            entity.Property(e => e.UpdatedAt).HasDefaultValueSql("GETUTCDATE()");
+            entity.HasOne(e => e.QocSupplier)
+                  .WithOne()
+                  .HasForeignKey<QocSupplierSequence>(e => e.QocSupplierId)
+                  .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<QocSupplier>(entity =>
+        {
+            entity.ToTable("QocSuppliers");
+            entity.HasKey(e => e.Id);
+            entity.HasIndex(e => e.Code).IsUnique();
+            entity.Property(e => e.Code).HasMaxLength(10).IsRequired();
+            entity.Property(e => e.NameAr).HasMaxLength(150).IsRequired();
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("GETUTCDATE()");
+            entity.HasOne(e => e.LinkedSupplier)
+                  .WithMany()
+                  .HasForeignKey(e => e.LinkedSupplierId)
+                  .IsRequired(false)
+                  .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelBuilder.Entity<QocShipment>(entity =>
+        {
+            entity.ToTable("QocShipments");
+            entity.HasKey(e => e.Id);
+            entity.HasIndex(e => e.ShipmentNumber).IsUnique();
+            entity.HasIndex(e => e.ShipmentReference)
+                  .IsUnique()
+                  .HasFilter("[ShipmentReference] IS NOT NULL");
+            entity.HasIndex(e => e.SupplierShipmentSequence)
+                  .IsUnique()
+                  .HasFilter("[SupplierShipmentSequence] IS NOT NULL");
+            entity.HasIndex(e => new { e.QocSupplierId, e.SupplierShipmentSequenceNumber })
+                  .IsUnique()
+                  .HasFilter("[SupplierShipmentSequenceNumber] IS NOT NULL");
+            entity.HasIndex(e => e.QocSupplierId);
+            entity.HasIndex(e => e.RawMaterialId);
+            entity.HasIndex(e => e.InspectionStatus);
+            entity.HasIndex(e => e.WarehouseImportStatus);
+            entity.HasIndex(e => e.RegistrationDate);
+
+            entity.Property(e => e.ShipmentNumber).HasMaxLength(50).IsRequired();
+            entity.Property(e => e.ShipmentReference).HasMaxLength(30);
+            entity.Property(e => e.SupplierShipmentSequence).HasMaxLength(30);
+            entity.Property(e => e.SupplierCode).HasMaxLength(10).IsRequired();
+            entity.Property(e => e.SupplierName).HasMaxLength(150).IsRequired();
+            entity.Property(e => e.MaterialName).HasMaxLength(250);
+            entity.Property(e => e.MaterialClassification).HasMaxLength(50);
+            entity.Property(e => e.Notes).HasMaxLength(1000);
+            entity.Property(e => e.InspectionStatus).HasMaxLength(40).HasDefaultValue("AWAITING_INSPECTION").IsRequired();
+            entity.Property(e => e.WarehouseImportStatus).HasMaxLength(40).HasDefaultValue("AWAITING_QOC_INSPECTION").IsRequired();
+            entity.Property(e => e.CompletedBy).HasMaxLength(150);
+            entity.Property(e => e.CreatedBy).HasMaxLength(150).IsRequired();
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("GETUTCDATE()");
+
+            entity.HasOne(e => e.QocSupplier)
+                  .WithMany(s => s.Shipments)
+                  .HasForeignKey(e => e.QocSupplierId)
+                  .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(e => e.RawMaterial)
+                  .WithMany()
+                  .HasForeignKey(e => e.RawMaterialId)
+                  .IsRequired(false)
+                  .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<QocBatch>(entity =>
+        {
+            entity.ToTable("QocBatches");
+            entity.HasKey(e => e.Id);
+            entity.HasIndex(e => e.BatchNumber);
+            entity.HasIndex(e => e.QocShipmentId);
+            entity.HasIndex(e => e.QocSupplierId);
+            entity.HasIndex(e => e.InspectionStatus);
+            entity.HasIndex(e => e.IsImportedToWarehouse);
+
+            entity.Property(e => e.SupplierCode).HasMaxLength(10).IsRequired();
+            entity.Property(e => e.SupplierName).HasMaxLength(150).IsRequired();
+            entity.Property(e => e.BatchSequenceInput).HasMaxLength(50).IsRequired();
+            entity.Property(e => e.BatchNumber).HasMaxLength(100).IsRequired();
+            entity.Property(e => e.MaterialName).HasMaxLength(250);
+            entity.Property(e => e.MaterialClassification).HasMaxLength(50);
+            entity.Property(e => e.InspectionStatus).HasMaxLength(30).HasDefaultValue("PENDING").IsRequired();
+            entity.Property(e => e.Notes).HasMaxLength(1000);
+            entity.Property(e => e.CreatedBy).HasMaxLength(150).IsRequired();
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("GETUTCDATE()");
+
+            entity.HasOne(e => e.QocShipment)
+                  .WithMany(s => s.Batches)
+                  .HasForeignKey(e => e.QocShipmentId)
+                  .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(e => e.QocSupplier)
+                  .WithMany(s => s.Batches)
+                  .HasForeignKey(e => e.QocSupplierId)
+                  .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(e => e.RawMaterial)
+                  .WithMany()
+                  .HasForeignKey(e => e.RawMaterialId)
+                  .IsRequired(false)
+                  .OnDelete(DeleteBehavior.SetNull);
+
+            entity.HasOne(e => e.WarehouseBatch)
+                  .WithMany()
+                  .HasForeignKey(e => e.WarehouseBatchId)
+                  .IsRequired(false)
+                  .OnDelete(DeleteBehavior.SetNull);
+
+            entity.HasOne(e => e.StorageOperation)
+                  .WithMany()
+                  .HasForeignKey(e => e.StorageOperationId)
+                  .IsRequired(false)
+                  .OnDelete(DeleteBehavior.NoAction);
+        });
+
+        modelBuilder.Entity<QocBatchTestResult>(entity =>
+        {
+            entity.ToTable("QocBatchTestResults");
+            entity.HasKey(e => e.Id);
+            entity.HasIndex(e => new { e.QocBatchId, e.TestType }).IsUnique();
+            entity.HasIndex(e => e.QocShipmentId);
+            entity.HasIndex(e => e.Result);
+
+            entity.Property(e => e.TestType).HasMaxLength(40).IsRequired();
+            entity.Property(e => e.TestNameAr).HasMaxLength(100).IsRequired();
+            entity.Property(e => e.Result).HasMaxLength(20).HasDefaultValue("PENDING").IsRequired();
+            entity.Property(e => e.Notes).HasMaxLength(500);
+            entity.Property(e => e.TestedBy).HasMaxLength(150);
+            entity.Property(e => e.UpdatedAt).HasDefaultValueSql("GETUTCDATE()");
+
+            entity.HasOne(e => e.QocBatch)
+                  .WithMany(b => b.TestResults)
+                  .HasForeignKey(e => e.QocBatchId)
+                  .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(e => e.QocShipment)
+                  .WithMany()
+                  .HasForeignKey(e => e.QocShipmentId)
+                  .OnDelete(DeleteBehavior.NoAction);
         });
 
         modelBuilder.Entity<StorageOperationItem>(entity =>
@@ -1703,6 +1907,7 @@ public class FaceStoneDbContext : DbContext
             entity.HasIndex(e => e.RawMaterialId);
             entity.HasIndex(e => e.WarehouseBatchId);
             entity.HasIndex(e => e.BatchNumber);
+            entity.HasIndex(e => e.QocBatchId);
         });
 
         modelBuilder.Entity<StorageInventoryLedger>(entity =>
@@ -1964,6 +2169,14 @@ public class FaceStoneDbContext : DbContext
             entity.Property(e => e.ChemicalApprovalStatus).HasMaxLength(50).HasDefaultValue("PENDING").IsRequired();
             entity.Property(e => e.ChemicalApprovedBy).HasMaxLength(150);
             entity.Property(e => e.OverallStatus).HasMaxLength(50).HasDefaultValue("PENDING_PHYSICAL").IsRequired();
+            entity.Property(e => e.TestedMaterialWeight).HasPrecision(18, 3);
+            entity.Property(e => e.LabManagerName).HasMaxLength(150);
+            entity.Property(e => e.LabManagerSignature).HasMaxLength(150);
+            entity.Property(e => e.ComplyStatus).HasMaxLength(30);
+            entity.Property(e => e.QuantityConfirmationPath).HasMaxLength(500);
+            entity.Property(e => e.QuantityConfirmationFileName).HasMaxLength(255);
+            entity.Property(e => e.QuantityConfirmationFileType).HasMaxLength(100);
+            entity.Property(e => e.QuantityConfirmationFileSize).HasDefaultValue(0L);
             entity.Property(e => e.ReviewedBy).HasMaxLength(150);
             entity.Property(e => e.RejectionReason).HasMaxLength(1000);
             entity.Property(e => e.CreatedBy).HasMaxLength(150).IsRequired();

@@ -82,6 +82,7 @@ class ChatApp {
     this.ensureFinanceElementsInDom();
     this.ensureControlMonitoringElementsInDom();
     this.ensureLaboratoryElementsInDom();
+    this.ensureQocElementsInDom();
     this.ensureProductionElementsInDom();
     this.ensureCoordinationElementsInDom();
     this.ensureItAdminElementsInDom();
@@ -281,6 +282,14 @@ class ChatApp {
     });
 
     this.laboratoryBackBtn?.addEventListener('click', () => {
+      this.backToDepartments();
+    });
+
+    this.btnEnterQoc?.addEventListener('click', () => {
+      this.enterDepartment('qoc');
+    });
+
+    this.qocBackBtn?.addEventListener('click', () => {
       this.backToDepartments();
     });
 
@@ -872,6 +881,18 @@ class ChatApp {
       }
     }
 
+    if (this.qocPageRoot) {
+      this.qocPageRoot.style.display = (viewName === 'qoc') ? 'block' : 'none';
+      if (viewName === 'qoc') {
+        const u = chatState.currentUser || ChatApi.getCurrentUser();
+        if (window.QocApp) {
+          window.QocApp.init();
+          window.QocApp.updateUserBadge(u);
+        }
+        document.dispatchEvent(new CustomEvent('chat:view:changed', { detail: { view: 'qoc', user: u } }));
+      }
+    }
+
     if (this.productionPageRoot) {
       this.productionPageRoot.style.display = (viewName === 'production') ? 'block' : 'none';
       if (viewName === 'production') {
@@ -959,6 +980,13 @@ class ChatApp {
     this.laboratoryBackBtn = document.getElementById('laboratory-back-to-departments-btn');
   }
 
+  static ensureQocElementsInDom() {
+    this.cardDeptQoc = document.getElementById('card-dept-qoc');
+    this.btnEnterQoc = document.getElementById('btn-enter-qoc');
+    this.qocPageRoot = document.getElementById('qoc-page-root');
+    this.qocBackBtn = document.getElementById('qoc-back-to-departments-btn');
+  }
+
   static ensureProductionElementsInDom() {
     this.cardDeptProduction = document.getElementById('card-dept-production');
     this.btnEnterProduction = document.getElementById('btn-enter-production');
@@ -987,6 +1015,7 @@ class ChatApp {
     this.ensureControlMonitoringElementsInDom();
     this.ensureAttendanceElementsInDom();
     this.ensureLaboratoryElementsInDom();
+    this.ensureQocElementsInDom();
     this.ensureProductionElementsInDom();
     this.ensureCoordinationElementsInDom();
     this.ensureItAdminElementsInDom();
@@ -1003,6 +1032,7 @@ class ChatApp {
     const isControlMonitoring = role === 'CONTROL_MONITORING' || role === 'CONTROL MONITORING' || role.includes('CONTROL');
     const isAttendanceEmployee = role === 'ATTENDANCE_EMPLOYEE' || role === 'ATTENDANCE EMPLOYEE' || role.includes('ATTENDANCE');
     const isLabManager = role === 'LABORATORY_MANAGER' || role === 'LABORATORY MANAGER';
+    const isQocEmployee = role === 'QOC_EMPLOYEE' || role === 'QOC EMPLOYEE' || role.includes('QOC');
     const isPhysicalLab = role === 'PHYSICAL_LAB_EMPLOYEE' || role === 'PHYSICAL LABORATORY EMPLOYEE' || role.includes('PHYSICAL_LAB');
     const isChemicalLab = role === 'CHEMICAL_LAB_EMPLOYEE' || role === 'CHEMICAL LABORATORY EMPLOYEE' || role.includes('CHEMICAL_LAB');
     const isProdManager = role === 'PRODUCTION_MANAGER' || role === 'PRODUCTION MANAGER' || role.includes('PRODUCTION_MAN');
@@ -1016,6 +1046,7 @@ class ChatApp {
     let hasControlMonitoring = (isCeo || isIt || isControlMonitoring);
     let hasAttendance = (isCeo || isIt || isAttendanceEmployee);
     let hasLaboratory = (isCeo || isIt || isLabManager || isPhysicalLab || isChemicalLab);
+    let hasQoc = (isCeo || isIt || isQocEmployee);
     let hasProduction = (isCeo || isIt || isProdManager || isProdEmployee);
     let hasCoordination = (isCeo || isIt || isCoordinator);
     let hasItAdmin = isIt;
@@ -1043,6 +1074,9 @@ class ChatApp {
       if (typeof deptRes.data.hasLaboratoryAccess === 'boolean') {
         hasLaboratory = deptRes.data.hasLaboratoryAccess;
       }
+      if (typeof deptRes.data.hasQocAccess === 'boolean') {
+        hasQoc = deptRes.data.hasQocAccess;
+      }
       if (typeof deptRes.data.hasProductionAccess === 'boolean') {
         hasProduction = deptRes.data.hasProductionAccess;
       }
@@ -1061,6 +1095,7 @@ class ChatApp {
         hasControlMonitoring = availableDepts.includes('control-monitoring');
         hasAttendance = availableDepts.includes('attendance');
         hasLaboratory = availableDepts.includes('laboratory');
+        hasQoc = availableDepts.includes('qoc');
         hasProduction = availableDepts.includes('production');
         hasCoordination = availableDepts.includes('coordination');
         hasItAdmin = availableDepts.includes('it-admin');
@@ -1074,6 +1109,7 @@ class ChatApp {
     const cardControl = document.getElementById('card-dept-control') || this.cardDeptControl;
     const cardAttendance = document.getElementById('card-dept-attendance') || this.cardDeptAttendance;
     const cardLaboratory = document.getElementById('card-dept-laboratory') || this.cardDeptLaboratory;
+    const cardQoc = document.getElementById('card-dept-qoc') || this.cardDeptQoc;
     const cardProduction = document.getElementById('card-dept-production') || this.cardDeptProduction;
     const cardCoordination = document.getElementById('card-dept-coordination') || this.cardDeptCoordination;
     const cardItAdmin = document.getElementById('card-dept-it-admin') || this.cardDeptItAdmin;
@@ -1102,6 +1138,9 @@ class ChatApp {
     }
     if (cardLaboratory) {
       cardLaboratory.style.display = hasLaboratory ? 'flex' : 'none';
+    }
+    if (cardQoc) {
+      cardQoc.style.display = hasQoc ? 'flex' : 'none';
     }
     if (cardProduction) {
       cardProduction.style.display = hasProduction ? 'flex' : 'none';
@@ -1144,6 +1183,8 @@ class ChatApp {
     } else if (path.startsWith('/laboratory') || hash.startsWith('#/laboratory')) {
       const targetSubRoute = path.startsWith('/laboratory') ? window.location.pathname : hash.replace('#', '');
       this.enterDepartment('laboratory', targetSubRoute);
+    } else if (path.startsWith('/qoc') || hash.startsWith('#/qoc')) {
+      this.enterDepartment('qoc');
     } else if (path === '/physical' || path.startsWith('/physical') || hash.startsWith('#/physical')) {
       this.enterDepartment('laboratory', '/laboratory/physical');
     } else if (path === '/chemical' || path.startsWith('/chemical') || hash.startsWith('#/chemical')) {
@@ -1181,6 +1222,8 @@ class ChatApp {
       case 'ATTENDANCE': return 'موظف الحضور والانصراف';
       case 'LABORATORY_MANAGER':
       case 'LABORATORY MANAGER': return 'مدير المعمل الفيزيائي والكيميائي';
+      case 'QOC_EMPLOYEE':
+      case 'QOC EMPLOYEE': return 'موظف ضبط الجودة';
       case 'PHYSICAL_LAB_EMPLOYEE':
       case 'PHYSICAL LABORATORY EMPLOYEE': return 'موظف المعمل الفيزيائي';
       case 'CHEMICAL_LAB_EMPLOYEE':
@@ -1327,6 +1370,8 @@ class ChatApp {
     } else if (path.startsWith('/laboratory') || hash.startsWith('#/laboratory')) {
       const targetSubRoute = path.startsWith('/laboratory') ? window.location.pathname : hash.replace('#', '');
       await this.enterDepartment('laboratory', targetSubRoute);
+    } else if (path.startsWith('/qoc') || hash.startsWith('#/qoc')) {
+      await this.enterDepartment('qoc');
     } else if (path === '/physical' || path.startsWith('/physical') || hash.startsWith('#/physical')) {
       await this.enterDepartment('laboratory', '/laboratory/physical');
     } else if (path === '/chemical' || path.startsWith('/chemical') || hash.startsWith('#/chemical')) {
@@ -1588,6 +1633,34 @@ class ChatApp {
       } catch (err) {
         console.error('Error entering Laboratory department:', err);
         this.showToast('حدث خطأ أثناء فتح قسم المعمل.', 'error');
+      }
+    } else if (dept === 'qoc') {
+      try {
+        const res = await ChatApi.verifyQocAccess();
+        if (res && res.success && res.status !== 403) {
+          this.showView('qoc');
+          const user = chatState.currentUser || ChatApi.getCurrentUser();
+          if (window.QocApp) {
+            window.QocApp.init();
+            window.QocApp.updateUserBadge(user);
+          }
+          if (window.location.pathname !== '/qoc') {
+            history.pushState({ view: 'qoc' }, '', '/qoc');
+          }
+        } else if (res && res.status === 403) {
+          this.setAccessDeniedDept('QOC', 'QOC Employee, IT, and CEO');
+          this.showView('access-denied');
+          if (window.location.pathname !== '/qoc') {
+            history.pushState({ view: 'access-denied' }, '', '/qoc');
+          }
+        } else if (res && res.status === 401) {
+          // Handled by handleSessionExpired
+        } else {
+          this.showToast(res?.message || 'تعذر التحقق من صلاحية الوصول لقسم ضبط الجودة.', 'error');
+        }
+      } catch (err) {
+        console.error('Error entering QOC department:', err);
+        this.showToast('حدث خطأ أثناء فتح قسم ضبط الجودة.', 'error');
       }
     } else if (dept === 'production') {
       try {

@@ -318,6 +318,19 @@ public class CreateFinalConformityCertificateDto
     public string? ChemicalApprovalStatus { get; set; }
     public string? ChemicalTestResults { get; set; }
     public string? ChemicalNotes { get; set; }
+    public DateTime? SampleReceivedDate { get; set; }
+    public DateTime? ReportIssueDate { get; set; }
+    public decimal? TestedMaterialWeight { get; set; }
+    public string? LabManagerName { get; set; }
+    public string? LabManagerSignature { get; set; }
+    public DateTime? LabManagerDate { get; set; }
+    public string? ComplyStatus { get; set; }
+    public string? AnalysisResultsJson { get; set; }
+    public string? ChemicalAnalysisResultsJson { get; set; }
+    [JsonIgnore]
+    public IFormFile? QuantityConfirmationDocument { get; set; }
+    public string? QuantityConfirmationPath { get; set; }
+    public string? QuantityConfirmationFileName { get; set; }
     [JsonIgnore]
     public IFormFile? Attachment { get; set; }
     public string? AttachmentPath { get; set; }
@@ -378,6 +391,19 @@ public class FinalConformityCertificateDto
     public DateTime? ChemicalApprovedAt { get; set; }
     public string? ChemicalNotes { get; set; }
     public string? ChemicalTestResults { get; set; }
+    public DateTime? SampleReceivedDate { get; set; }
+    public DateTime? ReportIssueDate { get; set; }
+    public decimal? TestedMaterialWeight { get; set; }
+    public string? LabManagerName { get; set; }
+    public string? LabManagerSignature { get; set; }
+    public DateTime? LabManagerDate { get; set; }
+    public string? ComplyStatus { get; set; }
+    public string? AnalysisResultsJson { get; set; }
+    public string? ChemicalAnalysisResultsJson { get; set; }
+    public string? QuantityConfirmationPath { get; set; }
+    public string? QuantityConfirmationFileName { get; set; }
+    public string? QuantityConfirmationFileType { get; set; }
+    public long QuantityConfirmationFileSize { get; set; }
     public string OverallStatus { get; set; } = "PENDING_PHYSICAL";
     public string OverallStatusArabic => OverallStatus switch
     {
@@ -451,6 +477,19 @@ public class EligibleFinishedProductForLabDto
     public DateTime? ChemicalApprovedAt { get; set; }
     public string? ChemicalNotes { get; set; }
     public string? ChemicalTestResults { get; set; }
+    public DateTime? SampleReceivedDate { get; set; }
+    public DateTime? ReportIssueDate { get; set; }
+    public decimal? TestedMaterialWeight { get; set; }
+    public string? LabManagerName { get; set; }
+    public string? LabManagerSignature { get; set; }
+    public DateTime? LabManagerDate { get; set; }
+    public string? ComplyStatus { get; set; }
+    public string? AnalysisResultsJson { get; set; }
+    public string? ChemicalAnalysisResultsJson { get; set; }
+    public string? QuantityConfirmationPath { get; set; }
+    public string? QuantityConfirmationFileName { get; set; }
+    public string? QuantityConfirmationFileType { get; set; }
+    public long QuantityConfirmationFileSize { get; set; }
     public string OverallStatus { get; set; } = "PENDING_PHYSICAL";
     public List<int> AssociatedReferenceNumbers { get; set; } = new();
     public List<string> AssociatedBatchNumbers { get; set; } = new();

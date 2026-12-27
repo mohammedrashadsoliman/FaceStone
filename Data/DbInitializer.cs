@@ -2557,6 +2557,9 @@ IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = '2026
             // Idempotently seed dedicated Warehouse Store equipment lending employee directory (28 names, no login accounts created)
             await SeedWarehouseStoreEmployeesAsync(db, logger, cts.Token);
 
+            // Idempotently seed QOC Department master-data suppliers (S, A, M, AL)
+            await SeedQocSuppliersAsync(db, logger, cts.Token);
+
             // Initialize Production Sequences if needed
             var seqTypes = new[] { "ORDER", "BATCH", "OUTPUT", "REWORK", "DAILY_SUBMISSION" };
             foreach (var st in seqTypes)
@@ -6001,6 +6004,99 @@ COMMIT TRANSACTION;
         {
             await db.SaveChangesAsync(ct);
             logger.LogInformation("[WarehouseStores] Employee directory synchronized (added={Added}, linkedToExistingUsers={Linked}).", added, linked);
+        }
+    }
+
+    private static async Task SeedQocSuppliersAsync(FaceStoneDbContext db, ILogger logger, CancellationToken ct = default)
+    {
+        try
+        {
+            var existingSuppliers = await db.QocSuppliers.ToListAsync(ct);
+            var existingByCode = existingSuppliers.ToDictionary(s => s.Code.ToUpperInvariant(), s => s);
+            var legacySuppliers = await db.Suppliers.AsNoTracking().ToListAsync(ct);
+
+            int added = 0;
+            int updated = 0;
+
+            foreach (var def in QocConstants.Suppliers)
+            {
+                int? linkedId = null;
+                if (!string.IsNullOrWhiteSpace(def.MatchLegacyName))
+                {
+                    var match = legacySuppliers.FirstOrDefault(s =>
+                        !string.IsNullOrWhiteSpace(s.Name) &&
+                        s.Name.Contains(def.MatchLegacyName, StringComparison.OrdinalIgnoreCase));
+                    linkedId = match?.Id;
+                }
+
+                if (existingByCode.TryGetValue(def.Code.ToUpperInvariant(), out var existing))
+                {
+                    var changed = false;
+                    if (existing.NameAr != def.NameAr) { existing.NameAr = def.NameAr; changed = true; }
+                    if (existing.DisplayOrder != def.DisplayOrder) { existing.DisplayOrder = def.DisplayOrder; changed = true; }
+                    if (!existing.LinkedSupplierId.HasValue && linkedId.HasValue) { existing.LinkedSupplierId = linkedId; changed = true; }
+                    if (!existing.IsActive) { existing.IsActive = true; changed = true; }
+                    if (changed) updated++;
+                    continue;
+                }
+
+                await db.QocSuppliers.AddAsync(new QocSupplier
+                {
+                    Code = def.Code,
+                    NameAr = def.NameAr,
+                    LinkedSupplierId = linkedId,
+                    IsActive = true,
+                    DisplayOrder = def.DisplayOrder,
+                    CreatedAt = DateTime.UtcNow
+                }, ct);
+                added++;
+            }
+
+            if (added > 0 || updated > 0)
+            {
+                await db.SaveChangesAsync(ct);
+                logger.LogInformation("[QOC] Master-data suppliers synchronized (added={Added}, updated={Updated}).", added, updated);
+            }
+
+            // Ensure global QOC shipment reference sequence row exists (starts at 1, never decremented)
+            if (!await db.QocSequences.AnyAsync(q => q.SequenceName == "SHIPMENT_REF", ct))
+            {
+                await db.QocSequences.AddAsync(new QocSequence
+                {
+                    SequenceName = "SHIPMENT_REF",
+                    NextValue = 1,
+                    UpdatedAt = DateTime.UtcNow
+                }, ct);
+                await db.SaveChangesAsync(ct);
+                logger.LogInformation("[QOC] Initialized global SHIPMENT_REF sequence starting at 1.");
+            }
+
+            // Ensure independent sequence row exists for every QOC supplier (each starts at 1 -> S-01, A-01, M-01, AL-01)
+            var allQocSuppliers = await db.QocSuppliers.AsNoTracking().ToListAsync(ct);
+            var existingSeqIds = (await db.QocSupplierSequences.AsNoTracking().Select(s => s.QocSupplierId).ToListAsync(ct)).ToHashSet();
+            int seqAdded = 0;
+            foreach (var sup in allQocSuppliers)
+            {
+                if (!existingSeqIds.Contains(sup.Id))
+                {
+                    await db.QocSupplierSequences.AddAsync(new QocSupplierSequence
+                    {
+                        QocSupplierId = sup.Id,
+                        NextSequenceNumber = 1,
+                        UpdatedAt = DateTime.UtcNow
+                    }, ct);
+                    seqAdded++;
+                }
+            }
+            if (seqAdded > 0)
+            {
+                await db.SaveChangesAsync(ct);
+                logger.LogInformation("[QOC] Initialized independent supplier shipment sequences (added={Count}).", seqAdded);
+            }
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "[QOC] Supplier seeding notice (table may be awaiting migration).");
         }
     }
 }

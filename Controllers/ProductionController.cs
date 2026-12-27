@@ -839,6 +839,45 @@ public class ProductionController : ControllerBase
             }
         }
 
+        // Include accepted QOC raw-material batches currently in Warehouse stock
+        var qocBatchesQuery = _db.WarehouseBatches
+            .AsNoTracking()
+            .Include(b => b.StorageLocation)
+            .Include(b => b.RawMaterial)
+            .Include(b => b.QocBatch)
+            .Where(b => b.IsActive &&
+                        b.CurrentQuantity > 0 &&
+                        b.Status == "APPROVED" &&
+                        b.QocBatchId.HasValue &&
+                        b.QocInspectionStatus == QocConstants.BatchInspectionStatus.Accepted &&
+                        b.QocBatch != null &&
+                        b.QocBatch.InspectionStatus == QocConstants.BatchInspectionStatus.Accepted);
+
+        if (locationId.HasValue)
+        {
+            qocBatchesQuery = qocBatchesQuery.Where(b => b.StorageLocationId == locationId.Value);
+        }
+
+        var qocBatches = await qocBatchesQuery.ToListAsync();
+        foreach (var qb in qocBatches)
+        {
+            results.Add(new EligibleRawMaterialDto
+            {
+                RawMaterialId = qb.RawMaterialId,
+                MaterialName = !string.IsNullOrWhiteSpace(qb.MaterialName) ? qb.MaterialName : (qb.RawMaterial?.Name ?? string.Empty),
+                MaterialType = qb.MaterialClassification ?? "MECHANICAL",
+                ProductionReferenceNumber = qb.ProductionReferenceNumber,
+                AcceptedQuantity = qb.InitialQuantity,
+                AvailableStock = qb.CurrentQuantity,
+                StorageLocationId = qb.StorageLocationId,
+                StorageLocationName = qb.StorageLocation?.Name ?? $"مستودع #{qb.StorageLocationId}",
+                LaboratorySection = "QOC",
+                SupplierName = !string.IsNullOrWhiteSpace(qb.SupplierCode)
+                    ? $"{qb.SupplierName} ({qb.SupplierCode})"
+                    : (qb.SupplierName ?? string.Empty)
+            });
+        }
+
         return Ok(ApiResponse<List<EligibleRawMaterialDto>>.Ok(results));
     }
 

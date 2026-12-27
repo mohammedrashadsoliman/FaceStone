@@ -571,6 +571,7 @@
       if (!route || !window.ChatApp) return;
       const clean = route.toLowerCase();
       if (clean.startsWith('/laboratory')) window.ChatApp.enterDepartment('laboratory', route);
+      else if (clean.startsWith('/qoc')) window.ChatApp.enterDepartment('qoc');
       else if (clean.startsWith('/production')) window.ChatApp.enterDepartment('production', route);
       else if (clean.startsWith('/storage')) window.ChatApp.enterDepartment('storage', route);
       else if (clean.startsWith('/transportation')) window.ChatApp.enterDepartment('transportation');
@@ -1004,7 +1005,8 @@
         'IT / Admin': 'تقنية المعلومات والإدارة',
         'Transportation & Logistics': 'النقل واللوجستيات',
         'Warehouse': 'المستودعات والمخازن',
-        'Laboratory': 'المعمل ومراقبة الجودة',
+        'QOC': 'ضبط الجودة (QOC)',
+        'Laboratory': 'المعمل (اختبارات المنتج النهائي)',
         'Production': 'الإنتاج والتشغيل',
         'Finance': 'المالية والمحاسبة',
         'Attendance': 'الحضور والانصراف',

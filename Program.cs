@@ -232,6 +232,7 @@ builder.Services.AddAuthentication(options =>
                  path.StartsWithSegments("/api/transportation/attachments", StringComparison.OrdinalIgnoreCase) ||
                  path.StartsWithSegments("/api/storage/attachments", StringComparison.OrdinalIgnoreCase) ||
                  path.StartsWithSegments("/api/laboratory/attachments", StringComparison.OrdinalIgnoreCase) ||
+                 path.StartsWithSegments("/api/qoc/attachments", StringComparison.OrdinalIgnoreCase) ||
                  path.StartsWithSegments("/api/it-admin/attachments", StringComparison.OrdinalIgnoreCase)))
             {
                 context.Token = accessToken;
@@ -358,6 +359,20 @@ builder.Services.AddAuthorization(options =>
         {
             var role = ctx.User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value;
             return FaceStone.Web.Models.AppRoles.HasLaboratoryAccess(role);
+        }));
+
+    options.AddPolicy("QocAccess", policy =>
+        policy.RequireAssertion(ctx =>
+        {
+            var role = ctx.User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value;
+            return FaceStone.Web.Models.AppRoles.HasQocAccess(role);
+        }));
+
+    options.AddPolicy("QocOrStorageAccess", policy =>
+        policy.RequireAssertion(ctx =>
+        {
+            var role = ctx.User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value;
+            return FaceStone.Web.Models.AppRoles.HasQocAccess(role) || FaceStone.Web.Models.AppRoles.HasStorageAccess(role);
         }));
 
     options.AddPolicy("PhysicalLabAccess", policy =>

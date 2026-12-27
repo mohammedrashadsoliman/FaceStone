@@ -810,10 +810,26 @@ public class LaboratoryController : ControllerBase
     }
 
     [HttpPost("raw-material-reports")]
-    [ProducesResponseType(typeof(ApiResponse<RawMaterialReportDto>), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status403Forbidden)]
-    public async Task<IActionResult> CreateRawMaterialReport()
+    public Task<IActionResult> CreateRawMaterialReport()
+    {
+        return Task.FromResult<IActionResult>(BadRequest(ApiResponse.Fail(
+            "تم نقل مسؤولية فحص المواد الخام الواردة وإنشاء أرقام الدفعات إلى قسم ضبط الجودة (QOC Employee – موظف ضبط الجودة). يقتصر دور المعمل الآن على اختبارات المنتج النهائي وأوامر الإنتاج.")));
+    }
+
+    /// <summary>
+    /// Incoming raw-material chemical inspection moved to QOC Employee department.
+    /// </summary>
+    [HttpPost("chemical-inspection")]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]
+    public Task<IActionResult> SubmitChemicalInspection()
+    {
+        return Task.FromResult<IActionResult>(BadRequest(ApiResponse.Fail(
+            "تم نقل مسؤولية فحص المواد الخام الواردة إلى قسم ضبط الجودة (QOC Employee – موظف ضبط الجودة). يقتصر دور المعمل الآن على اختبارات المنتج النهائي وأوامر الإنتاج.")));
+    }
+
+    // Legacy incoming raw-material inspection actions disabled after QOC workflow restructuring.
+    private async Task<IActionResult> CreateRawMaterialReport_LegacyDisabled()
     {
         var (isAuth, role, userName, userId) = GetAuthenticatedUser();
         if (!isAuth)
@@ -1204,13 +1220,9 @@ public class LaboratoryController : ControllerBase
     /// Dual approval gate: material only becomes COMPLIANT_APPROVED and available for Warehouse Import
     /// if Physical Lab is APPROVED and Chemical Lab submits COMPLY.
     /// </summary>
-    [HttpPost("chemical-inspection")]
-    [Consumes("multipart/form-data")]
-    [ProducesResponseType(typeof(ApiResponse<RawMaterialReportDto>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> SubmitChemicalInspection(
-        [FromForm] SubmitChemicalInspectionDto dto,
+    // Legacy chemical inspection helper retained for historical reference only.
+    private async Task<IActionResult> SubmitChemicalInspection_LegacyDisabled(
+        SubmitChemicalInspectionDto dto,
         IFormFile? attachment = null)
     {
         var (isAuth, role, userName, userId) = GetAuthenticatedUser();
@@ -1607,6 +1619,17 @@ public class LaboratoryController : ControllerBase
                 ChemicalApprovedAt = linkedCert?.ChemicalApprovedAt,
                 ChemicalNotes = linkedCert?.ChemicalNotes,
                 ChemicalTestResults = linkedCert?.ChemicalTestResults,
+                SampleReceivedDate = linkedCert?.SampleReceivedDate,
+                ReportIssueDate = linkedCert?.ReportIssueDate,
+                TestedMaterialWeight = linkedCert?.TestedMaterialWeight,
+                LabManagerName = linkedCert?.LabManagerName,
+                LabManagerSignature = linkedCert?.LabManagerSignature,
+                LabManagerDate = linkedCert?.LabManagerDate,
+                ComplyStatus = linkedCert?.ComplyStatus,
+                AnalysisResultsJson = linkedCert?.AnalysisResultsJson,
+                ChemicalAnalysisResultsJson = linkedCert?.ChemicalAnalysisResultsJson,
+                QuantityConfirmationPath = linkedCert?.QuantityConfirmationPath,
+                QuantityConfirmationFileName = linkedCert?.QuantityConfirmationFileName,
                 OverallStatus = overallSt,
                 AssociatedReferenceNumbers = refNumbers,
                 AssociatedBatchNumbers = batchNumbers,
@@ -1729,6 +1752,17 @@ public class LaboratoryController : ControllerBase
             ChemicalApprovedAt = linkedCert?.ChemicalApprovedAt,
             ChemicalNotes = linkedCert?.ChemicalNotes,
             ChemicalTestResults = linkedCert?.ChemicalTestResults,
+            SampleReceivedDate = linkedCert?.SampleReceivedDate,
+            ReportIssueDate = linkedCert?.ReportIssueDate,
+            TestedMaterialWeight = linkedCert?.TestedMaterialWeight,
+            LabManagerName = linkedCert?.LabManagerName,
+            LabManagerSignature = linkedCert?.LabManagerSignature,
+            LabManagerDate = linkedCert?.LabManagerDate,
+            ComplyStatus = linkedCert?.ComplyStatus,
+            AnalysisResultsJson = linkedCert?.AnalysisResultsJson,
+            ChemicalAnalysisResultsJson = linkedCert?.ChemicalAnalysisResultsJson,
+            QuantityConfirmationPath = linkedCert?.QuantityConfirmationPath,
+            QuantityConfirmationFileName = linkedCert?.QuantityConfirmationFileName,
             OverallStatus = overallSt,
             AssociatedReferenceNumbers = refNumbers,
             AssociatedBatchNumbers = batchNumbers,
@@ -1852,6 +1886,13 @@ public class LaboratoryController : ControllerBase
             return BadRequest(ApiResponse.Fail(attachRes.ErrorMessage ?? "مرفق الفحص الفيزيائي غير صالح."));
         }
 
+        var qtyAttachRes = await ValidateAndSaveAttachmentAsync(dto.QuantityConfirmationDocument, dto.QuantityConfirmationPath, "مستند تأكيد الكمية", isRequired: false);
+        if (!qtyAttachRes.Success)
+        {
+            CleanupSavedFiles(new[] { attachRes.StoredFileName });
+            return BadRequest(ApiResponse.Fail(qtyAttachRes.ErrorMessage ?? "مستند تأكيد الكمية غير صالح."));
+        }
+
         using var dbTransaction = await _db.Database.BeginTransactionAsync();
         try
         {
@@ -1867,6 +1908,8 @@ public class LaboratoryController : ControllerBase
 
             var physicalResults = !string.IsNullOrWhiteSpace(dto.PhysicalTestResults) ? dto.PhysicalTestResults : dto.FinalTestResults;
             var physicalNotes = !string.IsNullOrWhiteSpace(dto.PhysicalNotes) ? dto.PhysicalNotes : dto.InspectorNotes;
+            var structuredAnalysisJson = !string.IsNullOrWhiteSpace(dto.AnalysisResultsJson) ? dto.AnalysisResultsJson : dto.SpecificationResultsJson;
+            var effectiveComply = isApproved ? "COMPLY" : "NOT_COMPLIED";
 
             var qualityDict = new Dictionary<string, string>
             {
@@ -1885,6 +1928,18 @@ public class LaboratoryController : ControllerBase
                 {
                     CertificateNumber = certNumber,
                     ProductionReferenceNumber = dto.ProductionReferenceNumber ?? (finishedProd.Id > 0 ? finishedProd.Id : 1),
+                    SampleReceivedDate = dto.SampleReceivedDate ?? finishedProd.ProductionDate,
+                    ReportIssueDate = dto.ReportIssueDate ?? DateTime.UtcNow,
+                    TestedMaterialWeight = dto.TestedMaterialWeight.HasValue ? Math.Round(dto.TestedMaterialWeight.Value, 3) : null,
+                    LabManagerName = string.IsNullOrWhiteSpace(dto.LabManagerName) ? userName : dto.LabManagerName.Trim(),
+                    LabManagerSignature = string.IsNullOrWhiteSpace(dto.LabManagerSignature) ? userName : dto.LabManagerSignature.Trim(),
+                    LabManagerDate = dto.LabManagerDate ?? DateTime.UtcNow,
+                    ComplyStatus = effectiveComply,
+                    AnalysisResultsJson = structuredAnalysisJson,
+                    QuantityConfirmationPath = !string.IsNullOrWhiteSpace(qtyAttachRes.StoredFileName) ? $"/uploads/laboratory/{qtyAttachRes.StoredFileName}" : null,
+                    QuantityConfirmationFileName = qtyAttachRes.OriginalFileName,
+                    QuantityConfirmationFileType = qtyAttachRes.ContentType,
+                    QuantityConfirmationFileSize = qtyAttachRes.FileSize,
                     LaboratorySection = "PHYSICAL",
                     FinalProductName = finishedProd.FinishedProductName,
                     ActualFinalProductQuantity = finishedProd.ManufacturedQuantity,
@@ -1943,6 +1998,21 @@ public class LaboratoryController : ControllerBase
                 cert.PhysicalNotes = physicalNotes;
                 cert.PhysicalTestResults = physicalResults;
                 cert.SpecificationResultsJson = physicalResults;
+                if (!string.IsNullOrWhiteSpace(structuredAnalysisJson)) cert.AnalysisResultsJson = structuredAnalysisJson;
+                if (dto.SampleReceivedDate.HasValue) cert.SampleReceivedDate = dto.SampleReceivedDate.Value;
+                if (dto.ReportIssueDate.HasValue) cert.ReportIssueDate = dto.ReportIssueDate.Value;
+                if (dto.TestedMaterialWeight.HasValue) cert.TestedMaterialWeight = Math.Round(dto.TestedMaterialWeight.Value, 3);
+                if (!string.IsNullOrWhiteSpace(dto.LabManagerName)) cert.LabManagerName = dto.LabManagerName.Trim();
+                if (!string.IsNullOrWhiteSpace(dto.LabManagerSignature)) cert.LabManagerSignature = dto.LabManagerSignature.Trim();
+                if (dto.LabManagerDate.HasValue) cert.LabManagerDate = dto.LabManagerDate.Value;
+                cert.ComplyStatus = effectiveComply;
+                if (!string.IsNullOrWhiteSpace(qtyAttachRes.StoredFileName))
+                {
+                    cert.QuantityConfirmationPath = $"/uploads/laboratory/{qtyAttachRes.StoredFileName}";
+                    cert.QuantityConfirmationFileName = qtyAttachRes.OriginalFileName;
+                    cert.QuantityConfirmationFileType = qtyAttachRes.ContentType;
+                    cert.QuantityConfirmationFileSize = qtyAttachRes.FileSize;
+                }
                 cert.QualityParametersJson = System.Text.Json.JsonSerializer.Serialize(qualityDict);
                 cert.Observations = physicalNotes;
 
@@ -2076,10 +2146,18 @@ public class LaboratoryController : ControllerBase
         string chemDecision = isApproved ? "APPROVED" : "REJECTED";
 
         var chemicalTestResults = form["chemicalTestResults"].FirstOrDefault()?.Trim();
+        var chemicalAnalysisResultsJson = form["chemicalAnalysisResultsJson"].FirstOrDefault()?.Trim()
+            ?? form["analysisResultsJson"].FirstOrDefault()?.Trim();
         var chemicalNotes = form["chemicalNotes"].FirstOrDefault()?.Trim() ?? form["notes"].FirstOrDefault()?.Trim();
         var rejectionReason = form["rejectionReason"].FirstOrDefault()?.Trim();
         var correctiveAction = form["correctiveAction"].FirstOrDefault()?.Trim();
         var nonConfAction = form["nonConformityAction"].FirstOrDefault()?.Trim();
+        var labMgrName = form["labManagerName"].FirstOrDefault()?.Trim();
+        var labMgrSig = form["labManagerSignature"].FirstOrDefault()?.Trim();
+        DateTime? labMgrDate = DateTime.TryParse(form["labManagerDate"].FirstOrDefault(), out var lmd) ? lmd : null;
+        DateTime? sampleRecDate = DateTime.TryParse(form["sampleReceivedDate"].FirstOrDefault(), out var srd) ? srd : null;
+        DateTime? repIssueDate = DateTime.TryParse(form["reportIssueDate"].FirstOrDefault(), out var rid) ? rid : null;
+        decimal? testedWt = decimal.TryParse(form["testedMaterialWeight"].FirstOrDefault(), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var tw) ? tw : null;
 
         if (!isApproved && string.IsNullOrWhiteSpace(rejectionReason))
         {
@@ -2102,6 +2180,14 @@ public class LaboratoryController : ControllerBase
             cert.ChemicalApprovedAt = DateTime.UtcNow;
             cert.ChemicalNotes = chemicalNotes;
             cert.ChemicalTestResults = chemicalTestResults;
+            if (!string.IsNullOrWhiteSpace(chemicalAnalysisResultsJson)) cert.ChemicalAnalysisResultsJson = chemicalAnalysisResultsJson;
+            if (!string.IsNullOrWhiteSpace(labMgrName)) cert.LabManagerName = labMgrName;
+            if (!string.IsNullOrWhiteSpace(labMgrSig)) cert.LabManagerSignature = labMgrSig;
+            if (labMgrDate.HasValue) cert.LabManagerDate = labMgrDate.Value;
+            if (sampleRecDate.HasValue) cert.SampleReceivedDate = sampleRecDate.Value;
+            if (repIssueDate.HasValue) cert.ReportIssueDate = repIssueDate.Value;
+            if (testedWt.HasValue) cert.TestedMaterialWeight = Math.Round(testedWt.Value, 3);
+            cert.ComplyStatus = isApproved ? "COMPLY" : "NOT_COMPLIED";
 
             // Merge into QualityParametersJson
             var qualityMap = new Dictionary<string, string>();
@@ -3136,6 +3222,13 @@ public class LaboratoryController : ControllerBase
                 ChemicalApprovalStatus = form["chemicalApprovalStatus"].FirstOrDefault(),
                 ChemicalTestResults = form["chemicalTestResults"].FirstOrDefault(),
                 ChemicalNotes = form["chemicalNotes"].FirstOrDefault(),
+                LabManagerName = form["labManagerName"].FirstOrDefault(),
+                LabManagerSignature = form["labManagerSignature"].FirstOrDefault(),
+                ComplyStatus = form["complyStatus"].FirstOrDefault(),
+                AnalysisResultsJson = form["analysisResultsJson"].FirstOrDefault(),
+                ChemicalAnalysisResultsJson = form["chemicalAnalysisResultsJson"].FirstOrDefault(),
+                QuantityConfirmationDocument = form.Files.GetFile("quantityConfirmationDocument"),
+                QuantityConfirmationPath = form["quantityConfirmationPath"].FirstOrDefault(),
                 ProductionProcessNumber = form["productionProcessNumber"].FirstOrDefault(),
                 ManufactureNumber = form["manufactureNumber"].FirstOrDefault(),
                 ProductionOrderNumber = form["productionOrderNumber"].FirstOrDefault(),
@@ -3173,6 +3266,18 @@ public class LaboratoryController : ControllerBase
 
             if (decimal.TryParse(form["actualMeasuredWaste"].FirstOrDefault(), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var wasteQty))
                 dto.ActualMeasuredWaste = wasteQty;
+
+            if (DateTime.TryParse(form["sampleReceivedDate"].FirstOrDefault(), out var srDate))
+                dto.SampleReceivedDate = srDate;
+
+            if (DateTime.TryParse(form["reportIssueDate"].FirstOrDefault(), out var riDate))
+                dto.ReportIssueDate = riDate;
+
+            if (DateTime.TryParse(form["labManagerDate"].FirstOrDefault(), out var lmDate))
+                dto.LabManagerDate = lmDate;
+
+            if (decimal.TryParse(form["testedMaterialWeight"].FirstOrDefault(), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var twQty))
+                dto.TestedMaterialWeight = twQty;
 
             return dto;
         }
@@ -3512,6 +3617,19 @@ public class LaboratoryController : ControllerBase
             ChemicalApprovedAt = c.ChemicalApprovedAt ?? (c.ApprovalStatus == "APPROVED" ? c.ReviewedAt : null),
             ChemicalNotes = c.ChemicalNotes,
             ChemicalTestResults = c.ChemicalTestResults,
+            SampleReceivedDate = c.SampleReceivedDate,
+            ReportIssueDate = c.ReportIssueDate,
+            TestedMaterialWeight = c.TestedMaterialWeight,
+            LabManagerName = c.LabManagerName,
+            LabManagerSignature = c.LabManagerSignature,
+            LabManagerDate = c.LabManagerDate,
+            ComplyStatus = c.ComplyStatus,
+            AnalysisResultsJson = c.AnalysisResultsJson,
+            ChemicalAnalysisResultsJson = c.ChemicalAnalysisResultsJson,
+            QuantityConfirmationPath = c.QuantityConfirmationPath,
+            QuantityConfirmationFileName = c.QuantityConfirmationFileName,
+            QuantityConfirmationFileType = c.QuantityConfirmationFileType,
+            QuantityConfirmationFileSize = c.QuantityConfirmationFileSize,
             OverallStatus = overallStatus,
             AttachmentPath = c.AttachmentPath,
             AttachmentFileName = c.AttachmentFileName,
@@ -3620,6 +3738,7 @@ public class LaboratoryController : ControllerBase
         var batches = await _db.WarehouseBatches
             .Include(b => b.StorageLocation)
             .Include(b => b.RawMaterial)
+            .Include(b => b.QocBatch)
             .Where(b => batchIds.Contains(b.Id))
             .ToListAsync();
 
@@ -3641,9 +3760,12 @@ public class LaboratoryController : ControllerBase
                 return BadRequest(ApiResponse.Fail($"التشغيلة ذات المعرف {item.WarehouseBatchId} غير موجودة."));
             }
 
-            if (!batch.IsActive || batch.Status == "REJECTED")
+            if (!batch.IsActive ||
+                batch.Status != "APPROVED" ||
+                batch.QocInspectionStatus == QocConstants.BatchInspectionStatus.Rejected ||
+                (batch.QocBatchId.HasValue && (batch.QocBatch == null || batch.QocBatch.InspectionStatus != QocConstants.BatchInspectionStatus.Accepted)))
             {
-                return BadRequest(ApiResponse.Fail($"التشغيلة {batch.BatchNumber} غير مطابقة للمواصفات أو مرفوضة ولا يمكن استخدامها."));
+                return BadRequest(ApiResponse.Fail($"التشغيلة {batch.BatchNumber} غير مقبولة في فحص ضبط الجودة أو مرفوضة أو غير معتمدة ولا يمكن استخدامها في أوامر الإنتاج."));
             }
 
             if (item.RequestedQuantity > batch.CurrentQuantity)

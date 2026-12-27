@@ -1594,6 +1594,9 @@ namespace FaceStone.Web.Migrations
                         .HasPrecision(18, 3)
                         .HasColumnType("decimal(18,3)");
 
+                    b.Property<string>("AnalysisResultsJson")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("ApprovalStatus")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
@@ -1626,6 +1629,9 @@ namespace FaceStone.Web.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
+                    b.Property<string>("ChemicalAnalysisResultsJson")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("ChemicalApprovalStatus")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
@@ -1653,6 +1659,10 @@ namespace FaceStone.Web.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<string>("ComplyStatus")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
                     b.Property<string>("ConformityDecision")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -1677,6 +1687,17 @@ namespace FaceStone.Web.Migrations
 
                     b.Property<bool>("IsStoragePosted")
                         .HasColumnType("bit");
+
+                    b.Property<DateTime?>("LabManagerDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("LabManagerName")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("LabManagerSignature")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
 
                     b.Property<string>("LaboratorySection")
                         .IsRequired()
@@ -1757,6 +1778,23 @@ namespace FaceStone.Web.Migrations
                     b.Property<string>("QualityParametersJson")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("QuantityConfirmationFileName")
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<long>("QuantityConfirmationFileSize")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(0L);
+
+                    b.Property<string>("QuantityConfirmationFileType")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("QuantityConfirmationPath")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
                     b.Property<string>("QuantityUnit")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
@@ -1770,6 +1808,9 @@ namespace FaceStone.Web.Migrations
                     b.Property<string>("RejectionReason")
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTime?>("ReportIssueDate")
+                        .HasColumnType("datetime2");
 
                     b.Property<string>("ResponsibleEmployee")
                         .IsRequired()
@@ -1799,6 +1840,9 @@ namespace FaceStone.Web.Migrations
                     b.Property<int?>("SampleNumber")
                         .HasColumnType("int");
 
+                    b.Property<DateTime?>("SampleReceivedDate")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("SpecificationResultsJson")
                         .HasColumnType("nvarchar(max)");
 
@@ -1806,6 +1850,10 @@ namespace FaceStone.Web.Migrations
                         .HasColumnType("datetime2");
 
                     b.Property<decimal>("TargetQuantity")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<decimal?>("TestedMaterialWeight")
                         .HasPrecision(18, 3)
                         .HasColumnType("decimal(18,3)");
 
@@ -3943,6 +3991,389 @@ namespace FaceStone.Web.Migrations
                     b.ToTable("PurchaseOrderPaymentAudits", (string)null);
                 });
 
+            modelBuilder.Entity("FaceStone.Web.Models.QocBatch", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("BatchNumber")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("BatchSequenceInput")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("GETUTCDATE()");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("ImportedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("InspectionStatus")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasDefaultValue("PENDING");
+
+                    b.Property<bool>("IsImportedToWarehouse")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("MaterialClassification")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("MaterialName")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<int>("QocShipmentId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("QocSupplierId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("RawMaterialId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("StorageOperationId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("SupplierCode")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<string>("SupplierName")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<int?>("WarehouseBatchId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BatchNumber");
+
+                    b.HasIndex("InspectionStatus");
+
+                    b.HasIndex("IsImportedToWarehouse");
+
+                    b.HasIndex("QocShipmentId");
+
+                    b.HasIndex("QocSupplierId");
+
+                    b.HasIndex("RawMaterialId");
+
+                    b.HasIndex("StorageOperationId");
+
+                    b.HasIndex("WarehouseBatchId");
+
+                    b.ToTable("QocBatches", (string)null);
+                });
+
+            modelBuilder.Entity("FaceStone.Web.Models.QocBatchTestResult", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("QocBatchId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("QocShipmentId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Result")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasDefaultValue("PENDING");
+
+                    b.Property<string>("TestNameAr")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("TestType")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<DateTime?>("TestedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("TestedBy")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<Guid?>("TestedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("GETUTCDATE()");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("QocShipmentId");
+
+                    b.HasIndex("Result");
+
+                    b.HasIndex("QocBatchId", "TestType")
+                        .IsUnique();
+
+                    b.ToTable("QocBatchTestResults", (string)null);
+                });
+
+            modelBuilder.Entity("FaceStone.Web.Models.QocSequence", b =>
+                {
+                    b.Property<string>("SequenceName")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<int>("NextValue")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(1);
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("GETUTCDATE()");
+
+                    b.HasKey("SequenceName");
+
+                    b.ToTable("QocSequences", (string)null);
+                });
+
+            modelBuilder.Entity("FaceStone.Web.Models.QocShipment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AcceptedBatchesCount")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CompletedBy")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<Guid?>("CompletedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("GETUTCDATE()");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("InspectionStatus")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)")
+                        .HasDefaultValue("AWAITING_INSPECTION");
+
+                    b.Property<string>("MaterialClassification")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("MaterialName")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<int>("PendingBatchesCount")
+                        .HasColumnType("int");
+
+                    b.Property<int>("QocSupplierId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("RawMaterialId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("RegistrationDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("RejectedBatchesCount")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ShipmentNumber")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("ShipmentReference")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("SupplierCode")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<string>("SupplierName")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("SupplierShipmentSequence")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<int?>("SupplierShipmentSequenceNumber")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TotalBatchesCount")
+                        .HasColumnType("int");
+
+                    b.Property<string>("WarehouseImportStatus")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)")
+                        .HasDefaultValue("AWAITING_QOC_INSPECTION");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("InspectionStatus");
+
+                    b.HasIndex("QocSupplierId");
+
+                    b.HasIndex("RawMaterialId");
+
+                    b.HasIndex("RegistrationDate");
+
+                    b.HasIndex("ShipmentNumber")
+                        .IsUnique();
+
+                    b.HasIndex("ShipmentReference")
+                        .IsUnique()
+                        .HasFilter("[ShipmentReference] IS NOT NULL");
+
+                    b.HasIndex("SupplierShipmentSequence")
+                        .IsUnique()
+                        .HasFilter("[SupplierShipmentSequence] IS NOT NULL");
+
+                    b.HasIndex("WarehouseImportStatus");
+
+                    b.HasIndex("QocSupplierId", "SupplierShipmentSequenceNumber")
+                        .IsUnique()
+                        .HasFilter("[SupplierShipmentSequenceNumber] IS NOT NULL");
+
+                    b.ToTable("QocShipments", (string)null);
+                });
+
+            modelBuilder.Entity("FaceStone.Web.Models.QocSupplier", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("GETUTCDATE()");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
+                    b.Property<int?>("LinkedSupplierId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("NameAr")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.HasIndex("LinkedSupplierId");
+
+                    b.ToTable("QocSuppliers", (string)null);
+                });
+
+            modelBuilder.Entity("FaceStone.Web.Models.QocSupplierSequence", b =>
+                {
+                    b.Property<int>("QocSupplierId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("NextSequenceNumber")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(1);
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("GETUTCDATE()");
+
+                    b.HasKey("QocSupplierId");
+
+                    b.ToTable("QocSupplierSequences", (string)null);
+                });
+
             modelBuilder.Entity("FaceStone.Web.Models.RawMaterial", b =>
                 {
                     b.Property<int>("Id")
@@ -4416,6 +4847,17 @@ namespace FaceStone.Web.Migrations
                     b.Property<string>("QocFileType")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<int?>("QocShipmentId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("QocShipmentNumber")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("QocShipmentReference")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
                     b.Property<string>("RejectionReason")
                         .HasColumnType("nvarchar(max)");
 
@@ -4457,6 +4899,14 @@ namespace FaceStone.Web.Migrations
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("SupplierCode")
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<string>("SupplierShipmentSequence")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
 
                     b.Property<DateTime>("TransactionDate")
                         .HasColumnType("datetime2");
@@ -4509,6 +4959,10 @@ namespace FaceStone.Web.Migrations
 
                     b.HasIndex("ProductionReferenceNumber");
 
+                    b.HasIndex("QocShipmentId");
+
+                    b.HasIndex("QocShipmentReference");
+
                     b.HasIndex("SampleCode");
 
                     b.HasIndex("StorageLocationId");
@@ -4555,6 +5009,12 @@ namespace FaceStone.Web.Migrations
                     b.Property<int?>("ProductionReferenceNumber")
                         .HasColumnType("int");
 
+                    b.Property<int?>("QocBatchId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("QocShipmentId")
+                        .HasColumnType("int");
+
                     b.Property<decimal>("Quantity")
                         .HasPrecision(18, 3)
                         .HasColumnType("decimal(18,3)");
@@ -4584,6 +5044,8 @@ namespace FaceStone.Web.Migrations
                     b.HasIndex("ProductionOrderId");
 
                     b.HasIndex("ProductionProcessId");
+
+                    b.HasIndex("QocBatchId");
 
                     b.HasIndex("RawMaterialId");
 
@@ -5638,6 +6100,20 @@ namespace FaceStone.Web.Migrations
                     b.Property<int>("ProductionReferenceNumber")
                         .HasColumnType("int");
 
+                    b.Property<int?>("QocBatchId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("QocInspectionStatus")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<int?>("QocShipmentId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("QocShipmentReference")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
                     b.Property<int>("RawMaterialId")
                         .HasColumnType("int");
 
@@ -5662,14 +6138,23 @@ namespace FaceStone.Web.Migrations
                     b.Property<int?>("StorageOperationItemId")
                         .HasColumnType("int");
 
+                    b.Property<string>("SupplierCode")
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
                     b.Property<string>("SupplierName")
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
+                    b.Property<string>("SupplierShipmentSequence")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("BatchNumber")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("[QocBatchId] IS NULL");
 
                     b.HasIndex("LaboratoryCertificateId");
 
@@ -5682,6 +6167,12 @@ namespace FaceStone.Web.Migrations
                     b.HasIndex("ProductionProcessId");
 
                     b.HasIndex("ProductionReferenceNumber");
+
+                    b.HasIndex("QocBatchId")
+                        .IsUnique()
+                        .HasFilter("[QocBatchId] IS NOT NULL");
+
+                    b.HasIndex("QocShipmentId");
 
                     b.HasIndex("RawMaterialId");
 
@@ -6860,6 +7351,104 @@ namespace FaceStone.Web.Migrations
                     b.Navigation("PurchaseOrder");
                 });
 
+            modelBuilder.Entity("FaceStone.Web.Models.QocBatch", b =>
+                {
+                    b.HasOne("FaceStone.Web.Models.QocShipment", "QocShipment")
+                        .WithMany("Batches")
+                        .HasForeignKey("QocShipmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("FaceStone.Web.Models.QocSupplier", "QocSupplier")
+                        .WithMany("Batches")
+                        .HasForeignKey("QocSupplierId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("FaceStone.Web.Models.RawMaterial", "RawMaterial")
+                        .WithMany()
+                        .HasForeignKey("RawMaterialId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("FaceStone.Web.Models.StorageOperation", "StorageOperation")
+                        .WithMany()
+                        .HasForeignKey("StorageOperationId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("FaceStone.Web.Models.WarehouseBatch", "WarehouseBatch")
+                        .WithMany()
+                        .HasForeignKey("WarehouseBatchId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("QocShipment");
+
+                    b.Navigation("QocSupplier");
+
+                    b.Navigation("RawMaterial");
+
+                    b.Navigation("StorageOperation");
+
+                    b.Navigation("WarehouseBatch");
+                });
+
+            modelBuilder.Entity("FaceStone.Web.Models.QocBatchTestResult", b =>
+                {
+                    b.HasOne("FaceStone.Web.Models.QocBatch", "QocBatch")
+                        .WithMany("TestResults")
+                        .HasForeignKey("QocBatchId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("FaceStone.Web.Models.QocShipment", "QocShipment")
+                        .WithMany()
+                        .HasForeignKey("QocShipmentId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("QocBatch");
+
+                    b.Navigation("QocShipment");
+                });
+
+            modelBuilder.Entity("FaceStone.Web.Models.QocShipment", b =>
+                {
+                    b.HasOne("FaceStone.Web.Models.QocSupplier", "QocSupplier")
+                        .WithMany("Shipments")
+                        .HasForeignKey("QocSupplierId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("FaceStone.Web.Models.RawMaterial", "RawMaterial")
+                        .WithMany()
+                        .HasForeignKey("RawMaterialId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("QocSupplier");
+
+                    b.Navigation("RawMaterial");
+                });
+
+            modelBuilder.Entity("FaceStone.Web.Models.QocSupplier", b =>
+                {
+                    b.HasOne("FaceStone.Web.Models.Supplier", "LinkedSupplier")
+                        .WithMany()
+                        .HasForeignKey("LinkedSupplierId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("LinkedSupplier");
+                });
+
+            modelBuilder.Entity("FaceStone.Web.Models.QocSupplierSequence", b =>
+                {
+                    b.HasOne("FaceStone.Web.Models.QocSupplier", "QocSupplier")
+                        .WithOne()
+                        .HasForeignKey("FaceStone.Web.Models.QocSupplierSequence", "QocSupplierId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("QocSupplier");
+                });
+
             modelBuilder.Entity("FaceStone.Web.Models.StorageClientDestination", b =>
                 {
                     b.HasOne("FaceStone.Web.Models.StorageClient", "StorageClient")
@@ -6951,6 +7540,11 @@ namespace FaceStone.Web.Migrations
                         .HasForeignKey("ProductionProcessId")
                         .OnDelete(DeleteBehavior.SetNull);
 
+                    b.HasOne("FaceStone.Web.Models.QocShipment", "QocShipment")
+                        .WithMany()
+                        .HasForeignKey("QocShipmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("FaceStone.Web.Models.StorageLocation", "StorageLocation")
                         .WithMany()
                         .HasForeignKey("StorageLocationId")
@@ -6969,6 +7563,8 @@ namespace FaceStone.Web.Migrations
                     b.Navigation("ProductionOrder");
 
                     b.Navigation("ProductionProcess");
+
+                    b.Navigation("QocShipment");
 
                     b.Navigation("StorageLocation");
 
@@ -7151,6 +7747,16 @@ namespace FaceStone.Web.Migrations
                         .HasForeignKey("ProductionProcessId")
                         .OnDelete(DeleteBehavior.SetNull);
 
+                    b.HasOne("FaceStone.Web.Models.QocBatch", "QocBatch")
+                        .WithMany()
+                        .HasForeignKey("QocBatchId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("FaceStone.Web.Models.QocShipment", "QocShipment")
+                        .WithMany()
+                        .HasForeignKey("QocShipmentId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
                     b.HasOne("FaceStone.Web.Models.RawMaterial", "RawMaterial")
                         .WithMany()
                         .HasForeignKey("RawMaterialId")
@@ -7182,6 +7788,10 @@ namespace FaceStone.Web.Migrations
                     b.Navigation("ProductionOrder");
 
                     b.Navigation("ProductionProcess");
+
+                    b.Navigation("QocBatch");
+
+                    b.Navigation("QocShipment");
 
                     b.Navigation("RawMaterial");
 
@@ -7336,6 +7946,23 @@ namespace FaceStone.Web.Migrations
                     b.Navigation("StorageTransactions");
 
                     b.Navigation("TransportationTransactions");
+                });
+
+            modelBuilder.Entity("FaceStone.Web.Models.QocBatch", b =>
+                {
+                    b.Navigation("TestResults");
+                });
+
+            modelBuilder.Entity("FaceStone.Web.Models.QocShipment", b =>
+                {
+                    b.Navigation("Batches");
+                });
+
+            modelBuilder.Entity("FaceStone.Web.Models.QocSupplier", b =>
+                {
+                    b.Navigation("Batches");
+
+                    b.Navigation("Shipments");
                 });
 
             modelBuilder.Entity("FaceStone.Web.Models.RawMaterial", b =>

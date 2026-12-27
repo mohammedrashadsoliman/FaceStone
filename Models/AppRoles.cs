@@ -32,6 +32,33 @@ public static class AppRoles
     public const string CoordinatorDisplay = "Coordinator";
     public const string CoordinatorArabic = "منسق";
 
+    // =========================================================================
+    // QOC DEPARTMENT & ROLE (ضبط الجودة - موظف ضبط الجودة)
+    // =========================================================================
+    public const string QocEmployee = "QOC_EMPLOYEE";
+    public const string QocEmployeeDisplay = "QOC Employee";
+    public const string QocEmployeeArabic = "موظف ضبط الجودة";
+
+    public static readonly string[] QocAllowedRoles =
+    {
+        CEO,
+        IT,
+        QocEmployee,
+        QocEmployeeDisplay
+    };
+
+    public static bool HasQocAccess(string? role)
+    {
+        if (string.IsNullOrWhiteSpace(role)) return false;
+        var r = role.Trim();
+        foreach (var allowed in QocAllowedRoles)
+        {
+            if (r.Equals(allowed, StringComparison.OrdinalIgnoreCase))
+                return true;
+        }
+        return false;
+    }
+
     public static readonly string[] CoordinationAllowedRoles =
     {
         CEO,
@@ -371,6 +398,7 @@ public static class AppRoles
         var r = role.Trim().ToUpperInvariant();
 
         if (r.Contains("PROD") || r.Contains("PRODUCTION")) return "الإنتاج";
+        if (r.Contains("QOC")) return "ضبط الجودة (QOC)";
         if (r.Contains("LAB") || r.Contains("PHYSICAL") || r.Contains("CHEMICAL")) return "المعمل";
         if (r.Contains("STORAGE")) return "المستودعات";
         if (r.Contains("TRANSPORT")) return "النقل واللوجستيات";
@@ -401,6 +429,7 @@ public static class AppRoles
         if (r == IT) return "IT / Admin";
         if (r.Contains("TRANSPORT")) return "Transportation & Logistics";
         if (r.Contains("STORAGE")) return "Warehouse";
+        if (r.Contains("QOC")) return "QOC";
         if (r.Contains("LAB") || r.Contains("PHYSICAL") || r.Contains("CHEMICAL")) return "Laboratory";
         if (r.Contains("PROD")) return "Production";
         if (r.Contains("FINANCE") || r.Contains("ACCOUNT") || r == CFO) return "Finance";

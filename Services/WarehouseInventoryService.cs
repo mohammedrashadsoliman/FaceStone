@@ -45,7 +45,13 @@ public class WarehouseInventoryService : IWarehouseInventoryService
             .AsNoTracking()
             .Include(b => b.StorageLocation)
             .Include(b => b.RawMaterial)
-            .Where(b => b.IsActive && b.CurrentQuantity > 0 && b.Status == "APPROVED");
+            .Include(b => b.QocShipment)
+            .Include(b => b.QocBatch)
+            .Where(b => b.IsActive &&
+                        b.CurrentQuantity > 0 &&
+                        b.Status == "APPROVED" &&
+                        (b.QocInspectionStatus == null || b.QocInspectionStatus == QocConstants.BatchInspectionStatus.Accepted) &&
+                        (!b.QocBatchId.HasValue || (b.QocBatch != null && b.QocBatch.InspectionStatus == QocConstants.BatchInspectionStatus.Accepted)));
 
         if (storageLocationId.HasValue && storageLocationId.Value > 0)
         {
@@ -86,6 +92,13 @@ public class WarehouseInventoryService : IWarehouseInventoryService
                 : (b.RawMaterial != null ? b.RawMaterial.Name : string.Empty),
             MaterialClassification = b.MaterialClassification ?? "MECHANICAL",
             SupplierName = b.SupplierName,
+            SupplierCode = b.SupplierCode ?? b.QocShipment?.SupplierCode,
+            QocShipmentId = b.QocShipmentId,
+            QocBatchId = b.QocBatchId,
+            QocShipmentNumber = b.QocShipment?.ShipmentReference ?? b.QocShipment?.ShipmentNumber,
+            QocShipmentReference = b.QocShipmentReference ?? b.QocShipment?.ShipmentReference,
+            SupplierShipmentSequence = b.SupplierShipmentSequence ?? b.QocShipment?.SupplierShipmentSequence,
+            QocInspectionStatus = b.QocInspectionStatus ?? (b.QocBatch != null ? b.QocBatch.InspectionStatus : null),
             StorageLocationId = b.StorageLocationId,
             StorageLocationName = b.StorageLocation != null ? b.StorageLocation.Name : string.Empty,
             InitialQuantity = b.InitialQuantity,

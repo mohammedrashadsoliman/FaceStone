@@ -52,6 +52,12 @@
       // Laboratory production reference traceability integration
       this.importEligibleReferences = [];
       this.selectedImportRef = null;
+
+      // QOC Completed Shipment integration (primary raw-material import workflow)
+      this.importMode = 'qoc'; // 'qoc' | 'final-product'
+      this.importQocShipments = [];
+      this.selectedQocShipment = null;
+      this.qocBatchSelections = new Map(); // qocBatchId -> { selected, weight, rawMaterialId, notes }
       this.transferEligibleReferences = [];
       this.selectedTransferRef = null;
 
@@ -837,11 +843,22 @@
       this.renderImportQuantitiesTable();
       this.clearAllErrors();
 
-      // Reset & load Laboratory Production References
+      // Reset & load QOC Completed Shipments (default mode) + Certified Finished Products
       this.selectedImportRef = null;
+      this.selectedQocShipment = null;
+      this.qocBatchSelections.clear();
       const importRefInfo = document.getElementById('import-prod-ref-info');
       if (importRefInfo) importRefInfo.style.display = 'none';
-      await this.loadImportProductionReferences();
+      const qocInfo = document.getElementById('import-qoc-shipment-info');
+      if (qocInfo) qocInfo.style.display = 'none';
+      const supplierInput = document.getElementById('import-supplier-select');
+      if (supplierInput) supplierInput.disabled = false;
+      this.setImportMode('qoc');
+      await Promise.all([
+        this.loadImportQocShipments(),
+        this.loadImportProductionReferences()
+      ]);
+      this.renderImportQocBatchesTable();
     }
 
     renderImportChecklist() {
@@ -1068,7 +1085,19 @@
         this.prepareImportForm();
       });
 
-      // Laboratory Production Reference Listeners
+      // Import Mode toggle (QOC Raw Materials vs Certified Final Product)
+      document.getElementById('import-mode-qoc-btn')?.addEventListener('click', () => this.setImportMode('qoc'));
+      document.getElementById('import-mode-fp-btn')?.addEventListener('click', () => this.setImportMode('final-product'));
+
+      // QOC Completed Shipments Listeners
+      document.getElementById('import-btn-refresh-qoc')?.addEventListener('click', async () => {
+        await this.loadImportQocShipments();
+      });
+      document.getElementById('import-qoc-shipment-select')?.addEventListener('change', (e) => {
+        this.onImportQocShipmentChanged(e.target.value);
+      });
+
+      // Laboratory Production Reference Listeners (Certified Final Products)
       document.getElementById('import-btn-refresh-refs')?.addEventListener('click', async () => {
         await this.loadImportProductionReferences();
       });
@@ -1137,12 +1166,474 @@
       }
     }
 
+    setImportMode(mode) {
+      this.importMode = mode === 'final-product' ? 'final-product' : 'qoc';
+      const isQoc = this.importMode === 'qoc';
+
+      const qocPanel = document.getElementById('import-qoc-panel');
+      const fpPanel = document.getElementById('import-fp-panel');
+      const qocCard = document.getElementById('import-qoc-batches-card');
+      const fpCard = document.getElementById('import-batch-division-card');
+      const qocBtn = document.getElementById('import-mode-qoc-btn');
+      const fpBtn = document.getElementById('import-mode-fp-btn');
+
+      if (qocPanel) qocPanel.style.display = isQoc ? 'block' : 'none';
+      if (fpPanel) fpPanel.style.display = isQoc ? 'none' : 'block';
+      if (qocCard) qocCard.style.display = isQoc ? 'block' : 'none';
+      if (fpCard) fpCard.style.display = isQoc ? 'none' : 'block';
+
+      if (qocBtn) {
+        qocBtn.classList.toggle('storage-btn-primary', isQoc);
+        qocBtn.classList.toggle('storage-btn-outline', !isQoc);
+      }
+      if (fpBtn) {
+        fpBtn.classList.toggle('storage-btn-primary', !isQoc);
+        fpBtn.classList.toggle('storage-btn-outline', isQoc);
+      }
+    }
+
+    async loadImportQocShipments() {
+      const selectEl = document.getElementById('import-qoc-shipment-select');
+      if (!selectEl) return;
+      selectEl.innerHTML = `<option value="">-- جاري تحميل شحنات ضبط الجودة (QOC) المكتملة... --</option>`;
+      try {
+        const res = await ChatApi.getStorageQocShipments(true);
+        if (res && res.success && Array.isArray(res.data)) {
+          this.importQocShipments = res.data;
+          if (res.data.length === 0) {
+            selectEl.innerHTML = `<option value="">-- لا توجد شحنات مكتملة الفحص من قسم ضبط الجودة (QOC) حالياً --</option>`;
+          } else {
+            const statusMap = {
+              AVAILABLE_FOR_IMPORT: 'متاح للاستيراد',
+              PARTIALLY_IMPORTED: 'مستورد جزئياً',
+              FULLY_IMPORTED: 'مستورد بالكامل',
+              ALL_BATCHES_REJECTED: 'جميع الدفعات مرفوضة'
+            };
+            selectEl.innerHTML = `<option value="">-- اختر شحنة ضبط الجودة (QOC) المكتملة --</option>` +
+              res.data.map(s => {
+                const stAr = statusMap[s.warehouseImportStatus] || s.warehouseImportStatusAr || s.warehouseImportStatus;
+                const refLabel = s.shipmentReference || s.shipmentNumber;
+                const seqPart = s.supplierShipmentSequence ? ` | تسلسل: ${s.supplierShipmentSequence}` : '';
+                const matPart = s.materialName ? ` | المادة: ${s.materialName}` : (s.isLegacyRecord ? ' | (سجل سابق)' : '');
+                return `<option value="${s.id}">` +
+                  `${this.escapeHtml(refLabel)}${this.escapeHtml(seqPart)} | ${this.escapeHtml(s.supplierName)} (${this.escapeHtml(s.supplierCode)})${this.escapeHtml(matPart)} | مقبول: ${s.acceptedBatchesCount} / مرفوض: ${s.rejectedBatchesCount} [${stAr}]` +
+                  `</option>`;
+              }).join('');
+          }
+        } else {
+          selectEl.innerHTML = `<option value="">-- تعذر تحميل شحنات QOC --</option>`;
+        }
+      } catch (err) {
+        console.warn('Error loading QOC shipments:', err);
+        selectEl.innerHTML = `<option value="">-- تعذر تحميل شحنات QOC --</option>`;
+      }
+    }
+
+    onImportQocShipmentChanged(val) {
+      const infoEl = document.getElementById('import-qoc-shipment-info');
+      const supplierInput = document.getElementById('import-supplier-select');
+      this.qocBatchSelections.clear();
+
+      if (!val) {
+        this.selectedQocShipment = null;
+        if (infoEl) infoEl.style.display = 'none';
+        if (supplierInput) supplierInput.disabled = false;
+        this.renderImportQocBatchesTable();
+        return;
+      }
+
+      const shipmentId = parseInt(val, 10);
+      const shipment = (this.importQocShipments || []).find(s => s.id === shipmentId);
+      if (!shipment) {
+        this.selectedQocShipment = null;
+        if (infoEl) infoEl.style.display = 'none';
+        if (supplierInput) supplierInput.disabled = false;
+        this.renderImportQocBatchesTable();
+        return;
+      }
+
+      this.selectedQocShipment = shipment;
+
+      (shipment.batches || []).forEach(b => {
+        this.qocBatchSelections.set(b.id, {
+          selected: false,
+          weight: '',
+          rawMaterialId: b.rawMaterialId || shipment.rawMaterialId || '',
+          notes: ''
+        });
+      });
+
+      if (supplierInput) {
+        const displayVal = shipment.supplierName;
+        let exists = Array.from(supplierInput.options).some(o => o.value === displayVal);
+        if (!exists) {
+          const opt = document.createElement('option');
+          opt.value = displayVal;
+          opt.textContent = `${shipment.supplierName} (${shipment.supplierCode})`;
+          supplierInput.appendChild(opt);
+        }
+        supplierInput.value = displayVal;
+        supplierInput.disabled = true;
+      }
+
+      const statusBadgeColors = {
+        AVAILABLE_FOR_IMPORT: { bg: '#DCFCE7', color: '#166534', text: 'متاح للاستيراد بالمستودع' },
+        PARTIALLY_IMPORTED: { bg: '#FEF3C7', color: '#92400E', text: 'مستورد جزئياً' },
+        FULLY_IMPORTED: { bg: '#DBEAFE', color: '#1E40AF', text: 'مستورد بالكامل' },
+        ALL_BATCHES_REJECTED: { bg: '#FEE2E2', color: '#991B1B', text: 'جميع الدفعات مرفوضة (لا يوجد مخزون قابل للاستخدام)' }
+      };
+      const stInfo = statusBadgeColors[shipment.warehouseImportStatus] || { bg: '#F1F5F9', color: '#475569', text: shipment.warehouseImportStatusAr || shipment.warehouseImportStatus };
+      const regStr = shipment.registrationDate ? new Date(shipment.registrationDate).toLocaleDateString('ar-EG') : '—';
+      const compStr = shipment.completedAt ? new Date(shipment.completedAt).toLocaleString('ar-EG') : '—';
+
+      const refDisplay = shipment.shipmentReference || shipment.shipmentNumber;
+      const seqDisplay = shipment.supplierShipmentSequence || '—';
+      const matDisplay = shipment.materialName || (shipment.isLegacyRecord ? 'غير محدد على مستوى الشحنة (سجل سابق)' : '—');
+      const matClassAr = shipment.materialClassificationAr
+        ? ` <span style="font-size:0.74rem; color:#475569;">(${this.escapeHtml(shipment.materialClassificationAr)})</span>`
+        : '';
+
+      if (infoEl) {
+        infoEl.innerHTML = `
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <span style="background:#0F2A5C; color:#FFFFFF; padding:3px 10px; border-radius:7px; font-family:monospace; font-weight:900; font-size:0.95rem;" title="الرقم المرجعي للشحنة (QOC)">${this.escapeHtml(refDisplay)}</span>
+              ${shipment.supplierShipmentSequence ? `<span style="background:#EFF6FF; color:#1D4ED8; border:1px solid #93C5FD; padding:3px 10px; border-radius:7px; font-family:monospace; font-weight:900; font-size:0.88rem;" title="تسلسل شحنة المورد">تسلسل المورد: ${this.escapeHtml(seqDisplay)}</span>` : ''}
+              <span style="background:#ECFDF5; color:#065F46; padding:2px 8px; border-radius:6px; font-weight:800; font-size:0.76rem;">اكتمل فحص ضبط الجودة</span>
+              ${shipment.isLegacyRecord ? `<span style="background:#FEF3C7; color:#92400E; border:1px solid #FCD34D; padding:2px 8px; border-radius:6px; font-weight:800; font-size:0.74rem;">سجل تاريخي سابق</span>` : ''}
+            </div>
+            <span style="background:${stInfo.bg}; color:${stInfo.color}; padding:4px 12px; border-radius:999px; font-weight:800; font-size:0.78rem;">
+              ${this.escapeHtml(stInfo.text)}
+            </span>
+          </div>
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(185px, 1fr)); gap:8px; font-size:0.83rem;">
+            <div>المرجع (QOC Ref): <strong style="font-family:monospace; color:#0F2A5C;">${this.escapeHtml(refDisplay)}</strong></div>
+            <div>تسلسل شحنة المورد: <strong style="font-family:monospace; color:#1D4ED8;">${this.escapeHtml(seqDisplay)}</strong></div>
+            <div>المورد: <strong>${this.escapeHtml(shipment.supplierName)}</strong> <span style="font-family:monospace; color:#1D4ED8; font-weight:800;">(${this.escapeHtml(shipment.supplierCode)})</span></div>
+            <div>نوع المادة: <strong>${this.escapeHtml(matDisplay)}</strong>${matClassAr}</div>
+            <div>تاريخ التسجيل: <strong>${this.escapeHtml(regStr)}</strong></div>
+            <div>اكتمال الفحص: <strong>${this.escapeHtml(compStr)}</strong></div>
+            <div>إجمالي الدفعات: <strong>${shipment.totalBatchesCount}</strong></div>
+            <div style="color:#059669;">مقبول: <strong>${shipment.acceptedBatchesCount}</strong> | متاح للاستيراد: <strong>${shipment.remainingAcceptableBatchesCount}</strong></div>
+            <div style="color:#DC2626;">مرفوض: <strong>${shipment.rejectedBatchesCount}</strong> | مستورد سابقاً: <strong>${shipment.importedBatchesCount}</strong></div>
+          </div>
+          ${shipment.isLegacyRecord ? `<div style="margin-top:8px; padding:7px 12px; background:#FFFBEB; border:1px solid #FCD34D; border-radius:8px; color:#92400E; font-size:0.78rem; font-weight:700;">ℹ️ هذه شحنة سابقة تم إنشاؤها قبل تفعيل الترقيم التسلسلي الجديد وتوحيد المادة على مستوى الشحنة، وتم الاحتفاظ بها كما هي دون تعديل بياناتها التاريخية.</div>` : ''}
+          ${shipment.rejectedBatchesCount > 0 ? `<div style="margin-top:8px; padding:7px 12px; background:#FEF2F2; border:1px solid #FCA5A5; border-radius:8px; color:#991B1B; font-size:0.8rem; font-weight:700;">⚠️ تنبيه: تحتوي الشحنة على ${shipment.rejectedBatchesCount} دفعة مرفوضة في فحص ضبط الجودة — تم حظر اختيارها أو إضافتها إلى المخزون القابل للاستخدام.</div>` : ''}
+        `;
+        infoEl.style.display = 'block';
+      }
+
+      this.renderImportQocBatchesTable();
+    }
+
+    renderImportQocBatchesTable() {
+      const tbody = document.getElementById('import-qoc-batches-tbody');
+      if (!tbody) return;
+
+      if (!this.selectedQocShipment) {
+        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:2rem; color:#94A3B8;">يرجى اختيار شحنة مكتملة الفحص من قسم ضبط الجودة (QOC) أعلاه لعرض الدفعات</td></tr>`;
+        this.updateImportQocSummary();
+        return;
+      }
+
+      const batches = this.selectedQocShipment.batches || [];
+      if (batches.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:2rem; color:#94A3B8;">لا توجد دفعات مسجلة في هذه الشحنة</td></tr>`;
+        this.updateImportQocSummary();
+        return;
+      }
+
+      const matOptionsHtml = `<option value="">-- اختر المادة الخام --</option>` +
+        (this.materials || []).filter(m => m.materialType !== 'FINAL_PRODUCT').map(m =>
+          `<option value="${m.id}">${this.escapeHtml(m.name)}</option>`
+        ).join('');
+
+      tbody.innerHTML = batches.map((b, bIdx) => {
+        const isAccepted = b.inspectionStatus === 'ACCEPTED';
+        const isRejected = b.inspectionStatus === 'REJECTED';
+        const isImported = !!b.isImportedToWarehouse;
+        const canSelect = isAccepted && !isImported && !!b.canBeImported;
+        const sel = this.qocBatchSelections.get(b.id) || { selected: false, weight: '', rawMaterialId: b.rawMaterialId || '', notes: '' };
+        const showIdxHint = batches.filter(x => x.batchNumber === b.batchNumber).length > 1;
+
+        const testBadges = (b.testResults || []).map(t => {
+          const ok = t.result === 'ACCEPTED';
+          const bg = ok ? '#DCFCE7' : (t.result === 'REJECTED' ? '#FEE2E2' : '#FEF3C7');
+          const fg = ok ? '#166534' : (t.result === 'REJECTED' ? '#991B1B' : '#92400E');
+          const sym = ok ? '✓' : (t.result === 'REJECTED' ? '✗' : '⏳');
+          return `<span style="display:inline-block; background:${bg}; color:${fg}; padding:2px 6px; border-radius:6px; font-size:0.72rem; font-weight:800; margin:1px;">${this.escapeHtml(t.testNameAr)} ${sym}</span>`;
+        }).join('');
+
+        const inspBadge = isAccepted
+          ? `<span style="display:inline-block; background:#DCFCE7; color:#166534; border:1px solid #86EFAC; padding:3px 9px; border-radius:999px; font-size:0.74rem; font-weight:800;">✓ مقبول</span>`
+          : (isRejected
+            ? `<span style="display:inline-block; background:#FEE2E2; color:#991B1B; border:1px solid #FCA5A5; padding:3px 9px; border-radius:999px; font-size:0.74rem; font-weight:800;">✗ مرفوض</span>`
+            : `<span style="display:inline-block; background:#FEF3C7; color:#92400E; padding:3px 9px; border-radius:999px; font-size:0.74rem; font-weight:800;">معلق</span>`);
+
+        let impBadge = '';
+        if (isImported) {
+          const prevW = b.warehouseInitialQuantity != null ? ` (${Number(b.warehouseInitialQuantity).toFixed(3)} كجم)` : '';
+          impBadge = `<span style="display:inline-block; background:#DBEAFE; color:#1E40AF; padding:3px 8px; border-radius:6px; font-size:0.72rem; font-weight:800;">مستورد مسبقاً${prevW}</span>`;
+        } else if (isRejected) {
+          impBadge = `<span style="display:inline-block; background:#FEE2E2; color:#991B1B; padding:3px 8px; border-radius:6px; font-size:0.72rem; font-weight:800;">محظور (مرفوض)</span>`;
+        } else if (canSelect) {
+          impBadge = `<span style="display:inline-block; background:#ECFDF5; color:#065F46; padding:3px 8px; border-radius:6px; font-size:0.72rem; font-weight:800;">جاهز للوزن والاستيراد</span>`;
+        } else {
+          impBadge = `<span style="display:inline-block; background:#F1F5F9; color:#475569; padding:3px 8px; border-radius:6px; font-size:0.72rem; font-weight:800;">غير متاح</span>`;
+        }
+
+        const inheritedMatId = b.rawMaterialId || this.selectedQocShipment?.rawMaterialId || null;
+        const inheritedMatName = b.materialName || this.selectedQocShipment?.materialName || '—';
+        const matCell = inheritedMatId
+          ? `<strong>${this.escapeHtml(inheritedMatName)}</strong><div style="font-size:0.7rem; color:#059669; font-weight:700;">محددة تلقائياً من شحنة QOC</div>`
+          : (canSelect
+            ? `<select class="storage-select qoc-batch-mat-select" data-batch-id="${b.id}" style="font-size:0.8rem; padding:5px 8px;" ${sel.selected ? '' : 'disabled'}>${matOptionsHtml}</select><div style="font-size:0.68rem; color:#92400E;">سجل سابق بدون مادة</div>`
+            : `<span style="color:#94A3B8; font-size:0.8rem;">—</span>`);
+
+        const rowBg = isRejected ? '#FEF2F2' : (isImported ? '#F8FAFC' : (sel.selected ? '#F0FDF4' : '#FFFFFF'));
+
+        return `
+          <tr data-qoc-batch-id="${b.id}" style="background:${rowBg};">
+            <td style="text-align:center;">
+              <input type="checkbox" class="qoc-batch-check" data-batch-id="${b.id}" ${sel.selected ? 'checked' : ''} ${canSelect ? '' : 'disabled'} style="width:18px; height:18px; cursor:${canSelect ? 'pointer' : 'not-allowed'};" title="${canSelect ? 'اختر هذه الدفعة المقبولة للوزن والاستيراد' : (isRejected ? 'لا يمكن استيراد دفعة مرفوضة' : 'تم استيراد هذه الدفعة مسبقاً')}">
+            </td>
+            <td style="text-align:center;">
+              <span style="font-family:monospace; font-weight:900; font-size:0.95rem; color:${isRejected ? '#991B1B' : '#0F2A5C'}; background:#FFFFFF; border:1.5px solid ${isRejected ? '#FCA5A5' : '#CBD5E1'}; padding:3px 9px; border-radius:6px; display:inline-block;">
+                ${this.escapeHtml(b.batchNumber)}
+              </span>
+              ${showIdxHint ? `<div style="font-size:0.69rem; color:#3730A3; font-weight:800; margin-top:3px;">دفعة #${bIdx + 1}</div>` : ''}
+            </td>
+            <td>${matCell}</td>
+            <td>${testBadges}</td>
+            <td style="text-align:center;">${inspBadge}</td>
+            <td style="text-align:center;">${impBadge}</td>
+            <td>
+              <input type="number" step="0.001" min="0.001" class="storage-input qoc-batch-weight-input" data-batch-id="${b.id}" value="${this.escapeHtml(sel.weight)}" placeholder="0.000" style="text-align:center; font-weight:800; color:#059669; padding:6px 8px;" ${sel.selected && canSelect ? '' : 'disabled'}>
+            </td>
+            <td>
+              <input type="text" class="storage-input qoc-batch-notes-input" data-batch-id="${b.id}" value="${this.escapeHtml(sel.notes)}" placeholder="ملاحظة..." style="font-size:0.78rem; padding:6px 8px;" ${sel.selected && canSelect ? '' : 'disabled'}>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      tbody.querySelectorAll('.qoc-batch-mat-select').forEach(selEl => {
+        const bId = parseInt(selEl.getAttribute('data-batch-id'), 10);
+        const st = this.qocBatchSelections.get(bId);
+        if (st && st.rawMaterialId) selEl.value = String(st.rawMaterialId);
+        selEl.addEventListener('change', (e) => {
+          const item = this.qocBatchSelections.get(bId);
+          if (item) item.rawMaterialId = e.target.value;
+        });
+      });
+
+      tbody.querySelectorAll('.qoc-batch-check').forEach(chk => {
+        chk.addEventListener('change', () => {
+          const bId = parseInt(chk.getAttribute('data-batch-id'), 10);
+          const item = this.qocBatchSelections.get(bId);
+          if (!item) return;
+          item.selected = chk.checked;
+          const row = chk.closest('tr');
+          if (row) {
+            row.style.background = chk.checked ? '#F0FDF4' : '#FFFFFF';
+            const wInp = row.querySelector('.qoc-batch-weight-input');
+            const nInp = row.querySelector('.qoc-batch-notes-input');
+            const mSel = row.querySelector('.qoc-batch-mat-select');
+            if (wInp) wInp.disabled = !chk.checked;
+            if (nInp) nInp.disabled = !chk.checked;
+            if (mSel) mSel.disabled = !chk.checked;
+            if (chk.checked && wInp) wInp.focus();
+          }
+          this.updateImportQocSummary();
+        });
+      });
+
+      tbody.querySelectorAll('.qoc-batch-weight-input').forEach(inp => {
+        inp.addEventListener('input', (e) => {
+          const bId = parseInt(inp.getAttribute('data-batch-id'), 10);
+          const item = this.qocBatchSelections.get(bId);
+          if (item) item.weight = e.target.value;
+          this.updateImportQocSummary();
+        });
+      });
+
+      tbody.querySelectorAll('.qoc-batch-notes-input').forEach(inp => {
+        inp.addEventListener('input', (e) => {
+          const bId = parseInt(inp.getAttribute('data-batch-id'), 10);
+          const item = this.qocBatchSelections.get(bId);
+          if (item) item.notes = e.target.value;
+        });
+      });
+
+      this.updateImportQocSummary();
+    }
+
+    updateImportQocSummary() {
+      let count = 0;
+      let totalWeight = 0;
+      this.qocBatchSelections.forEach(item => {
+        if (item.selected) {
+          count++;
+          const w = parseFloat(item.weight);
+          if (!isNaN(w) && w > 0) totalWeight += w;
+        }
+      });
+
+      const countBadge = document.getElementById('import-qoc-selected-count-badge');
+      const weightBadge = document.getElementById('import-qoc-total-weight-badge');
+      if (countBadge) countBadge.textContent = `الدفعات المختارة: ${count}`;
+      if (weightBadge) weightBadge.textContent = `إجمالي الوزن المسجل: ${totalWeight.toFixed(3)} كجم`;
+
+      const extInput = document.getElementById('import-ext-weight');
+      if (extInput && count > 0) {
+        extInput.value = totalWeight.toFixed(3);
+      }
+    }
+
+    async handleImportQocSubmit() {
+      const locationId = parseInt(document.getElementById('import-location-select')?.value, 10);
+      const phone = document.getElementById('import-phone')?.value?.trim();
+      const dtVal = document.getElementById('import-datetime')?.value;
+      const notes = document.getElementById('import-notes')?.value?.trim();
+
+      if (!this.selectedQocShipment) {
+        this.showToast('error', 'يرجى اختيار شحنة مكتملة الفحص من قسم ضبط الجودة (QOC).');
+        return;
+      }
+      if (!dtVal) {
+        this.setFieldError('import-datetime', 'التاريخ والوقت مطلوب.');
+        return;
+      }
+      if (!locationId || isNaN(locationId)) {
+        this.setFieldError('import-location-select', 'مكان التخزين مطلوب.');
+        return;
+      }
+
+      const selectedBatches = [];
+      for (const b of (this.selectedQocShipment.batches || [])) {
+        const sel = this.qocBatchSelections.get(b.id);
+        if (!sel || !sel.selected) continue;
+
+        if (b.inspectionStatus !== 'ACCEPTED') {
+          this.showToast('error', `لا يمكن استيراد الدفعة (${b.batchNumber}) لأنها ليست مقبولة في فحص ضبط الجودة.`);
+          return;
+        }
+        if (b.isImportedToWarehouse) {
+          this.showToast('error', `تم استيراد الدفعة (${b.batchNumber}) مسبقاً ولا يمكن تكرار استيرادها.`);
+          return;
+        }
+
+        const w = parseFloat(sel.weight);
+        if (isNaN(w) || w <= 0) {
+          this.showToast('error', `يجب إدخال وزن صحيح أكبر من الصفر للدفعة (${b.batchNumber}).`);
+          return;
+        }
+
+        const matId = b.rawMaterialId || this.selectedQocShipment.rawMaterialId || (sel.rawMaterialId ? parseInt(sel.rawMaterialId, 10) : null);
+        if (!matId || isNaN(matId)) {
+          this.showToast('error', `يرجى تحديد المادة الخام للدفعة (${b.batchNumber}).`);
+          return;
+        }
+
+        selectedBatches.push({
+          qocBatchId: b.id,
+          weight: w,
+          rawMaterialId: matId,
+          notes: sel.notes ? sel.notes.trim() : null
+        });
+      }
+
+      if (selectedBatches.length === 0) {
+        this.showToast('error', 'يرجى اختيار دفعة مقبولة واحدة على الأقل وإدخال وزنها.');
+        return;
+      }
+
+      const warnBox = document.getElementById('import-discrepancy-warning');
+      if (warnBox && warnBox.style.display !== 'none') {
+        const expl = document.getElementById('import-discrepancy-explanation')?.value?.trim();
+        if (!expl) {
+          this.setFieldError('import-discrepancy-explanation', 'تفسير الفرق في الوزن مطلوب عند وجود فرق يتجاوز 0.5%.');
+          return;
+        }
+      }
+
+      const loadedW = parseFloat(document.getElementById('import-loaded-weight')?.value) || null;
+      const emptyW = parseFloat(document.getElementById('import-empty-weight')?.value) || null;
+      const extW = parseFloat(document.getElementById('import-ext-weight')?.value) || null;
+      const weighingTime = document.getElementById('import-weighing-time')?.value || null;
+      const weighbridgeRef = document.getElementById('import-weighbridge-ref')?.value?.trim() || null;
+      const weighingEmp = document.getElementById('import-weighing-emp')?.value?.trim() || null;
+      const discrepancyExpl = document.getElementById('import-discrepancy-explanation')?.value?.trim() || null;
+
+      const payload = {
+        transactionDate: new Date(dtVal).toISOString(),
+        storageLocationId: locationId,
+        qocShipmentId: this.selectedQocShipment.id,
+        qocShipmentNumber: this.selectedQocShipment.shipmentReference || this.selectedQocShipment.shipmentNumber,
+        qocShipmentReference: this.selectedQocShipment.shipmentReference || null,
+        supplierShipmentSequence: this.selectedQocShipment.supplierShipmentSequence || null,
+        supplierCode: this.selectedQocShipment.supplierCode,
+        source: this.selectedQocShipment.supplierName,
+        sourcePhone: phone || null,
+        notes: notes || null,
+        materialType: this.importMaterialType || 'MECHANICAL',
+        externalReportedWeight: extW,
+        internalLoadedWeight: loadedW,
+        internalEmptyWeight: emptyW,
+        internalWeighingTime: weighingTime ? new Date(weighingTime).toISOString() : null,
+        weighbridgeReference: weighbridgeRef,
+        weighingResponsibleEmployee: weighingEmp,
+        discrepancyExplanation: discrepancyExpl,
+        qocBatches: selectedBatches,
+        qocBatchesJson: JSON.stringify(selectedBatches),
+        items: selectedBatches.map(b => ({
+          rawMaterialId: b.rawMaterialId,
+          quantity: b.weight,
+          notes: b.notes
+        }))
+      };
+
+      const btnSubmit = document.getElementById('btn-import-submit');
+      const spinner = document.getElementById('import-spinner');
+      this.isSubmitting = true;
+      if (btnSubmit) btnSubmit.disabled = true;
+      if (spinner) spinner.style.display = 'inline-block';
+
+      try {
+        const res = await ChatApi.submitStorageImport(payload);
+        if (res.success && res.data) {
+          const txNum = res.data.transactionFormattedNumber || `#${res.data.transactionNumber}`;
+          const refShown = this.selectedQocShipment.shipmentReference || this.selectedQocShipment.shipmentNumber;
+          this.showToast('success', `تم استيراد ${selectedBatches.length} دفعة مقبولة من الشحنة ${refShown} بنجاح برقم عملية ${txNum}.`);
+          const createdBatches = res.data.batches || [];
+          if (createdBatches.length > 0) {
+            this.openBatchPrintModal(createdBatches, res.data);
+          }
+          window.dispatchEvent(new CustomEvent('facestone:qoc-shipment-changed'));
+          await this.showDashboardHub();
+        } else {
+          this.showToast('error', res.message || 'فشل استيراد دفعات QOC.');
+        }
+      } catch (err) {
+        this.showToast('error', err.message || 'حدث خطأ في الاتصال بالسيرفر.');
+      } finally {
+        this.isSubmitting = false;
+        if (btnSubmit) btnSubmit.disabled = false;
+        if (spinner) spinner.style.display = 'none';
+      }
+    }
+
     async handleImportSubmit() {
       if (this.isSubmitting) return;
       this.clearAllErrors();
 
+      if (this.importMode === 'qoc') {
+        await this.handleImportQocSubmit();
+        return;
+      }
+
       if (!this.selectedImportRef) {
-        this.showToast('error', 'يرجى اختيار رقم العينة / المرجع المعملي المطابق للاستلام.');
+        this.showToast('error', 'يرجى اختيار شهادة مطابقة منتج نهائي معتمدة للاستلام.');
         return;
       }
 
@@ -1292,15 +1783,15 @@
     async loadImportProductionReferences() {
       const selectEl = document.getElementById('import-prod-ref-select');
       if (!selectEl) return;
-      selectEl.innerHTML = `<option value="">-- جاري فحص وتحميل العينات المطابقة المعتمدة من المعمل... --</option>`;
+      selectEl.innerHTML = `<option value="">-- جاري تحميل شهادات المنتج النهائي المعتمدة من المعمل... --</option>`;
       try {
-        const res = await ChatApi.getStorageCompliantReferences();
+        const res = await ChatApi.getStorageCertifiedFinishedProducts();
         if (res && res.success && Array.isArray(res.data)) {
           this.importEligibleReferences = res.data;
           if (res.data.length === 0) {
-            selectEl.innerHTML = `<option value="">-- لا توجد عينات معملية مطابقة جاهزة للاستلام حالياً (الكميات مستلمة بالكامل أو غير معتمدة) --</option>`;
+            selectEl.innerHTML = `<option value="">-- لا توجد شهادات منتجات نهائية معتمدة جاهزة للاستلام حالياً --</option>`;
           } else {
-            selectEl.innerHTML = `<option value="">-- اختر رقم العينة / المرجع المعملي المطابق للاستلام --</option>` +
+            selectEl.innerHTML = `<option value="">-- اختر شهادة مطابقة المنتج النهائي للاستلام --</option>` +
               res.data.map(r => {
                 if (r.isFinishedProduct || r.materialClassification === 'FINAL_PRODUCT') {
                   const val = r.sampleCode || r.certificateNumber || r.productionReferenceNumber;

@@ -26,6 +26,13 @@ public class WarehouseBatchAvailabilityDto
     public string MaterialClassificationAr => MaterialClassification == "CHEMICAL" ? "كيميائية" : "ميكانيكية";
 
     public string? SupplierName { get; set; }
+    public string? SupplierCode { get; set; }
+    public int? QocShipmentId { get; set; }
+    public int? QocBatchId { get; set; }
+    public string? QocShipmentNumber { get; set; }
+    public string? QocShipmentReference { get; set; }
+    public string? SupplierShipmentSequence { get; set; }
+    public string? QocInspectionStatus { get; set; }
 
     public int StorageLocationId { get; set; }
     public string StorageLocationName { get; set; } = string.Empty;

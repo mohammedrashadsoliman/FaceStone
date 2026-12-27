@@ -149,6 +149,12 @@ class RealTimeChatService {
         }
       });
 
+      this.hubConnection.on('OnQocShipmentChanged', (data) => {
+        console.log('[QOC/RealTime] QOC shipment changed via SignalR:', data);
+        window.dispatchEvent(new CustomEvent('facestone:qoc-shipment-changed', { detail: data }));
+        window.dispatchEvent(new CustomEvent('facestone:data-changed', { detail: { department: 'qoc', ...data } }));
+      });
+
       this.hubConnection.on('OnFormSubmittedForReview', (data) => {
         console.log('[ControlMonitoring/RealTime] Form submitted for review:', data);
         window.dispatchEvent(new CustomEvent('facestone:realtime:control-monitoring', { detail: data }));

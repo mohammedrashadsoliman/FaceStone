@@ -30,6 +30,18 @@ public class WarehouseBatch
     public ProductionFinishedProduct? ProductionFinishedProduct { get; set; }
 
     /// <summary>
+    /// Foreign key to originating QOC Shipment & Batch (for raw materials inspected by QOC)
+    /// </summary>
+    public int? QocShipmentId { get; set; }
+    public QocShipment? QocShipment { get; set; }
+    public int? QocBatchId { get; set; }
+    public QocBatch? QocBatch { get; set; }
+    public string? QocShipmentReference { get; set; }
+    public string? SupplierShipmentSequence { get; set; }
+    public string? SupplierCode { get; set; }
+    public string? QocInspectionStatus { get; set; }
+
+    /// <summary>
     /// Production Reference Number (الرقم المرجعي التتبعي للإنتاج)
     /// </summary>
     public int ProductionReferenceNumber { get; set; }

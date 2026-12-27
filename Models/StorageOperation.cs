@@ -129,6 +129,16 @@ public class StorageOperation
     public int? ProductionReferenceNumber { get; set; }
 
     /// <summary>
+    /// ربط بشحنة ضبط الجودة (QOC) عند استيراد المواد الخام
+    /// </summary>
+    public int? QocShipmentId { get; set; }
+    public QocShipment? QocShipment { get; set; }
+    public string? QocShipmentNumber { get; set; }
+    public string? QocShipmentReference { get; set; }
+    public string? SupplierShipmentSequence { get; set; }
+    public string? SupplierCode { get; set; }
+
+    /// <summary>
     /// Sample Code / Reference Number from Laboratory (رقم العينة, e.g. SMP-0001)
     /// </summary>
     public string? SampleCode { get; set; }

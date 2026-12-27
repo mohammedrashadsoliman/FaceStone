@@ -2109,6 +2109,91 @@ class ChatApi {
     return await this.request('/api/department/laboratory', { method: 'GET' });
   }
 
+  /* ------------------------------------------------------------------------
+     QOC Employee Department Endpoints (/api/qoc)
+     ------------------------------------------------------------------------ */
+  static async verifyQocAccess() {
+    return await this.request('/api/department/qoc', { method: 'GET' });
+  }
+
+  static async getQocSuppliers() {
+    return await this.request('/api/qoc/suppliers', { method: 'GET' });
+  }
+
+  static async getQocMaterials() {
+    return await this.request('/api/qoc/materials', { method: 'GET' });
+  }
+
+  static async getQocNextSequencePreview(qocSupplierId = null) {
+    const qs = qocSupplierId ? `?qocSupplierId=${encodeURIComponent(qocSupplierId)}` : '';
+    return await this.request(`/api/qoc/next-sequence-preview${qs}`, { method: 'GET' });
+  }
+
+  static async getQocStats() {
+    return await this.request('/api/qoc/stats', { method: 'GET' });
+  }
+
+  static async getQocShipments(params = {}) {
+    const qs = new URLSearchParams();
+    if (params.status && params.status !== 'ALL') qs.append('status', params.status);
+    if (params.importStatus && params.importStatus !== 'ALL') qs.append('importStatus', params.importStatus);
+    if (params.supplierCode && params.supplierCode !== 'ALL') qs.append('supplierCode', params.supplierCode);
+    if (params.search) qs.append('search', params.search);
+    if (params.fromDate) qs.append('fromDate', params.fromDate);
+    if (params.toDate) qs.append('toDate', params.toDate);
+    const queryStr = qs.toString() ? `?${qs.toString()}` : '';
+    return await this.request(`/api/qoc/shipments${queryStr}`, { method: 'GET' });
+  }
+
+  static async getQocShipmentById(id) {
+    return await this.request(`/api/qoc/shipments/${encodeURIComponent(id)}`, { method: 'GET' });
+  }
+
+  static async createQocShipment(payload) {
+    return await this.request('/api/qoc/shipments', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
+  }
+
+  static async addQocBatch(shipmentId, payload) {
+    return await this.request(`/api/qoc/shipments/${encodeURIComponent(shipmentId)}/batches`, {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
+  }
+
+  static async deleteQocBatch(shipmentId, batchId) {
+    return await this.request(`/api/qoc/shipments/${encodeURIComponent(shipmentId)}/batches/${encodeURIComponent(batchId)}`, {
+      method: 'DELETE'
+    });
+  }
+
+  static async updateQocBatchTests(batchId, payload) {
+    return await this.request(`/api/qoc/batches/${encodeURIComponent(batchId)}/tests`, {
+      method: 'PUT',
+      body: JSON.stringify(payload)
+    });
+  }
+
+  static async completeQocShipment(shipmentId) {
+    return await this.request(`/api/qoc/shipments/${encodeURIComponent(shipmentId)}/complete`, {
+      method: 'POST'
+    });
+  }
+
+  static async getStorageQocShipments(includeClosed = true) {
+    return await this.request(`/api/storage/qoc-shipments?includeClosed=${includeClosed ? 'true' : 'false'}`, { method: 'GET' });
+  }
+
+  static async getStorageQocShipmentById(id) {
+    return await this.request(`/api/storage/qoc-shipments/${encodeURIComponent(id)}`, { method: 'GET' });
+  }
+
+  static async getStorageCertifiedFinishedProducts() {
+    return await this.request('/api/storage/certified-finished-products', { method: 'GET' });
+  }
+
   static async getLabAvailableBatches() {
     return await this.request('/api/laboratory/available-warehouse-batches', { method: 'GET' });
   }
