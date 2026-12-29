@@ -1,0 +1,992 @@
+/* ==========================================================================
+   FACESTONE CHRISTMAS THEME — EXECUTIVE FESTIVE EDITION
+   Coordinated holiday palette Layered cleanly over facestone-theme.css:
+     • Deep Christmas Evergreen  (#062119 / #0B3D2E / #13543F / #1B6B50)
+     • Elegant Holiday Ruby Red  (#7F1D1D / #991B1B / #B91C1C / #DC2626)
+     • Warm Festive Gold         (#FDE047 / #FACC15 / #F5C400 / #C99300)
+     • Snow White                (#FFFFFF / #F8FAF9)
+     • Subtle Frosted Silver     (#CBD5E1 / #E2E8F0)
+   100% non-blocking (pointer-events: none on all decorations), RTL-safe,
+   mobile/PWA responsive, reduced-motion friendly, and hidden in @media print.
+   ========================================================================== */
+
+:root {
+  /* Override Core FaceStone Variables into Coordinated Christmas Palette */
+  --fs-charcoal-950: #061D16;
+  --fs-charcoal-900: #0B3D2E;
+  --fs-charcoal-800: #114A38;
+  --fs-charcoal-700: #1B634C;
+  --fs-charcoal-600: #2C7A61;
+
+  --fs-xmas-red-900: #7F1D1D;
+  --fs-xmas-red-700: #991B1B;
+  --fs-xmas-red-600: #B91C1C;
+  --fs-xmas-red-500: #DC2626;
+  --fs-xmas-red-soft: rgba(185, 28, 28, 0.10);
+
+  --fs-xmas-green-950: #051B14;
+  --fs-xmas-green-900: #0B3D2E;
+  --fs-xmas-green-800: #11523E;
+  --fs-xmas-green-700: #186A50;
+  --fs-xmas-green-soft: rgba(11, 61, 46, 0.08);
+
+  --fs-xmas-silver: #CBD5E1;
+  --fs-xmas-silver-light: #E8EEF2;
+
+  --fs-gold-300: #FDE047;
+  --fs-gold-400: #FACC15;
+  --fs-gold-500: #F5C400;
+  --fs-gold-600: #D4A100;
+  --fs-gold-700: #9A7000;
+  --fs-gold-soft: rgba(245, 196, 0, 0.16);
+  --fs-gold-border: rgba(245, 196, 0, 0.52);
+
+  /* Crisp Snow-Tinted Canvas */
+  --fs-bg: #F1F5F3;
+  --fs-bg-deep: #E5ECE8;
+  --fs-surface: #FFFFFF;
+  --fs-surface-muted: #F7FAF8;
+  --fs-border: #D9E2DD;
+  --fs-border-strong: #BCC9C2;
+
+  /* Holiday Ribbons */
+  --fs-xmas-ribbon: linear-gradient(90deg, #0B3D2E 0%, #0B3D2E 34%, #B91C1C 34%, #B91C1C 67%, #F5C400 67%, #F5C400 100%);
+  --fs-xmas-candy-border: repeating-linear-gradient(
+    -45deg,
+    #B91C1C 0px,
+    #B91C1C 14px,
+    #F5C400 14px,
+    #F5C400 24px,
+    #0B3D2E 24px,
+    #0B3D2E 38px,
+    #E2E8F0 38px,
+    #E2E8F0 44px
+  );
+  --fs-stripe-gradient: var(--fs-xmas-ribbon);
+  --fs-shadow-xmas-gold: 0 10px 26px rgba(245, 196, 0, 0.28);
+  --fs-shadow-xmas-red: 0 8px 22px rgba(185, 28, 28, 0.22);
+}
+
+/* ==========================================================================
+   1. SNOWFALL CANVAS & FROSTED BACKGROUND
+   ========================================================================== */
+html, body {
+  background:
+    radial-gradient(circle at 14% 0%, rgba(185, 28, 28, 0.045), transparent 34%),
+    radial-gradient(circle at 86% 6%, rgba(11, 61, 46, 0.065), transparent 38%),
+    var(--fs-bg) !important;
+}
+
+/* Lightweight Fixed Hanging Christmas Lights Garland along the top edge */
+.fs-xmas-lights-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 36px;
+  pointer-events: none;
+  z-index: 250;
+  overflow: hidden;
+  user-select: none;
+}
+
+.fs-xmas-lights-svg {
+  width: 100%;
+  height: 36px;
+  display: block;
+}
+
+.fs-xmas-bulb {
+  transform-box: fill-box;
+  transform-origin: center top;
+}
+
+.fs-xmas-bulb-a { animation: fsXmasTwinkle 2.4s ease-in-out infinite; }
+.fs-xmas-bulb-b { animation: fsXmasTwinkle 2.9s ease-in-out 0.6s infinite; }
+.fs-xmas-bulb-c { animation: fsXmasTwinkle 2.1s ease-in-out 1.2s infinite; }
+.fs-xmas-bulb-d { animation: fsXmasTwinkle 3.2s ease-in-out 0.3s infinite; }
+
+@keyframes fsXmasTwinkle {
+  0%, 100% { opacity: 1; filter: brightness(1.18); }
+  50% { opacity: 0.56; filter: brightness(0.84); }
+}
+
+/* Subtle Falling Snow Layer — strictly non-interactive */
+.fs-xmas-snow-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 220;
+  overflow: hidden;
+  user-select: none;
+}
+
+body.fs-xmas-snow-paused .fs-xmas-snow-layer {
+  display: none !important;
+}
+
+.fs-xmas-flake {
+  position: absolute;
+  top: -28px;
+  color: rgba(255, 255, 255, 0.92);
+  filter: drop-shadow(0 0 3px rgba(203, 213, 225, 0.75));
+  will-change: transform, opacity;
+  animation-name: fsXmasFall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+.fs-xmas-flake.is-dot {
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.96) 0%, rgba(226, 232, 240, 0.55) 70%, transparent 100%);
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.7);
+}
+
+.fs-xmas-flake.is-silver {
+  color: rgba(226, 232, 240, 0.92);
+}
+
+.fs-xmas-flake.is-gold {
+  color: rgba(253, 224, 71, 0.65);
+}
+
+@keyframes fsXmasFall {
+  0% {
+    transform: translate3d(0, -32px, 0) rotate(0deg);
+    opacity: 0;
+  }
+  10% {
+    opacity: var(--flake-opacity, 0.72);
+  }
+  50% {
+    transform: translate3d(var(--flake-drift, 28px), 52vh, 0) rotate(180deg);
+  }
+  90% {
+    opacity: var(--flake-opacity, 0.68);
+  }
+  100% {
+    transform: translate3d(calc(var(--flake-drift, 28px) * -0.5), 106vh, 0) rotate(360deg);
+    opacity: 0;
+  }
+}
+
+/* Gentle ornament sway */
+.fs-xmas-sway-a {
+  transform-origin: 50% 0%;
+  animation: fsXmasSway 4.8s ease-in-out infinite;
+}
+.fs-xmas-sway-b {
+  transform-origin: 50% 0%;
+  animation: fsXmasSway 5.6s ease-in-out 0.8s infinite;
+}
+
+@keyframes fsXmasSway {
+  0%, 100% { transform: rotate(-2.5deg); }
+  50% { transform: rotate(2.5deg); }
+}
+
+/* ==========================================================================
+   2. LOGIN PORTAL — WINTER EVERGREEN, SANTA & HOLIDAY LIGHTS
+   ========================================================================== */
+.auth-overlay-backdrop {
+  background:
+    radial-gradient(circle at 20% 20%, rgba(185, 28, 28, 0.28), transparent 46%),
+    radial-gradient(circle at 80% 15%, rgba(245, 196, 0, 0.16), transparent 42%),
+    linear-gradient(135deg, rgba(5, 27, 20, 0.90) 0%, rgba(11, 61, 46, 0.82) 52%, rgba(92, 16, 20, 0.78) 100%),
+    url('/images/brand/facestone-plant.jpg') center/cover no-repeat !important;
+}
+
+.auth-card-modal {
+  position: relative !important;
+  border: 1.5px solid rgba(245, 196, 0, 0.55) !important;
+  box-shadow: 0 32px 72px rgba(5, 27, 20, 0.62), 0 0 0 4px rgba(185, 28, 28, 0.18) !important;
+}
+
+.auth-modal-header {
+  position: relative !important;
+  overflow: hidden !important;
+  background:
+    radial-gradient(circle at 12% 20%, rgba(245, 196, 0, 0.18), transparent 42%),
+    radial-gradient(circle at 88% 82%, rgba(185, 28, 28, 0.32), transparent 50%),
+    linear-gradient(135deg, #062119 0%, #0B3D2E 58%, #164E3D 100%) !important;
+  border-bottom: 5px solid transparent !important;
+  border-image: var(--fs-xmas-candy-border) 1 !important;
+  padding-top: 2.3rem !important;
+}
+
+.auth-brand-logo-img {
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35), 0 0 0 2.5px rgba(245, 196, 0, 0.72) !important;
+}
+
+.auth-xmas-santa-wrap {
+  position: absolute;
+  left: 12px;
+  bottom: -2px;
+  width: 82px;
+  height: 82px;
+  pointer-events: none;
+  opacity: 0.96;
+  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.32));
+}
+
+.auth-xmas-ornaments-wrap {
+  position: absolute;
+  right: 8px;
+  top: 0;
+  width: 88px;
+  height: 88px;
+  pointer-events: none;
+}
+
+.auth-xmas-subtitle-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: rgba(185, 28, 28, 0.34);
+  border: 1px solid rgba(250, 204, 21, 0.48);
+  color: #FEF3C7;
+  font-size: 0.74rem;
+  font-weight: 800;
+}
+
+.auth-text-input:focus {
+  border-color: #0B3D2E !important;
+  box-shadow: 0 0 0 3px rgba(11, 61, 46, 0.14), 0 0 0 1px rgba(245, 196, 0, 0.5) !important;
+}
+
+.auth-btn-primary {
+  background: linear-gradient(135deg, #B91C1C 0%, #991B1B 100%) !important;
+  color: #FFFFFF !important;
+  border: 1.5px solid #F5C400 !important;
+  box-shadow: var(--fs-shadow-xmas-red) !important;
+}
+
+.auth-btn-primary:hover:not(:disabled) {
+  background: linear-gradient(135deg, #F5C400 0%, #D4A100 100%) !important;
+  color: #062119 !important;
+  box-shadow: var(--fs-shadow-xmas-gold) !important;
+}
+
+/* ==========================================================================
+   3. UNIFIED CHRISTMAS TOP HEADERS — ALL DEPARTMENTS
+   ========================================================================== */
+.dept-selection-header,
+.trans-page-header,
+.storage-page-header,
+.finance-mgmt-header,
+.qoc-header,
+.lab-header,
+.prd-header,
+.fs-mobile-appbar {
+  background:
+    radial-gradient(circle at 18% 0%, rgba(185, 28, 28, 0.24), transparent 36%),
+    radial-gradient(circle at 82% 100%, rgba(245, 196, 0, 0.12), transparent 38%),
+    linear-gradient(135deg, #062119 0%, #0B3D2E 58%, #12513E 100%) !important;
+  border-bottom: 4px solid transparent !important;
+  border-image: var(--fs-xmas-candy-border) 1 !important;
+  box-shadow: 0 6px 24px rgba(6, 33, 25, 0.28) !important;
+  position: sticky;
+  top: 0;
+  z-index: 120;
+}
+
+.dept-brand-logo-img,
+.qoc-brand-logo,
+.lab-brand-logo,
+.prd-brand-logo {
+  border-radius: 10px !important;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.28), 0 0 0 2px rgba(245, 196, 0, 0.62) !important;
+}
+
+/* Subtle festive holly/santa badge inside user avatar area without cluttering name */
+.dept-user-badge,
+.trans-user-pill,
+.storage-user-pill,
+.qoc-user-pill,
+.lab-user-pill,
+.prd-user-pill,
+.finance-user-pill,
+.finance-hub-user-pill {
+  background: rgba(255, 255, 255, 0.09) !important;
+  border: 1px solid rgba(250, 204, 21, 0.34) !important;
+}
+
+.dept-user-avatar,
+.trans-user-avatar,
+.storage-user-avatar,
+.qoc-user-avatar,
+.lab-user-avatar,
+.prd-user-avatar,
+.finance-user-avatar,
+.finance-hub-user-avatar {
+  background: linear-gradient(135deg, #DC2626 0%, #991B1B 100%) !important;
+  color: #FEF9C3 !important;
+  border: 1.5px solid #FACC15 !important;
+  box-shadow: 0 2px 10px rgba(185, 28, 28, 0.4) !important;
+}
+
+.dept-user-role,
+.trans-user-role,
+.storage-user-role,
+.qoc-user-role,
+.lab-user-role,
+.prd-user-role,
+.finance-user-role,
+.finance-hub-user-role {
+  background: rgba(245, 196, 0, 0.18) !important;
+  border: 1px solid rgba(245, 196, 0, 0.48) !important;
+  color: #FDE047 !important;
+}
+
+.btn-back-departments:hover,
+.qoc-back-btn:hover,
+.lab-back-btn:hover,
+.prd-back-btn:hover,
+.prd-header .prd-btn-outline:hover,
+.storage-back-btn:hover,
+.finance-back-btn:hover,
+.finance-mgmt-header .finance-btn-nav:hover {
+  background: linear-gradient(135deg, #F5C400 0%, #D4A100 100%) !important;
+  color: #062119 !important;
+  border-color: #F5C400 !important;
+}
+
+.dept-signout-btn:hover {
+  background: #B91C1C !important;
+  border-color: #FACC15 !important;
+}
+
+/* ==========================================================================
+   4. MAIN DASHBOARD — CHRISTMAS HERO WITH SANTA, TREE & ORNAMENTS
+   ========================================================================== */
+.dept-selection-root {
+  background:
+    radial-gradient(circle at 10% 4%, rgba(185, 28, 28, 0.08), transparent 34%),
+    radial-gradient(circle at 90% 8%, rgba(11, 61, 46, 0.09), transparent 38%),
+    radial-gradient(circle at 50% 60%, rgba(245, 196, 0, 0.05), transparent 50%),
+    var(--fs-bg) !important;
+}
+
+.fs-hub-hero {
+  position: relative !important;
+  overflow: hidden !important;
+  background:
+    radial-gradient(circle at 14% 28%, rgba(185, 28, 28, 0.34), transparent 44%),
+    radial-gradient(circle at 82% 18%, rgba(245, 196, 0, 0.20), transparent 40%),
+    linear-gradient(108deg, rgba(5, 27, 20, 0.94) 0%, rgba(11, 61, 46, 0.86) 56%, rgba(11, 61, 46, 0.62) 100%),
+    url('/images/brand/facestone-team.jpg') center 38%/cover no-repeat !important;
+  border: 1.5px solid rgba(245, 196, 0, 0.42) !important;
+  box-shadow: 0 24px 48px rgba(6, 33, 25, 0.22), 0 0 0 1px rgba(255, 255, 255, 0.08) inset !important;
+  padding: 32px 32px 34px !important;
+}
+
+.fs-hub-hero::after {
+  height: 6px !important;
+  background: var(--fs-xmas-candy-border) !important;
+}
+
+.fs-hub-hero-content,
+.fs-hub-hero-actions {
+  position: relative;
+  z-index: 3;
+}
+
+/* Festive Scene anchored on the left side of the Hub Hero (desktop/tablet) */
+.fs-xmas-hero-decor {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  overflow: hidden;
+}
+
+.fs-xmas-hero-santa {
+  position: absolute;
+  left: 342px;
+  bottom: -4px;
+  width: 142px;
+  height: 152px;
+  opacity: 0.96;
+  filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.35));
+}
+
+.fs-xmas-hero-tree {
+  position: absolute;
+  left: 468px;
+  bottom: -6px;
+  width: 118px;
+  height: 156px;
+  opacity: 0.92;
+  filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.32));
+}
+
+.fs-xmas-hero-ornaments-right {
+  position: absolute;
+  right: 12px;
+  top: -2px;
+  width: 118px;
+  height: 108px;
+  opacity: 0.92;
+}
+
+.fs-xmas-hero-ornaments-left {
+  position: absolute;
+  left: 14px;
+  top: -2px;
+  width: 96px;
+  height: 92px;
+  opacity: 0.86;
+}
+
+.fs-hub-hero-kicker {
+  background: rgba(185, 28, 28, 0.42) !important;
+  border: 1px solid rgba(250, 204, 21, 0.58) !important;
+  color: #FEF3C7 !important;
+}
+
+.fs-hub-hero .dept-refresh-btn {
+  background: linear-gradient(135deg, #F5C400 0%, #D4A100 100%) !important;
+  color: #062119 !important;
+}
+
+/* Snow Toggle pill neatly placed in hero status strip */
+.fs-xmas-snow-toggle {
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(250, 204, 21, 0.44);
+  color: #FEF9C3;
+  border-radius: 10px;
+  padding: 5px 12px;
+  font-size: 0.76rem;
+  font-weight: 800;
+  font-family: var(--fs-font-sans);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.18s ease;
+}
+
+.fs-xmas-snow-toggle:hover {
+  background: rgba(245, 196, 0, 0.25);
+  border-color: #FACC15;
+}
+
+.fs-xmas-hero-badge {
+  background: linear-gradient(135deg, rgba(185, 28, 28, 0.45) 0%, rgba(127, 29, 29, 0.55) 100%) !important;
+  border: 1px solid rgba(250, 204, 21, 0.52) !important;
+  color: #FEF3C7 !important;
+}
+
+/* ==========================================================================
+   5. ALL 11 DEPARTMENT CARDS — UNIFIED CHRISTMAS ELEGANCE
+   ========================================================================== */
+.dept-cards-grid .dept-card {
+  background: linear-gradient(180deg, #FFFFFF 0%, #F9FBFA 100%) !important;
+  border: 1px solid #D5E0DA !important;
+  box-shadow: 0 4px 14px rgba(11, 61, 46, 0.06), 0 1px 2px rgba(11, 61, 46, 0.04) !important;
+}
+
+.dept-cards-grid .dept-card::before {
+  height: 5px !important;
+  background: var(--fs-xmas-ribbon) !important;
+}
+
+.dept-cards-grid .dept-card::after {
+  background: radial-gradient(circle, rgba(185, 28, 28, 0.08) 0%, rgba(245, 196, 0, 0.05) 45%, transparent 72%) !important;
+}
+
+.dept-cards-grid .dept-card:hover {
+  border-color: #B91C1C !important;
+  box-shadow: 0 18px 36px rgba(11, 61, 46, 0.14), 0 0 0 1.5px rgba(245, 196, 0, 0.52) !important;
+}
+
+.dept-cards-grid .dept-card:hover::before {
+  height: 5px !important;
+  background: var(--fs-xmas-candy-border) !important;
+}
+
+.dept-cards-grid .dept-card-icon-wrap {
+  background: linear-gradient(135deg, #0B3D2E 0%, #165B45 100%) !important;
+  color: #FDE047 !important;
+  box-shadow: 0 8px 18px rgba(11, 61, 46, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.18) !important;
+}
+
+.dept-cards-grid .dept-card:hover .dept-card-icon-wrap {
+  background: linear-gradient(135deg, #B91C1C 0%, #8E1616 100%) !important;
+  color: #FEF08A !important;
+  box-shadow: var(--fs-shadow-xmas-red) !important;
+}
+
+.dept-cards-grid .dept-card-title {
+  color: #082F23 !important;
+}
+
+.dept-cards-grid .dept-card-tagline {
+  color: #991B1B !important;
+}
+
+.dept-cards-grid .dept-card-arrow-mark {
+  background: #F1F5F3;
+  color: #0B3D2E;
+  border: 1px solid #D9E2DD;
+}
+
+.dept-cards-grid .dept-card:hover .dept-card-arrow-mark {
+  background: rgba(185, 28, 28, 0.12);
+  color: #991B1B;
+  border-color: rgba(185, 28, 28, 0.35);
+}
+
+.dept-cards-grid .btn-enter-dept {
+  background: linear-gradient(135deg, #0B3D2E 0%, #14533F 100%) !important;
+  border-color: #0B3D2E !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 5px 14px rgba(11, 61, 46, 0.18) !important;
+}
+
+.dept-cards-grid .dept-card:hover .btn-enter-dept,
+.dept-cards-grid .btn-enter-dept:hover {
+  background: linear-gradient(135deg, #F5C400 0%, #D4A100 100%) !important;
+  color: #062119 !important;
+  border-color: #D4A100 !important;
+  box-shadow: var(--fs-shadow-xmas-gold) !important;
+}
+
+.dept-cards-grid .dept-card:hover .btn-enter-dept svg,
+.dept-cards-grid .btn-enter-dept:hover svg {
+  color: #062119 !important;
+}
+
+/* Delicate Holly Accent inside each department card */
+.fs-xmas-card-holly {
+  position: absolute;
+  left: 12px;
+  top: 10px;
+  width: 26px;
+  height: 22px;
+  pointer-events: none;
+  opacity: 0.72;
+  z-index: 1;
+}
+
+/* ==========================================================================
+   6. ALL DEPARTMENT WORKSPACES, BANNERS, KPIs, BUTTONS, INPUTS & TABLES
+   ========================================================================== */
+.transportation-page-root,
+.storage-page-root,
+.storage-dept-root,
+.finance-mgmt-root,
+.qoc-dept-root,
+.lab-dept-root,
+.prd-dept-root {
+  background:
+    radial-gradient(circle at 8% 2%, rgba(185, 28, 28, 0.05), transparent 32%),
+    radial-gradient(circle at 92% 6%, rgba(11, 61, 46, 0.06), transparent 36%),
+    var(--fs-bg) !important;
+}
+
+/* Internal Dark Banners (Finance, Management, Storage, QOC, Lab Final Product Tests) */
+.qoc-shipment-banner,
+.finance-mgmt-title-card,
+.lab-sample-prominent-card,
+.storage-hero-banner {
+  position: relative !important;
+  overflow: hidden !important;
+  background:
+    radial-gradient(circle at 12% 20%, rgba(185, 28, 28, 0.28), transparent 44%),
+    radial-gradient(circle at 88% 85%, rgba(245, 196, 0, 0.14), transparent 40%),
+    linear-gradient(125deg, #062119 0%, #0B3D2E 62%, #13543F 100%) !important;
+  border: 1px solid rgba(245, 196, 0, 0.35) !important;
+  border-bottom: 4px solid transparent !important;
+  border-image: var(--fs-xmas-candy-border) 1 !important;
+}
+
+.fs-xmas-banner-ornament {
+  position: absolute;
+  left: 250px;
+  top: -4px;
+  width: 68px;
+  height: 64px;
+  pointer-events: none;
+  opacity: 0.9;
+  z-index: 1;
+}
+
+.lab-sample-prominent-card .lab-sample-code-pill {
+  background: rgba(245, 196, 0, 0.20) !important;
+  color: #FDE047 !important;
+  border: 1px solid rgba(250, 204, 21, 0.58) !important;
+  font-weight: 900 !important;
+}
+
+.lab-sample-prominent-card .lab-btn-ghost {
+  background: rgba(255, 255, 255, 0.14) !important;
+  color: #FFFFFF !important;
+  border: 1px solid rgba(255, 255, 255, 0.48) !important;
+}
+
+.lab-sample-prominent-card .lab-btn-ghost:hover:not(:disabled) {
+  background: linear-gradient(135deg, #F5C400 0%, #D4A100 100%) !important;
+  color: #062119 !important;
+  border-color: #F5C400 !important;
+}
+
+.qoc-shipment-banner > *:not(.fs-xmas-banner-ornament),
+.finance-mgmt-title-card > *:not(.fs-xmas-banner-ornament),
+.lab-sample-prominent-card > *:not(.fs-xmas-banner-ornament) {
+  position: relative;
+  z-index: 2;
+}
+
+/* Sub-Navigation Cards */
+.finance-nav-card:hover,
+.storage-nav-card:hover,
+.lab-nav-card:hover,
+.prd-nav-card:hover,
+.mgmt-dept-card:hover {
+  border-color: #B91C1C !important;
+  box-shadow: 0 12px 26px rgba(11, 61, 46, 0.12), 0 0 0 1.5px rgba(245, 196, 0, 0.42) !important;
+}
+
+/* KPI Cards */
+.qoc-kpi-card,
+.it-kpi-card,
+.finance-stat-card,
+.finance-summary-tile,
+.storage-kpi-card,
+.prd-kpi-card,
+.lab-kpi-card,
+.cm-kpi-card {
+  border-top: 3px solid #0B3D2E !important;
+}
+
+.qoc-kpi-card:hover,
+.it-kpi-card:hover,
+.finance-stat-card:hover,
+.storage-kpi-card:hover,
+.prd-kpi-card:hover {
+  border-top-color: #B91C1C !important;
+}
+
+.qoc-kpi-card.is-accepted { border-top-color: #059669 !important; }
+.qoc-kpi-card.is-rejected { border-top-color: #B91C1C !important; }
+.qoc-kpi-card.is-pending  { border-top-color: #D4A100 !important; }
+
+/* Navigation Tabs across Lab, QOC, Production, Management */
+.qoc-tab.active,
+.lab-tab.active,
+.prd-tab.active {
+  color: #0B3D2E !important;
+  border-bottom-color: #B91C1C !important;
+}
+
+.lab-form-tab.active {
+  background: linear-gradient(135deg, #0B3D2E 0%, #14533F 100%) !important;
+  color: #FFFFFF !important;
+  border-color: #0B3D2E !important;
+  box-shadow: 0 4px 14px rgba(11, 61, 46, 0.22) !important;
+}
+
+.lab-form-tab.active .lab-tab-badge {
+  background: #F5C400 !important;
+  color: #062119 !important;
+}
+
+.mgmt-nav-tab.active {
+  background: linear-gradient(135deg, #0B3D2E 0%, #14533F 100%) !important;
+  border-color: #F5C400 !important;
+  color: #FFFFFF !important;
+}
+
+/* Lab Section Switch (Physical / Chemical) */
+.lab-section-switch .lab-section-btn.active {
+  background: linear-gradient(135deg, #B91C1C 0%, #991B1B 100%) !important;
+  color: #FEF9C3 !important;
+  border-color: #FACC15 !important;
+}
+
+/* Primary Buttons across all departments */
+.qoc-btn-primary,
+.it-btn-primary,
+.storage-btn-primary,
+.finance-btn-primary-action,
+.finance-btn-apply,
+.prd-btn-primary,
+.lab-btn-primary,
+.trans-btn-submit,
+.trans-btn-primary,
+#trans-po-continue-btn,
+.trans-btn-continue {
+  background: linear-gradient(135deg, #0B3D2E 0%, #165B45 100%) !important;
+  border-color: #0B3D2E !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 4px 14px rgba(11, 61, 46, 0.2) !important;
+}
+
+.qoc-btn-primary:hover:not(:disabled),
+.it-btn-primary:hover:not(:disabled),
+.storage-btn-primary:hover:not(:disabled),
+.finance-btn-primary-action:hover:not(:disabled),
+.finance-btn-apply:hover:not(:disabled),
+.prd-btn-primary:hover:not(:disabled),
+.lab-btn-primary:hover:not(:disabled),
+.trans-btn-submit:hover:not(:disabled),
+.trans-btn-primary:hover:not(:disabled),
+#trans-po-continue-btn:hover:not(:disabled),
+.trans-btn-continue:hover:not(:disabled) {
+  background: linear-gradient(135deg, #B91C1C 0%, #991B1B 100%) !important;
+  color: #FEF9C3 !important;
+  border-color: #F5C400 !important;
+  box-shadow: var(--fs-shadow-xmas-red) !important;
+}
+
+/* Unified Inputs & Focus Glow */
+.qoc-input:focus,
+.qoc-select:focus,
+.qoc-textarea:focus,
+.it-input:focus,
+.it-select:focus,
+.storage-input:focus,
+.storage-select:focus,
+.finance-input:focus,
+.finance-select:focus,
+.trans-input:focus,
+.trans-select:focus,
+.prd-input:focus,
+.prd-select:focus,
+.lab-input:focus,
+.lab-select:focus,
+.lab-sheet-input:focus,
+.lab-textarea:focus,
+#trans-export-select:focus {
+  border-color: #0B3D2E !important;
+  box-shadow: 0 0 0 3px rgba(11, 61, 46, 0.14), 0 0 0 1px rgba(245, 196, 0, 0.45) !important;
+}
+
+/* Unified Data Table Headers */
+.qoc-table thead th,
+.it-table thead th,
+.finance-table thead th,
+.storage-qty-table thead th,
+.storage-table thead th,
+.trans-table thead th,
+.prd-table thead th,
+.lab-table thead th,
+.lab-doc-table thead th {
+  background: linear-gradient(135deg, #082E22 0%, #114A38 100%) !important;
+  color: #FFFFFF !important;
+  border-bottom: 2.5px solid #F5C400 !important;
+}
+
+.qoc-table tbody tr:hover td,
+.it-table tbody tr:hover td,
+.finance-table tbody tr:hover td,
+.storage-qty-table tbody tr:hover td,
+.storage-table tbody tr:hover td,
+.trans-table tbody tr:hover td,
+.prd-table tbody tr:hover td,
+.lab-table tbody tr:hover td {
+  background-color: rgba(11, 61, 46, 0.05) !important;
+}
+
+/* Keep Lab Test Result Section & Transportation Card Polished */
+.lab-form-card-section {
+  border: 1px solid #D5E0DA !important;
+  border-top: 3px solid #0B3D2E !important;
+  border-radius: 14px !important;
+  box-shadow: 0 3px 12px rgba(11, 61, 46, 0.05) !important;
+}
+
+.lab-sheet-header-banner {
+  background: linear-gradient(135deg, #07241B 0%, #0B3D2E 65%, #165B45 100%) !important;
+  border-bottom: 4px solid transparent !important;
+  border-image: var(--fs-xmas-candy-border) 1 !important;
+}
+
+.trans-po-entry-card::before {
+  background: var(--fs-xmas-candy-border) !important;
+  height: 6px !important;
+}
+
+.trans-po-card-icon {
+  background: linear-gradient(135deg, #0B3D2E 0%, #165B45 100%) !important;
+  color: #FDE047 !important;
+}
+
+.trans-recent-section {
+  border-top: 3.5px solid #B91C1C !important;
+}
+
+/* QOC Prefix & Sequence Badges */
+.qoc-batch-prefix,
+.qoc-batch-locked-num {
+  background: #0B3D2E !important;
+  color: #FDE047 !important;
+  border-color: #0B3D2E !important;
+}
+
+.qoc-shipment-number-pill {
+  background: linear-gradient(135deg, #F5C400 0%, #D4A100 100%) !important;
+  color: #062119 !important;
+}
+
+/* Modals, Drawers & Confirmation Dialogs */
+.it-modal-header,
+.qoc-modal-head,
+.finance-modal-header,
+.storage-modal-header,
+.prd-modal-header,
+.it-drawer-head,
+.store-issue-drawer-header,
+.storage-drawer-header {
+  background:
+    radial-gradient(circle at 12% 20%, rgba(185, 28, 28, 0.25), transparent 45%),
+    linear-gradient(135deg, #062119 0%, #0B3D2E 100%) !important;
+  border-bottom: 3.5px solid transparent !important;
+  border-image: var(--fs-xmas-candy-border) 1 !important;
+}
+
+#card-it-all-transactions,
+#card-it-all-attachments {
+  border-top: 4px solid #B91C1C !important;
+  background: linear-gradient(135deg, #FFFFFF 0%, #F9FBFA 65%, rgba(245, 196, 0, 0.08) 100%) !important;
+}
+
+/* Floating Chat FAB & PWA Install Banner & Mobile Bottom Nav */
+.fs-floating-chat-btn {
+  background: linear-gradient(135deg, #B91C1C 0%, #8E1616 100%) !important;
+  border: 2px solid #FACC15 !important;
+  box-shadow: 0 12px 28px rgba(127, 29, 29, 0.42) !important;
+}
+
+.fs-floating-chat-btn .fs-floating-chat-icon,
+.fs-floating-chat-btn svg {
+  color: #FEF9C3 !important;
+}
+
+.fs-floating-chat-btn:hover {
+  background: linear-gradient(135deg, #0B3D2E 0%, #14533F 100%) !important;
+  border-color: #FACC15 !important;
+}
+
+.fs-floating-chat-btn:hover .fs-floating-chat-icon,
+.fs-floating-chat-btn:hover svg {
+  color: #FDE047 !important;
+}
+
+.fs-mobile-bottom-nav {
+  background: linear-gradient(180deg, #07241B 0%, #051A13 100%) !important;
+  border-top: 2.5px solid rgba(245, 196, 0, 0.55) !important;
+}
+
+.fs-mobile-bottom-nav .fs-bnav-item.active,
+.fs-mobile-bottom-nav .fs-bnav-item[aria-current="page"] {
+  color: #FACC15 !important;
+}
+
+.fs-pwa-install-banner {
+  background: linear-gradient(135deg, #062119 0%, #0B3D2E 100%) !important;
+  border: 1.5px solid #F5C400 !important;
+  box-shadow: 0 16px 36px rgba(5, 27, 20, 0.5) !important;
+}
+
+.fs-pwa-install-btn {
+  background: linear-gradient(135deg, #F5C400 0%, #D4A100 100%) !important;
+  color: #062119 !important;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar-track { background: #E7EEEA; }
+::-webkit-scrollbar-thumb { background: #4B7465; border-radius: 999px; border: 2px solid #E7EEEA; }
+::-webkit-scrollbar-thumb:hover { background: #0B3D2E; }
+
+/* ==========================================================================
+   7. RESPONSIVE DECORATIONS (TABLET & MOBILE/PWA)
+   ========================================================================== */
+@media (max-width: 1180px) {
+  .fs-xmas-hero-tree {
+    display: none;
+  }
+  .fs-xmas-hero-santa {
+    left: 16px;
+    width: 112px;
+    height: 120px;
+    opacity: 0.72;
+  }
+}
+
+@media (max-width: 768px) {
+  .fs-xmas-lights-bar {
+    height: 26px;
+  }
+  .fs-xmas-lights-svg {
+    height: 26px;
+  }
+  .fs-xmas-hero-santa {
+    left: 10px;
+    top: 8px;
+    bottom: auto;
+    width: 64px;
+    height: 68px;
+    opacity: 0.85;
+  }
+  .fs-xmas-hero-ornaments-right {
+    width: 74px;
+    height: 68px;
+    opacity: 0.7;
+  }
+  .fs-xmas-hero-ornaments-left,
+  .fs-xmas-banner-ornament {
+    display: none;
+  }
+  .auth-xmas-santa-wrap {
+    width: 62px;
+    height: 62px;
+    left: 6px;
+  }
+  .auth-xmas-ornaments-wrap {
+    width: 62px;
+    height: 62px;
+  }
+}
+
+/* Respect reduced motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  .fs-xmas-snow-layer,
+  .fs-xmas-bulb,
+  .fs-xmas-sway-a,
+  .fs-xmas-sway-b {
+    animation: none !important;
+  }
+  .fs-xmas-snow-layer {
+    display: none !important;
+  }
+}
+
+/* ==========================================================================
+   8. PRINT SAFETY — Hide ALL Holiday Decorations in Official Prints/Invoices
+   ========================================================================== */
+@media print {
+  .fs-xmas-lights-bar,
+  .fs-xmas-snow-layer,
+  .fs-xmas-hero-decor,
+  .fs-xmas-banner-ornament,
+  .fs-xmas-card-holly,
+  .auth-xmas-santa-wrap,
+  .auth-xmas-ornaments-wrap,
+  .fs-xmas-snow-toggle {
+    display: none !important;
+  }
+
+  .lab-sheet-header-banner,
+  .finance-modal-header,
+  .inv-print-header {
+    background: #FFFFFF !important;
+    color: #0F172A !important;
+    border-bottom: 2px solid #0F172A !important;
+    border-image: none !important;
+  }
+}

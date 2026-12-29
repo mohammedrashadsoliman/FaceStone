@@ -490,6 +490,11 @@ public class EligibleFinishedProductForLabDto
     public string? QuantityConfirmationFileName { get; set; }
     public string? QuantityConfirmationFileType { get; set; }
     public long QuantityConfirmationFileSize { get; set; }
+    public string? AttachmentPath { get; set; }
+    public string? AttachmentFileName { get; set; }
+    public string? AttachmentFileType { get; set; }
+    public long AttachmentFileSize { get; set; }
+    public string? NonConformityAction { get; set; }
     public string OverallStatus { get; set; } = "PENDING_PHYSICAL";
     public List<int> AssociatedReferenceNumbers { get; set; } = new();
     public List<string> AssociatedBatchNumbers { get; set; } = new();

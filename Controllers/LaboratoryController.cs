@@ -1406,11 +1406,27 @@ public class LaboratoryController : ControllerBase
         }
         else if (AppRoles.HasChemicalLabAccess(role) && !AppRoles.HasPhysicalLabAccess(role))
         {
-            query = query.Where(c => c.LaboratorySection == "CHEMICAL");
+            query = query.Where(c =>
+                c.LaboratorySection == "CHEMICAL" ||
+                c.PhysicalApprovalStatus == "APPROVED" ||
+                (c.ChemicalApprovalStatus != null && c.ChemicalApprovalStatus != "PENDING" && c.ChemicalApprovalStatus != "NOT_APPLICABLE") ||
+                (c.ChemicalAnalysisResultsJson != null && c.ChemicalAnalysisResultsJson != ""));
         }
         else if (!string.IsNullOrWhiteSpace(section) && !section.Equals("ALL", StringComparison.OrdinalIgnoreCase))
         {
-            query = query.Where(c => c.LaboratorySection == section.Trim().ToUpperInvariant());
+            var secNorm = section.Trim().ToUpperInvariant();
+            if (secNorm == "CHEMICAL")
+            {
+                query = query.Where(c =>
+                    c.LaboratorySection == "CHEMICAL" ||
+                    c.PhysicalApprovalStatus == "APPROVED" ||
+                    (c.ChemicalApprovalStatus != null && c.ChemicalApprovalStatus != "PENDING" && c.ChemicalApprovalStatus != "NOT_APPLICABLE") ||
+                    (c.ChemicalAnalysisResultsJson != null && c.ChemicalAnalysisResultsJson != ""));
+            }
+            else
+            {
+                query = query.Where(c => c.LaboratorySection == secNorm);
+            }
         }
 
         if (!string.IsNullOrWhiteSpace(decision) && !decision.Equals("ALL", StringComparison.OrdinalIgnoreCase))
@@ -1431,6 +1447,10 @@ public class LaboratoryController : ControllerBase
                 c.ProductionReferenceNumber.ToString().Contains(s) ||
                 c.FinalProductName.ToLower().Contains(s) ||
                 c.ProductionBatchNumber.ToLower().Contains(s) ||
+                (c.ManufactureNumber != null && c.ManufactureNumber.ToLower().Contains(s)) ||
+                (c.ProductionProcessNumber != null && c.ProductionProcessNumber.ToLower().Contains(s)) ||
+                (c.ProductionOrderNumber != null && c.ProductionOrderNumber.ToLower().Contains(s)) ||
+                (c.LabManagerName != null && c.LabManagerName.ToLower().Contains(s)) ||
                 c.ResponsibleEmployee.ToLower().Contains(s));
         }
 
@@ -1630,6 +1650,13 @@ public class LaboratoryController : ControllerBase
                 ChemicalAnalysisResultsJson = linkedCert?.ChemicalAnalysisResultsJson,
                 QuantityConfirmationPath = linkedCert?.QuantityConfirmationPath,
                 QuantityConfirmationFileName = linkedCert?.QuantityConfirmationFileName,
+                QuantityConfirmationFileType = linkedCert?.QuantityConfirmationFileType,
+                QuantityConfirmationFileSize = linkedCert?.QuantityConfirmationFileSize ?? 0,
+                AttachmentPath = linkedCert?.AttachmentPath,
+                AttachmentFileName = linkedCert?.AttachmentFileName,
+                AttachmentFileType = linkedCert?.AttachmentFileType,
+                AttachmentFileSize = linkedCert?.AttachmentFileSize ?? 0,
+                NonConformityAction = linkedCert?.NonConformityAction,
                 OverallStatus = overallSt,
                 AssociatedReferenceNumbers = refNumbers,
                 AssociatedBatchNumbers = batchNumbers,
@@ -1763,6 +1790,13 @@ public class LaboratoryController : ControllerBase
             ChemicalAnalysisResultsJson = linkedCert?.ChemicalAnalysisResultsJson,
             QuantityConfirmationPath = linkedCert?.QuantityConfirmationPath,
             QuantityConfirmationFileName = linkedCert?.QuantityConfirmationFileName,
+            QuantityConfirmationFileType = linkedCert?.QuantityConfirmationFileType,
+            QuantityConfirmationFileSize = linkedCert?.QuantityConfirmationFileSize ?? 0,
+            AttachmentPath = linkedCert?.AttachmentPath,
+            AttachmentFileName = linkedCert?.AttachmentFileName,
+            AttachmentFileType = linkedCert?.AttachmentFileType,
+            AttachmentFileSize = linkedCert?.AttachmentFileSize ?? 0,
+            NonConformityAction = linkedCert?.NonConformityAction,
             OverallStatus = overallSt,
             AssociatedReferenceNumbers = refNumbers,
             AssociatedBatchNumbers = batchNumbers,
@@ -1871,7 +1905,7 @@ public class LaboratoryController : ControllerBase
             return BadRequest(ApiResponse.Fail("المنتج النهائي المطلوب فحصه غير موجود بقاعدة البيانات."));
         }
 
-        var inputDecision = (dto.ConformityDecision ?? "APPROVED").Trim().ToUpperInvariant();
+        var inputDecision = (dto.PhysicalApprovalStatus ?? dto.ConformityDecision ?? "APPROVED").Trim().ToUpperInvariant();
         bool isApproved = inputDecision == "APPROVED" || inputDecision == "CONFORMS" || inputDecision.Contains("مطابق");
         string physDecision = isApproved ? "APPROVED" : "REJECTED";
 
@@ -1921,8 +1955,19 @@ public class LaboratoryController : ControllerBase
 
             if (cert == null)
             {
-                var certIndex = await _db.LaboratoryFinalConformityCertificates.CountAsync() + 1;
-                var certNumber = $"CERT-{DateTime.UtcNow:yyyy}-{certIndex:D4}";
+                var yearPrefix = $"CERT-{DateTime.UtcNow:yyyy}-";
+                var existingNumbers = await _db.LaboratoryFinalConformityCertificates
+                    .AsNoTracking()
+                    .Where(c => c.CertificateNumber.StartsWith(yearPrefix))
+                    .Select(c => c.CertificateNumber)
+                    .ToListAsync();
+                var maxSeq = 0;
+                foreach (var numStr in existingNumbers)
+                {
+                    var tail = numStr.Length > yearPrefix.Length ? numStr.Substring(yearPrefix.Length) : "";
+                    if (int.TryParse(tail, out var parsed) && parsed > maxSeq) maxSeq = parsed;
+                }
+                var certNumber = $"{yearPrefix}{maxSeq + 1:D4}";
 
                 cert = new LaboratoryFinalConformityCertificate
                 {
@@ -2018,6 +2063,10 @@ public class LaboratoryController : ControllerBase
 
                 if (isApproved)
                 {
+                    if (cert.ChemicalApprovalStatus == "NOT_APPLICABLE" || cert.ChemicalApprovalStatus == "REJECTED")
+                    {
+                        cert.ChemicalApprovalStatus = "PENDING";
+                    }
                     cert.OverallStatus = "PENDING_CHEMICAL";
                     cert.ApprovalStatus = "PENDING";
                     cert.ConformityDecision = "PENDING_TESTING";
@@ -2141,7 +2190,7 @@ public class LaboratoryController : ControllerBase
             return BadRequest(ApiResponse.Fail("تم اعتماد الشهادة مسبقاً بشكل نهائي ولا يمكن تكرار الاعتماد."));
         }
 
-        var decision = (form["decision"].FirstOrDefault() ?? form["conformityDecision"].FirstOrDefault() ?? "APPROVED").Trim().ToUpperInvariant();
+        var decision = (form["chemicalApprovalStatus"].FirstOrDefault() ?? form["decision"].FirstOrDefault() ?? form["conformityDecision"].FirstOrDefault() ?? "APPROVED").Trim().ToUpperInvariant();
         bool isApproved = decision == "APPROVED" || decision == "CONFORMS" || decision.Contains("مطابق");
         string chemDecision = isApproved ? "APPROVED" : "REJECTED";
 
@@ -2169,6 +2218,14 @@ public class LaboratoryController : ControllerBase
         if (!attachRes.Success)
         {
             return BadRequest(ApiResponse.Fail(attachRes.ErrorMessage ?? "مرفق الفحص الكيميائي غير صالح."));
+        }
+
+        var qtyAttachFile = form.Files.GetFile("quantityConfirmationDocument");
+        var qtyAttachRes = await ValidateAndSaveAttachmentAsync(qtyAttachFile, form["quantityConfirmationPath"].FirstOrDefault(), "مستند تأكيد الكمية", isRequired: false);
+        if (!qtyAttachRes.Success)
+        {
+            CleanupSavedFiles(new[] { attachRes.StoredFileName });
+            return BadRequest(ApiResponse.Fail(qtyAttachRes.ErrorMessage ?? "مستند تأكيد الكمية غير صالح."));
         }
 
         using var dbTransaction = await _db.Database.BeginTransactionAsync();
@@ -2235,6 +2292,14 @@ public class LaboratoryController : ControllerBase
                 cert.AttachmentFileName = attachRes.OriginalFileName;
                 cert.AttachmentFileType = attachRes.ContentType;
                 cert.AttachmentFileSize = attachRes.FileSize;
+            }
+
+            if (!string.IsNullOrWhiteSpace(qtyAttachRes.StoredFileName))
+            {
+                cert.QuantityConfirmationPath = $"/uploads/laboratory/{qtyAttachRes.StoredFileName}";
+                cert.QuantityConfirmationFileName = qtyAttachRes.OriginalFileName;
+                cert.QuantityConfirmationFileType = qtyAttachRes.ContentType;
+                cert.QuantityConfirmationFileSize = qtyAttachRes.FileSize;
             }
 
             await _db.SaveChangesAsync();

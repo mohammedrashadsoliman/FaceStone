@@ -21,14 +21,14 @@
 
   <!-- Progressive Web App (PWA) Manifest & Mobile Settings -->
   <link rel="manifest" href="/manifest.json">
-  <meta name="theme-color" content="#F59E0B">
+  <meta name="theme-color" content="#111827">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="FaceStone">
 
   <!-- Core Messaging Stylesheet -->
-  <link rel="stylesheet" href="/css/chat-app.css?v=20261217_pwa_v1">
+  <link rel="stylesheet" href="/css/chat-app.css?v=20261228_fix1">
   <!-- Finance Department Stylesheet -->
   <link rel="stylesheet" href="/css/finance.css?v=20261005_redesign">
   <!-- Management Department Stylesheet (Unified with Finance UX & Design) -->
@@ -43,6 +43,10 @@
   <link rel="stylesheet" href="/css/qoc.css?v=20261227_qoc_v3">
   <!-- Production Department Stylesheet (Orders, In-Process QC, Output & Traceability) -->
   <link rel="stylesheet" href="/css/production.css?v=20261025_v1">
+  <!-- Unified FaceStone Industrial Enterprise Theme (Loaded LAST) -->
+  <link rel="stylesheet" href="/css/facestone-theme.css?v=20261228_v3">
+  <!-- Seasonal Christmas Festive Layer -->
+  <link rel="stylesheet" href="/css/facestone-christmas.css?v=20261229_xmas_v2">
 </head>
 <body>
 
@@ -142,20 +146,29 @@
     <div class="dept-selection-container">
       <!-- Main Department Choice Section -->
       <div class="dept-selection-content">
-        <div class="dept-selection-intro">
-          <h2 class="dept-prompt-heading">لوحة التحكم واختيار الأقسام</h2>
-          <p class="dept-prompt-sub">اختر القسم المطلوب لمتابعة السجلات، الحركات، والعمليات اليومية.</p>
-          <div class="dept-refresh-bar" id="dept-refresh-bar">
-            <button type="button" class="dept-refresh-btn" id="btn-global-app-refresh" aria-label="تحديث الموقع">
-              <svg class="dept-refresh-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <polyline points="23 4 23 10 17 10"></polyline>
-                <polyline points="1 20 1 14 7 14"></polyline>
-                <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
-              </svg>
-              <span class="dept-refresh-label">تحديث الموقع</span>
-            </button>
-            <span class="dept-version-badge" id="dept-app-version-badge" dir="ltr">v2026.12.17.1</span>
-            <div class="dept-refresh-status" id="dept-refresh-status" role="status" aria-live="polite" style="display: none;"></div>
+        <div class="dept-selection-intro fs-hub-hero">
+          <div class="fs-hub-hero-content">
+            <span class="fs-hub-hero-kicker">FACESTONE • FULL CONCRETE SOLUTIONS</span>
+            <h2 class="dept-prompt-heading">لوحة التحكم واختيار الأقسام</h2>
+            <p class="dept-prompt-sub">منصة التشغيل الصناعي الموحدة لمتابعة السجلات، الجودة، المخزون، الإنتاج، النقل والمالية.</p>
+            <div class="fs-hub-hero-strip" style="margin-top: 14px;">
+              <span class="fs-hub-stat-chip"><span class="fs-hub-stat-dot"></span>النظام يعمل بصورة طبيعية</span>
+              <span class="fs-hub-stat-chip">تحديثات لحظية مباشرة</span>
+            </div>
+          </div>
+          <div class="fs-hub-hero-actions">
+            <div class="dept-refresh-bar" id="dept-refresh-bar">
+              <button type="button" class="dept-refresh-btn" id="btn-global-app-refresh" aria-label="تحديث الموقع">
+                <svg class="dept-refresh-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="23 4 23 10 17 10"></polyline>
+                  <polyline points="1 20 1 14 7 14"></polyline>
+                  <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+                </svg>
+                <span class="dept-refresh-label">تحديث الموقع</span>
+              </button>
+              <span class="dept-version-badge" id="dept-app-version-badge" dir="ltr">v2026.12.17.1</span>
+              <div class="dept-refresh-status" id="dept-refresh-status" role="status" aria-live="polite" style="display: none;"></div>
+            </div>
           </div>
         </div>
 
@@ -167,7 +180,7 @@
               <div class="dept-card-icon-wrap finance-icon">
                 <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M7 15h0M2 10h20M12 15h6"/></svg>
               </div>
-              <span class="dept-card-badge active">مساحة عمل مفعلة</span>
+              <span class="dept-card-arrow-mark" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg></span>
             </div>
             <div class="dept-card-body">
               <h3 class="dept-card-title">قسم المالية</h3>
@@ -190,7 +203,7 @@
               <div class="dept-card-icon-wrap trans-icon">
                 <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="1" y="3" width="15" height="13" rx="1"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
               </div>
-              <span class="dept-card-badge restricted">وصول مصرح به</span>
+              <span class="dept-card-arrow-mark" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg></span>
             </div>
             <div class="dept-card-body">
               <h3 class="dept-card-title">قسم النقل واللوجستيات</h3>
@@ -213,7 +226,7 @@
               <div class="dept-card-icon-wrap storage-icon">
                 <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
               </div>
-              <span class="dept-card-badge restricted">وصول مصرح به</span>
+              <span class="dept-card-arrow-mark" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg></span>
             </div>
             <div class="dept-card-body">
               <h3 class="dept-card-title">قسم المستودعات والتخزين</h3>
@@ -236,7 +249,7 @@
               <div class="dept-card-icon-wrap management-icon">
                 <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/><path d="M7 10h2v3H7zM11 7h2v6h-2zM15 10h2v3h-2z"/></svg>
               </div>
-              <span class="dept-card-badge restricted">وصول مصرح به</span>
+              <span class="dept-card-arrow-mark" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg></span>
             </div>
             <div class="dept-card-body">
               <h3 class="dept-card-title">إدارة المصنع ومراقبة الجودة</h3>
@@ -262,7 +275,7 @@
                   <polyline points="9 12 11 14 15 10"/>
                 </svg>
               </div>
-              <span class="dept-card-badge restricted">وصول مصرح به</span>
+              <span class="dept-card-arrow-mark" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg></span>
             </div>
             <div class="dept-card-body">
               <h3 class="dept-card-title">قسم التحكم والمراقبة</h3>
@@ -282,10 +295,10 @@
           <!-- QOC EMPLOYEE CARD (ضبط الجودة) -->
           <div class="dept-card dept-card-qoc" id="card-dept-qoc" style="display: none;">
             <div class="dept-card-top">
-              <div class="dept-card-icon-wrap" style="background: rgba(15, 42, 92, 0.12); color: #0F2A5C;">
+              <div class="dept-card-icon-wrap">
                 <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
               </div>
-              <span class="dept-card-badge restricted">وصول مصرح به</span>
+              <span class="dept-card-arrow-mark" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg></span>
             </div>
             <div class="dept-card-body">
               <h3 class="dept-card-title">موظف ضبط الجودة (QOC Employee)</h3>
@@ -295,7 +308,7 @@
               </p>
             </div>
             <div class="dept-card-footer">
-              <button type="button" class="btn-enter-dept" id="btn-enter-qoc" style="background: #0F2A5C; color: #FFFFFF;">
+              <button type="button" class="btn-enter-dept" id="btn-enter-qoc">
                 <span>دخول قسم ضبط الجودة</span>
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
               </button>
@@ -305,10 +318,10 @@
           <!-- LABORATORY CARD -->
           <div class="dept-card dept-card-laboratory" id="card-dept-laboratory" style="display: none;">
             <div class="dept-card-top">
-              <div class="dept-card-icon-wrap laboratory-icon" style="background: rgba(5, 150, 105, 0.12); color: #059669;">
+              <div class="dept-card-icon-wrap laboratory-icon">
                 <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 3v6.5L4.2 18a2 2 0 0 0 1.8 3h12a2 2 0 0 0 1.8-3L15 9.5V3"/><line x1="7" y1="21" x2="17" y2="21"/><line x1="8" y1="3" x2="16" y2="3"/><line x1="10" y1="7" x2="14" y2="7"/></svg>
               </div>
-              <span class="dept-card-badge restricted">وصول مصرح به</span>
+              <span class="dept-card-arrow-mark" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg></span>
             </div>
             <div class="dept-card-body">
               <h3 class="dept-card-title">قسم المعمل</h3>
@@ -328,10 +341,10 @@
           <!-- PRODUCTION CARD -->
           <div class="dept-card dept-card-production" id="card-dept-production" style="display: none;">
             <div class="dept-card-top">
-              <div class="dept-card-icon-wrap production-icon" style="background: rgba(14, 116, 144, 0.12); color: #0E7490;">
+              <div class="dept-card-icon-wrap production-icon">
                 <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
               </div>
-              <span class="dept-card-badge restricted">وصول مصرح به</span>
+              <span class="dept-card-arrow-mark" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg></span>
             </div>
             <div class="dept-card-body">
               <h3 class="dept-card-title">قسم الإنتاج</h3>
@@ -341,7 +354,7 @@
               </p>
             </div>
             <div class="dept-card-footer">
-              <button type="button" class="btn-enter-dept btn-enter-production" id="btn-enter-production" style="background: #0E7490; color: #FFFFFF;">
+              <button type="button" class="btn-enter-dept btn-enter-production" id="btn-enter-production">
                 <span>دخول قسم الإنتاج</span>
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
               </button>
@@ -351,14 +364,14 @@
           <!-- ATTENDANCE CARD -->
           <div class="dept-card dept-card-attendance" id="card-dept-attendance">
             <div class="dept-card-top">
-              <div class="dept-card-icon-wrap attendance-icon" style="background: rgba(217, 119, 6, 0.12); color: #D97706;">
+              <div class="dept-card-icon-wrap attendance-icon">
                 <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
                   <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
                   <circle cx="9" cy="7" r="4"/>
                   <polyline points="16 11 18 13 22 9"/>
                 </svg>
               </div>
-              <span class="dept-card-badge active">قسم مفعل</span>
+              <span class="dept-card-arrow-mark" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg></span>
             </div>
             <div class="dept-card-body">
               <h3 class="dept-card-title">قسم الحضور والانصراف</h3>
@@ -368,7 +381,7 @@
               </p>
             </div>
             <div class="dept-card-footer">
-              <button type="button" class="btn-enter-dept btn-enter-attendance" id="btn-enter-attendance" style="background: #D97706; color: #FFFFFF;">
+              <button type="button" class="btn-enter-dept btn-enter-attendance" id="btn-enter-attendance">
                 <span>دخول قسم الحضور</span>
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
               </button>
@@ -378,14 +391,14 @@
           <!-- COORDINATION CARD -->
           <div class="dept-card dept-card-coordination" id="card-dept-coordination" style="display: none;">
             <div class="dept-card-top">
-              <div class="dept-card-icon-wrap coord-icon" style="background: rgba(14, 165, 233, 0.12); color: #0284C7;">
+              <div class="dept-card-icon-wrap coord-icon">
                 <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
                   <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
                   <circle cx="8.5" cy="7" r="4"></circle>
                   <polyline points="17 11 19 13 23 9"></polyline>
                 </svg>
               </div>
-              <span class="dept-card-badge active" style="background: #E0F2FE; color: #0284C7;">إدارة المهام والمتابعة</span>
+              <span class="dept-card-arrow-mark" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg></span>
             </div>
             <div class="dept-card-body">
               <h3 class="dept-card-title">إدارة التنسيق والمتابعة</h3>
@@ -395,7 +408,7 @@
               </p>
             </div>
             <div class="dept-card-footer">
-              <button type="button" class="btn-enter-dept btn-enter-coordination" id="btn-enter-coordination" style="background: #0284C7; color: #FFFFFF;">
+              <button type="button" class="btn-enter-dept btn-enter-coordination" id="btn-enter-coordination">
                 <span>دخول إدارة التنسيق</span>
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
               </button>
@@ -405,13 +418,13 @@
           <!-- IT ADMINISTRATION & ACCOUNTS CARD -->
           <div class="dept-card dept-card-it-admin" id="card-dept-it-admin" style="display: none;">
             <div class="dept-card-top">
-              <div class="dept-card-icon-wrap" style="background: rgba(30, 58, 138, 0.12); color: #1E3A8A;">
+              <div class="dept-card-icon-wrap">
                 <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
                   <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
                   <circle cx="12" cy="10" r="3"/>
                 </svg>
               </div>
-              <span class="dept-card-badge active" style="background: #DBEAFE; color: #1E40AF;">صلاحية تقنية المعلومات (IT)</span>
+              <span class="dept-card-arrow-mark" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg></span>
             </div>
             <div class="dept-card-body">
               <h3 class="dept-card-title">إدارة تقنية المعلومات والحسابات</h3>
@@ -421,7 +434,7 @@
               </p>
             </div>
             <div class="dept-card-footer">
-              <button type="button" class="btn-enter-dept" id="btn-enter-it-admin" style="background: #1E3A8A; color: #FFFFFF;">
+              <button type="button" class="btn-enter-dept" id="btn-enter-it-admin">
                 <span>دخول لوحة إدارة الحسابات</span>
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
               </button>
@@ -495,7 +508,7 @@
       .it-tx-filters-grid .it-input, .it-tx-filters-grid .it-select { min-width: 0; width: 100%; box-sizing: border-box; }
     </style>
 
-    <header class="trans-page-header" style="background: linear-gradient(135deg, #0F172A, #1E3A8A);">
+    <header class="trans-page-header">
       <div class="trans-brand">
         <img src="/images/facestone-logo-transparent.png" alt="FaceStone Logo" class="dept-brand-logo-img">
         <div>
@@ -565,7 +578,7 @@
               </p>
             </div>
           </div>
-          <button type="button" class="it-btn-primary" id="btn-enter-it-transactions" style="background: #065F46; padding: 0.65rem 1.25rem;">
+          <button type="button" class="it-btn-primary" id="btn-enter-it-transactions" style="padding: 0.65rem 1.25rem;">
             <span>فتح سجل جميع العمليات</span>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
           </button>
@@ -7649,8 +7662,6 @@
           <div class="finance-card-header">
             <div class="finance-card-title">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
-              <span>سجل الموردين المعتمدين والمستحقات المالية</span>
-            </div>
             <div style="display: flex; align-items: center; gap: 10px;">
               <input type="text" id="finance-suppliers-search-input" class="finance-input" placeholder="بحث بكود المورد أو الاسم أو المادة..." style="width: 250px; padding: 6px 12px; font-size: 0.85rem;" />
               <select id="finance-suppliers-dept-filter" class="finance-input finance-select" style="width: 170px; padding: 6px 10px; font-size: 0.85rem;">
@@ -11910,7 +11921,6 @@
           </div>
         </div>
       </section>
-</section>
 
     </main>
 
@@ -12738,7 +12748,7 @@
   <script src="/js/storage.js?v=20261227_qoc_v3"></script>
   <script src="/js/storage-stores.js?v=20261219_issue_slider_v1"></script>
   <script src="/js/qoc.js?v=20261227_qoc_v3"></script>
-  <script src="/js/laboratory.js?v=20261227_qoc_v1"></script>
+  <script src="/js/laboratory.js?v=20261229_fpfix_v1"></script>
   <script src="/js/production.js?v=20261216_fp_fix_v1"></script>
   <script src="/js/management.js?v=20261213_custody"></script>
   <script src="/js/management-custody.js?v=20261213_custody"></script>
@@ -12748,5 +12758,6 @@
   <script src="/js/coordination.js?v=20261122_v1"></script>
   <script src="/js/it-admin.js?v=20261227_it_tx_v1"></script>
   <script src="/js/mobile-app.js?v=20261217_pwa_v1"></script>
+  <script src="/js/christmas-theme.js?v=20261229_xmas_v2"></script>
 </body>
 </html>

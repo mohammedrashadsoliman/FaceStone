@@ -5963,6 +5963,8 @@ a {
   direction: rtl;
   text-align: right;
   font-family: 'Cairo', 'Segoe UI', Tahoma, -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
 .management-page-root {
   min-height: 100vh;
   width: 100%;

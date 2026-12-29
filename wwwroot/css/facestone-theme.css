@@ -1,0 +1,1282 @@
+/* ==========================================================================
+   FACESTONE UNIFIED INDUSTRIAL ENTERPRISE DESIGN SYSTEM
+   Visual Identity derived directly from real FaceStone factory photography:
+     • Architectural Charcoal / Asphalt  (#0C0F14 / #111827 / #1E2532)
+     • Signature FaceStone Safety Gold   (#F5C400 / #FACC15 / #D99B00)
+     • Concrete Facility Canvas          (#F2F4F7 / #E8ECF1)
+     • Pure Safety White Surfaces        (#FFFFFF)
+     • Painted Wall Dual-Stripe Motif    (Charcoal + Gold)
+     • Functional PPE Accents            (Emerald #059669, Hi-Vis Orange #EA580C, Red #DC2626, Lab Sky #0369A1)
+   Loaded LAST to unify every department without altering functionality or JS selectors.
+   ========================================================================== */
+
+:root {
+  /* Brand Core */
+  --fs-charcoal-950: #0C0F14;
+  --fs-charcoal-900: #111827;
+  --fs-charcoal-800: #1C2431;
+  --fs-charcoal-700: #2A3445;
+  --fs-charcoal-600: #3D4A5E;
+
+  --fs-gold-300: #FDE047;
+  --fs-gold-400: #FACC15;
+  --fs-gold-500: #F5C400;
+  --fs-gold-600: #D4A100;
+  --fs-gold-700: #9E7300;
+  --fs-gold-soft: rgba(245, 196, 0, 0.14);
+  --fs-gold-soft-hover: rgba(245, 196, 0, 0.22);
+  --fs-gold-border: rgba(245, 196, 0, 0.48);
+
+  /* Surfaces & Borders (Concrete Canvas) */
+  --fs-bg: #F2F4F7;
+  --fs-bg-deep: #E7EBF0;
+  --fs-surface: #FFFFFF;
+  --fs-surface-muted: #F8F9FB;
+  --fs-border: #E2E6ED;
+  --fs-border-strong: #CBD2DC;
+
+  /* Typography */
+  --fs-text: #111827;
+  --fs-text-secondary: #4B5563;
+  --fs-text-muted: #6B7280;
+  --fs-font-sans: 'Cairo', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+
+  /* Functional / PPE Status Colors */
+  --fs-success: #059669;
+  --fs-success-soft: #ECFDF5;
+  --fs-success-border: #A7F3D0;
+  --fs-warning: #D97706;
+  --fs-warning-soft: #FFFBEB;
+  --fs-warning-border: #FDE68A;
+  --fs-orange: #EA580C;
+  --fs-orange-soft: #FFF7ED;
+  --fs-danger: #DC2626;
+  --fs-danger-soft: #FEF2F2;
+  --fs-danger-border: #FECACA;
+  --fs-info: #0369A1;
+  --fs-info-soft: #F0F9FF;
+  --fs-info-border: #BAE6FD;
+
+  /* Shape & Depth */
+  --fs-radius-sm: 8px;
+  --fs-radius-md: 11px;
+  --fs-radius-lg: 16px;
+  --fs-radius-xl: 20px;
+
+  --fs-shadow-xs: 0 1px 2px rgba(17, 24, 39, 0.05);
+  --fs-shadow-sm: 0 2px 6px rgba(17, 24, 39, 0.06), 0 1px 2px rgba(17, 24, 39, 0.04);
+  --fs-shadow-md: 0 10px 26px rgba(17, 24, 39, 0.08), 0 2px 6px rgba(17, 24, 39, 0.04);
+  --fs-shadow-lg: 0 20px 44px rgba(17, 24, 39, 0.14), 0 4px 12px rgba(17, 24, 39, 0.06);
+  --fs-shadow-gold: 0 10px 28px rgba(245, 196, 0, 0.24);
+
+  /* Motion */
+  --fs-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --fs-t-fast: 0.16s;
+  --fs-t-base: 0.24s;
+
+  /* Signature Facility Wall Stripe */
+  --fs-stripe-gradient: linear-gradient(90deg, #111827 0%, #111827 52%, #F5C400 52%, #F5C400 100%);
+  --fs-gold-bar: linear-gradient(90deg, #D4A100 0%, #FACC15 50%, #F5C400 100%);
+}
+
+/* ==========================================================================
+   1. GLOBAL BASE & TYPOGRAPHY
+   ========================================================================== */
+html, body {
+  font-family: var(--fs-font-sans);
+  background-color: var(--fs-bg);
+  color: var(--fs-text);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.fs-tabular,
+td, th,
+.qoc-kpi-value,
+.it-kpi-val,
+.finance-stat-value,
+.finance-summary-tile-val,
+.storage-kpi-value {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Unified focus visibility */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--fs-gold-500);
+  outline-offset: 2px;
+}
+
+/* ==========================================================================
+   2. LOGIN PORTAL (Real Industrial Plant Backdrop + Executive Card)
+   ========================================================================== */
+.auth-overlay-backdrop {
+  background:
+    linear-gradient(135deg, rgba(12, 15, 20, 0.88) 0%, rgba(17, 24, 39, 0.78) 50%, rgba(28, 36, 49, 0.88) 100%),
+    url('/images/brand/facestone-plant.jpg') center/cover no-repeat !important;
+  backdrop-filter: blur(8px) !important;
+  -webkit-backdrop-filter: blur(8px) !important;
+}
+
+.auth-card-modal {
+  background: #FFFFFF !important;
+  border: 1px solid rgba(255, 255, 255, 0.25) !important;
+  border-radius: var(--fs-radius-xl) !important;
+  box-shadow: 0 28px 65px rgba(0, 0, 0, 0.55) !important;
+  overflow: hidden !important;
+}
+
+.auth-modal-header {
+  position: relative;
+  background: linear-gradient(135deg, #0C0F14 0%, #1C2431 100%) !important;
+  color: #FFFFFF !important;
+  border-bottom: 4px solid var(--fs-gold-500) !important;
+  padding: 2rem 1.75rem 1.65rem !important;
+}
+
+.auth-brand-logo-img {
+  background: #FFFFFF;
+  padding: 7px 10px;
+  border-radius: 12px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35), 0 0 0 2px rgba(245, 196, 0, 0.45);
+}
+
+.auth-modal-title {
+  color: #FFFFFF !important;
+  font-weight: 900 !important;
+  letter-spacing: 0.02em;
+}
+
+.auth-modal-subtitle {
+  color: #D1D5DB !important;
+  font-weight: 600 !important;
+}
+
+.auth-text-input {
+  background: #F9FAFB !important;
+  border: 1.5px solid var(--fs-border-strong) !important;
+  border-radius: var(--fs-radius-md) !important;
+  color: var(--fs-text) !important;
+  transition: all var(--fs-t-fast) var(--fs-ease) !important;
+}
+
+.auth-text-input:focus {
+  background: #FFFFFF !important;
+  border-color: var(--fs-charcoal-900) !important;
+  box-shadow: 0 0 0 3px var(--fs-gold-soft) !important;
+}
+
+.auth-btn-primary {
+  background: linear-gradient(135deg, #F5C400 0%, #E0AA00 100%) !important;
+  color: #111827 !important;
+  font-weight: 900 !important;
+  border: none !important;
+  border-radius: var(--fs-radius-md) !important;
+  box-shadow: var(--fs-shadow-gold) !important;
+  transition: transform var(--fs-t-fast) var(--fs-ease), box-shadow var(--fs-t-fast) var(--fs-ease), filter var(--fs-t-fast) !important;
+}
+
+.auth-btn-primary:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(1.04);
+  box-shadow: 0 12px 30px rgba(245, 196, 0, 0.35) !important;
+}
+
+.auth-btn-primary:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+/* ==========================================================================
+   3. UNIFIED TOP HEADERS ACROSS ALL 11 DEPARTMENTS + DASHBOARD
+   ========================================================================== */
+.dept-selection-header,
+.trans-page-header,
+.storage-page-header,
+.finance-mgmt-header,
+.qoc-header,
+.lab-header,
+.prd-header {
+  background: linear-gradient(135deg, #0C0F14 0%, #1C2431 100%) !important;
+  color: #FFFFFF !important;
+  border-bottom: 4px solid var(--fs-gold-500) !important;
+  box-shadow: 0 6px 22px rgba(12, 15, 20, 0.22) !important;
+  position: sticky;
+  top: 0;
+  z-index: 120;
+}
+
+.dept-brand-logo-img,
+.qoc-brand-logo,
+.lab-brand-logo,
+.prd-brand-logo {
+  background: #FFFFFF !important;
+  padding: 5px 8px !important;
+  border-radius: 10px !important;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25), 0 0 0 1.5px rgba(245, 196, 0, 0.45) !important;
+}
+
+.dept-brand-title,
+.trans-title,
+.storage-title,
+.qoc-brand-title,
+.lab-brand-title,
+.prd-brand-title,
+.finance-mgmt-header h1,
+.finance-mgmt-header .finance-hub-title,
+.finance-mgmt-header .finance-header-title,
+.finance-mgmt-header .finance-brand-title {
+  color: #FFFFFF !important;
+  font-weight: 900 !important;
+}
+
+.dept-brand-subtitle,
+.trans-tag,
+.storage-tag,
+.qoc-brand-sub,
+.lab-brand-sub,
+.prd-brand-sub,
+.finance-mgmt-header .finance-hub-subtitle,
+.finance-mgmt-header .finance-brand-subtitle,
+.finance-mgmt-header .finance-header-sub {
+  color: #CBD5E1 !important;
+}
+
+/* Clean User Pill in ALL headers (no clutter text!) */
+.dept-user-badge,
+.trans-user-pill,
+.storage-user-pill,
+.qoc-user-pill,
+.lab-user-pill,
+.prd-user-pill,
+.finance-user-pill,
+.finance-hub-user-pill {
+  background: rgba(255, 255, 255, 0.08) !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  border-radius: 14px !important;
+  backdrop-filter: blur(8px);
+}
+
+.dept-user-avatar,
+.trans-user-avatar,
+.storage-user-avatar,
+.qoc-user-avatar,
+.lab-user-avatar,
+.prd-user-avatar,
+.finance-user-avatar,
+.finance-hub-user-avatar {
+  background: linear-gradient(135deg, #FACC15 0%, #D99B00 100%) !important;
+  color: #111827 !important;
+  font-weight: 900 !important;
+  box-shadow: 0 2px 8px rgba(245, 196, 0, 0.35);
+}
+
+.dept-user-name,
+.trans-user-name,
+.storage-user-name,
+.qoc-user-name,
+.lab-user-name,
+.prd-user-name,
+.finance-user-name,
+.finance-hub-user-name {
+  color: #FFFFFF !important;
+  font-weight: 800 !important;
+}
+
+.dept-user-role,
+.trans-user-role,
+.storage-user-role,
+.qoc-user-role,
+.lab-user-role,
+.prd-user-role,
+.finance-user-role,
+.finance-hub-user-role {
+  background: rgba(245, 196, 0, 0.16) !important;
+  border: 1px solid rgba(245, 196, 0, 0.38) !important;
+  color: #FDE047 !important;
+  font-weight: 700 !important;
+  font-size: 0.72rem !important;
+  padding: 2px 8px !important;
+  border-radius: 999px !important;
+  display: inline-block;
+  width: fit-content;
+}
+
+/* Back to Departments & Signout Buttons */
+.btn-back-departments,
+.qoc-back-btn,
+.lab-back-btn,
+.prd-back-btn,
+.prd-header .prd-btn-outline,
+.dept-signout-btn,
+.storage-back-btn,
+.finance-back-btn,
+.finance-mgmt-header .finance-btn-nav {
+  background: rgba(255, 255, 255, 0.1) !important;
+  color: #FFFFFF !important;
+  border: 1px solid rgba(255, 255, 255, 0.24) !important;
+  border-radius: var(--fs-radius-md) !important;
+  font-weight: 700 !important;
+  transition: all var(--fs-t-fast) var(--fs-ease) !important;
+}
+
+.btn-back-departments:hover,
+.qoc-back-btn:hover,
+.lab-back-btn:hover,
+.prd-back-btn:hover,
+.prd-header .prd-btn-outline:hover,
+.storage-back-btn:hover,
+.finance-back-btn:hover,
+.finance-mgmt-header .finance-btn-nav:hover {
+  background: var(--fs-gold-500) !important;
+  color: #111827 !important;
+  border-color: var(--fs-gold-500) !important;
+  transform: translateY(-1px);
+}
+
+.dept-signout-btn:hover {
+  background: #DC2626 !important;
+  border-color: #DC2626 !important;
+  color: #FFFFFF !important;
+  transform: translateY(-1px);
+}
+
+/* ==========================================================================
+   4. MAIN DASHBOARD — HERO BANNER + UNIFIED DEPARTMENT CARDS
+   ========================================================================== */
+.dept-selection-root {
+  background:
+    radial-gradient(circle at 12% 0%, rgba(245, 196, 0, 0.10), transparent 36%),
+    radial-gradient(circle at 88% 10%, rgba(17, 24, 39, 0.06), transparent 38%),
+    var(--fs-bg) !important;
+  min-height: 100vh;
+}
+
+.dept-selection-container {
+  max-width: 1360px !important;
+  margin: 0 auto !important;
+  padding: 24px 24px 56px !important;
+}
+
+/* Premium Industrial Hero Banner featuring real FaceStone team photography */
+.fs-hub-hero {
+  position: relative;
+  border-radius: var(--fs-radius-xl);
+  overflow: hidden;
+  padding: 30px 32px;
+  margin-bottom: 26px;
+  color: #FFFFFF;
+  background:
+    linear-gradient(100deg, rgba(12, 15, 20, 0.94) 0%, rgba(17, 24, 39, 0.86) 55%, rgba(17, 24, 39, 0.56) 100%),
+    url('/images/brand/facestone-team.jpg') center 38%/cover no-repeat;
+  box-shadow: var(--fs-shadow-lg);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+
+.fs-hub-hero::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 5px;
+  background: var(--fs-stripe-gradient);
+}
+
+.fs-hub-hero-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(245, 196, 0, 0.16);
+  border: 1px solid rgba(245, 196, 0, 0.48);
+  color: var(--fs-gold-300);
+  font-size: 0.76rem;
+  font-weight: 800;
+  margin-bottom: 10px;
+}
+
+.fs-hub-hero .dept-prompt-heading {
+  margin: 0 !important;
+  color: #FFFFFF !important;
+  font-size: clamp(1.45rem, 2.5vw, 2rem) !important;
+  font-weight: 900 !important;
+  line-height: 1.25 !important;
+}
+
+.fs-hub-hero .dept-prompt-sub {
+  margin: 8px 0 0 !important;
+  color: #E2E8F0 !important;
+  font-size: 0.94rem !important;
+  font-weight: 500 !important;
+  max-width: 600px;
+}
+
+.fs-hub-hero-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  z-index: 2;
+}
+
+.fs-hub-hero .dept-refresh-bar {
+  margin-top: 0 !important;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  padding: 8px 12px;
+  border-radius: 14px;
+  backdrop-filter: blur(8px);
+}
+
+.fs-hub-hero .dept-refresh-btn {
+  background: var(--fs-gold-500) !important;
+  color: #111827 !important;
+  border: none !important;
+  font-weight: 800 !important;
+  border-radius: 10px !important;
+  padding: 9px 16px !important;
+  box-shadow: var(--fs-shadow-gold);
+  transition: transform var(--fs-t-fast) var(--fs-ease), filter var(--fs-t-fast);
+}
+
+.fs-hub-hero .dept-refresh-btn:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+}
+
+.fs-hub-hero .dept-version-badge {
+  background: rgba(12, 15, 20, 0.65) !important;
+  color: #FDE047 !important;
+  border: 1px solid rgba(250, 204, 21, 0.35) !important;
+  font-family: monospace;
+  font-weight: 800;
+}
+
+.fs-hub-hero-strip {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.fs-hub-stat-chip {
+  background: rgba(12, 15, 20, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 10px;
+  padding: 6px 12px;
+  font-size: 0.78rem;
+  color: #E2E8F0;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.fs-hub-stat-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #22C55E;
+  box-shadow: 0 0 8px rgba(34, 197, 94, 0.75);
+}
+
+/* Unified Department Cards Grid */
+.dept-cards-grid {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fill, minmax(295px, 1fr)) !important;
+  gap: 20px !important;
+}
+
+/* ONE cohesive, elevated, premium FaceStone identity for ALL department cards */
+.dept-cards-grid .dept-card {
+  position: relative !important;
+  overflow: hidden !important;
+  background: linear-gradient(180deg, #FFFFFF 0%, #FAFBFD 100%) !important;
+  border: 1px solid var(--fs-border) !important;
+  border-radius: var(--fs-radius-lg) !important;
+  padding: 24px 22px 20px !important;
+  box-shadow: var(--fs-shadow-sm) !important;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  transition: transform var(--fs-t-base) var(--fs-ease),
+              box-shadow var(--fs-t-base) var(--fs-ease),
+              border-color var(--fs-t-base) var(--fs-ease) !important;
+}
+
+/* Signature painted-wall dual stripe across top of EVERY card */
+.dept-cards-grid .dept-card::before {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 4px;
+  background: linear-gradient(90deg, #111827 0%, #111827 68%, #F5C400 68%, #F5C400 100%);
+  transition: background var(--fs-t-base) var(--fs-ease), height var(--fs-t-base) var(--fs-ease);
+}
+
+/* Subtle architectural diagonal sheen */
+.dept-cards-grid .dept-card::after {
+  content: '';
+  position: absolute;
+  top: -40px;
+  left: -40px;
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(245, 196, 0, 0.09) 0%, transparent 70%);
+  pointer-events: none;
+  transition: transform 0.35s var(--fs-ease), opacity 0.35s var(--fs-ease);
+}
+
+.dept-cards-grid .dept-card:hover {
+  transform: translateY(-5px) !important;
+  border-color: var(--fs-gold-500) !important;
+  box-shadow: var(--fs-shadow-lg), 0 0 0 1px rgba(245, 196, 0, 0.35) !important;
+}
+
+.dept-cards-grid .dept-card:hover::before {
+  height: 5px;
+  background: linear-gradient(90deg, #F5C400 0%, #FACC15 55%, #111827 55%, #111827 100%);
+}
+
+.dept-cards-grid .dept-card:hover::after {
+  transform: scale(1.4);
+}
+
+.dept-cards-grid .dept-card-top {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  margin-bottom: 16px !important;
+}
+
+.dept-cards-grid .dept-card-icon-wrap {
+  width: 54px !important;
+  height: 54px !important;
+  border-radius: 14px !important;
+  background: linear-gradient(135deg, #111827 0%, #242E3F 100%) !important;
+  color: var(--fs-gold-400) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-shadow: 0 8px 18px rgba(17, 24, 39, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+  transition: all var(--fs-t-base) var(--fs-ease) !important;
+}
+
+.dept-cards-grid .dept-card:hover .dept-card-icon-wrap {
+  background: linear-gradient(135deg, #FACC15 0%, #E0A800 100%) !important;
+  color: #111827 !important;
+  transform: scale(1.06) rotate(-2deg);
+  box-shadow: var(--fs-shadow-gold) !important;
+}
+
+/* Clean minimal gold corner mark instead of clutter badge text */
+.dept-card-arrow-mark {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #F3F4F6;
+  color: #6B7280;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all var(--fs-t-base) var(--fs-ease);
+}
+
+.dept-cards-grid .dept-card:hover .dept-card-arrow-mark {
+  background: var(--fs-gold-soft);
+  color: var(--fs-gold-700);
+  transform: translateX(-3px);
+}
+
+.dept-cards-grid .dept-card-title {
+  color: var(--fs-charcoal-900) !important;
+  font-size: 1.16rem !important;
+  font-weight: 900 !important;
+  margin: 0 0 6px !important;
+  line-height: 1.35 !important;
+}
+
+.dept-cards-grid .dept-card-tagline {
+  color: var(--fs-gold-700) !important;
+  font-size: 0.84rem !important;
+  font-weight: 800 !important;
+  margin: 0 0 10px !important;
+}
+
+.dept-cards-grid .dept-card-desc {
+  color: var(--fs-text-secondary) !important;
+  font-size: 0.84rem !important;
+  line-height: 1.65 !important;
+  margin: 0 0 18px !important;
+}
+
+.dept-cards-grid .dept-card-footer {
+  border-top: 1px solid #EEF1F5 !important;
+  padding-top: 14px !important;
+  margin-top: auto !important;
+}
+
+.dept-cards-grid .btn-enter-dept {
+  width: 100% !important;
+  background: linear-gradient(135deg, #111827 0%, #1F2937 100%) !important;
+  color: #FFFFFF !important;
+  border: 1px solid #111827 !important;
+  border-radius: var(--fs-radius-md) !important;
+  padding: 11px 16px !important;
+  font-size: 0.88rem !important;
+  font-weight: 800 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  cursor: pointer !important;
+  box-shadow: 0 4px 12px rgba(17, 24, 39, 0.14) !important;
+  transition: all var(--fs-t-fast) var(--fs-ease) !important;
+}
+
+.dept-cards-grid .btn-enter-dept svg {
+  color: var(--fs-gold-400) !important;
+  transition: transform var(--fs-t-fast) var(--fs-ease), color var(--fs-t-fast);
+}
+
+.dept-cards-grid .dept-card:hover .btn-enter-dept,
+.dept-cards-grid .btn-enter-dept:hover {
+  background: linear-gradient(135deg, #F5C400 0%, #E0A800 100%) !important;
+  color: #111827 !important;
+  border-color: #E0A800 !important;
+  box-shadow: var(--fs-shadow-gold) !important;
+}
+
+.dept-cards-grid .dept-card:hover .btn-enter-dept svg,
+.dept-cards-grid .btn-enter-dept:hover svg {
+  color: #111827 !important;
+  transform: translateX(-4px);
+}
+
+/* ==========================================================================
+   5. UNIFIED DEPARTMENT WORKSPACE BACKGROUNDS & SURFACES
+   ========================================================================== */
+.transportation-page-root,
+.storage-page-root,
+.storage-dept-root,
+.finance-mgmt-root,
+.qoc-dept-root,
+.lab-dept-root,
+.prd-dept-root {
+  background:
+    radial-gradient(circle at 8% 0%, rgba(245, 196, 0, 0.06), transparent 30%),
+    var(--fs-bg) !important;
+  color: var(--fs-text);
+  font-family: var(--fs-font-sans) !important;
+}
+
+/* Shared Panel / Card Surfaces */
+.qoc-card,
+.it-panel-card,
+.finance-card,
+.finance-filters-card,
+.finance-table-card,
+.storage-form-card,
+.storage-card,
+.trans-form-card,
+.trans-card,
+.lab-card,
+.prd-card,
+.cm-card {
+  background: var(--fs-surface) !important;
+  border: 1px solid var(--fs-border) !important;
+  border-radius: var(--fs-radius-lg) !important;
+  box-shadow: var(--fs-shadow-sm) !important;
+  transition: box-shadow var(--fs-t-fast) var(--fs-ease), border-color var(--fs-t-fast) var(--fs-ease);
+}
+
+/* Unified Sub-Hub Navigation Cards across Finance, Warehouse, Management, Lab */
+.finance-nav-card,
+.storage-nav-card,
+.lab-nav-card,
+.prd-nav-card,
+.mgmt-dept-card {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--fs-border) !important;
+  border-radius: var(--fs-radius-lg) !important;
+  box-shadow: var(--fs-shadow-sm) !important;
+  transition: transform var(--fs-t-base) var(--fs-ease),
+              box-shadow var(--fs-t-base) var(--fs-ease),
+              border-color var(--fs-t-base) var(--fs-ease) !important;
+}
+
+.finance-nav-card:hover,
+.storage-nav-card:hover,
+.lab-nav-card:hover,
+.prd-nav-card:hover,
+.mgmt-dept-card:hover {
+  transform: translateY(-4px) !important;
+  border-color: var(--fs-gold-500) !important;
+  box-shadow: var(--fs-shadow-md), 0 0 0 1px rgba(245, 196, 0, 0.25) !important;
+}
+
+/* Unified KPI Cards */
+.qoc-kpi-card,
+.it-kpi-card,
+.finance-stat-card,
+.finance-summary-tile,
+.storage-kpi-card,
+.prd-kpi-card,
+.lab-kpi-card,
+.cm-kpi-card {
+  position: relative;
+  background: var(--fs-surface) !important;
+  border: 1px solid var(--fs-border) !important;
+  border-top: 3px solid var(--fs-charcoal-900) !important;
+  border-radius: 14px !important;
+  box-shadow: var(--fs-shadow-xs) !important;
+  transition: transform var(--fs-t-fast) var(--fs-ease), box-shadow var(--fs-t-fast) var(--fs-ease), border-top-color var(--fs-t-fast);
+}
+
+.qoc-kpi-card:hover,
+.it-kpi-card:hover,
+.finance-stat-card:hover,
+.storage-kpi-card:hover,
+.prd-kpi-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--fs-shadow-sm) !important;
+  border-top-color: var(--fs-gold-500) !important;
+}
+
+.qoc-kpi-card.is-accepted { border-top-color: var(--fs-success) !important; }
+.qoc-kpi-card.is-rejected { border-top-color: var(--fs-danger) !important; }
+.qoc-kpi-card.is-pending  { border-top-color: var(--fs-gold-500) !important; }
+
+/* Unified Dark Hero Banners inside Departments (QOC shipment banner, Finance/Management banners, etc.) */
+.qoc-shipment-banner,
+.finance-mgmt-title-card {
+  background:
+    linear-gradient(125deg, #0C0F14 0%, #1C2431 62%, #242E3F 100%) !important;
+  color: #FFFFFF !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-bottom: 4px solid var(--fs-gold-500) !important;
+  box-shadow: var(--fs-shadow-md) !important;
+  border-radius: var(--fs-radius-lg) !important;
+}
+
+.finance-mgmt-title-card .finance-mgmt-title-content h1,
+.finance-mgmt-title-card h1 {
+  color: #FFFFFF !important;
+  font-weight: 900 !important;
+}
+
+.finance-mgmt-title-card .finance-mgmt-title-content p,
+.finance-mgmt-title-card p {
+  color: #CBD5E1 !important;
+}
+
+.finance-mgmt-title-card .finance-badge-pill {
+  background: rgba(245, 196, 0, 0.14) !important;
+  border: 1px solid rgba(245, 196, 0, 0.42) !important;
+  color: #FDE047 !important;
+}
+
+.qoc-nav-bar,
+.lab-nav-bar,
+.prd-tabs-bar {
+  background: #FFFFFF !important;
+  border-bottom: 1px solid var(--fs-border) !important;
+  box-shadow: 0 1px 3px rgba(17, 24, 39, 0.04);
+}
+
+.qoc-tab.active,
+.lab-tab.active,
+.prd-tab.active {
+  color: var(--fs-charcoal-900) !important;
+  border-bottom-color: var(--fs-gold-500) !important;
+  font-weight: 900 !important;
+}
+
+/* ==========================================================================
+   6. UNIFIED BUTTONS, INPUTS, SELECTS & TABLES
+   ========================================================================== */
+.qoc-btn-primary,
+.it-btn-primary,
+.storage-btn-primary,
+.finance-btn-primary-action,
+.finance-btn-apply,
+.prd-btn-primary,
+.lab-btn-primary,
+.trans-btn-submit,
+.trans-btn-primary {
+  background: linear-gradient(135deg, #111827 0%, #242E3F 100%) !important;
+  color: #FFFFFF !important;
+  border: 1px solid #111827 !important;
+  border-radius: var(--fs-radius-md) !important;
+  font-weight: 800 !important;
+  box-shadow: 0 3px 10px rgba(17, 24, 39, 0.16) !important;
+  transition: all var(--fs-t-fast) var(--fs-ease) !important;
+}
+
+.qoc-btn-primary:hover:not(:disabled),
+.it-btn-primary:hover:not(:disabled),
+.storage-btn-primary:hover:not(:disabled),
+.finance-btn-primary-action:hover:not(:disabled),
+.finance-btn-apply:hover:not(:disabled),
+.prd-btn-primary:hover:not(:disabled),
+.lab-btn-primary:hover:not(:disabled),
+.trans-btn-submit:hover:not(:disabled),
+.trans-btn-primary:hover:not(:disabled) {
+  background: linear-gradient(135deg, #F5C400 0%, #D9A400 100%) !important;
+  color: #111827 !important;
+  border-color: #D9A400 !important;
+  transform: translateY(-1px);
+  box-shadow: var(--fs-shadow-gold) !important;
+}
+
+.qoc-btn-primary:active:not(:disabled),
+.it-btn-primary:active:not(:disabled),
+.storage-btn-primary:active:not(:disabled),
+.finance-btn-primary-action:active:not(:disabled),
+.prd-btn-primary:active:not(:disabled),
+.lab-btn-primary:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.qoc-btn-outline,
+.qoc-btn-secondary,
+.it-btn-secondary,
+.storage-btn-secondary,
+.storage-btn-outline,
+.finance-btn-filter-action:not(.finance-btn-apply),
+.prd-btn-outline,
+.lab-btn-ghost {
+  border-radius: var(--fs-radius-md) !important;
+  border-color: var(--fs-border-strong) !important;
+  color: var(--fs-charcoal-900) !important;
+  font-weight: 700 !important;
+  transition: all var(--fs-t-fast) var(--fs-ease) !important;
+}
+
+.qoc-btn-outline:hover:not(:disabled),
+.it-btn-secondary:hover:not(:disabled),
+.storage-btn-secondary:hover:not(:disabled),
+.storage-btn-outline:hover:not(:disabled),
+.prd-btn-outline:hover:not(:disabled) {
+  background: var(--fs-gold-soft) !important;
+  border-color: var(--fs-gold-500) !important;
+  color: var(--fs-charcoal-900) !important;
+}
+
+/* Unified Inputs & Selects */
+.qoc-input,
+.qoc-select,
+.qoc-textarea,
+.it-input,
+.it-select,
+.storage-input,
+.storage-select,
+.finance-input,
+.finance-select,
+.trans-input,
+.trans-select,
+.prd-input,
+.prd-select,
+.lab-input,
+.lab-select {
+  border: 1.5px solid var(--fs-border-strong) !important;
+  border-radius: var(--fs-radius-md) !important;
+  background-color: #FAFBFD !important;
+  color: var(--fs-text) !important;
+  font-family: var(--fs-font-sans) !important;
+  transition: border-color var(--fs-t-fast) var(--fs-ease),
+              box-shadow var(--fs-t-fast) var(--fs-ease),
+              background-color var(--fs-t-fast) var(--fs-ease) !important;
+}
+
+.qoc-input:focus,
+.qoc-select:focus,
+.qoc-textarea:focus,
+.it-input:focus,
+.it-select:focus,
+.storage-input:focus,
+.storage-select:focus,
+.finance-input:focus,
+.finance-select:focus,
+.trans-input:focus,
+.trans-select:focus,
+.prd-input:focus,
+.prd-select:focus,
+.lab-input:focus,
+.lab-select:focus {
+  background-color: #FFFFFF !important;
+  border-color: var(--fs-charcoal-900) !important;
+  box-shadow: 0 0 0 3px var(--fs-gold-soft) !important;
+}
+
+/* Unified Tables */
+.qoc-table thead th,
+.it-table thead th,
+.finance-table thead th,
+.storage-qty-table thead th,
+.storage-table thead th,
+.trans-table thead th,
+.prd-table thead th,
+.lab-table thead th {
+  background: #1C2431 !important;
+  color: #FFFFFF !important;
+  font-weight: 800 !important;
+  border-bottom: 2px solid var(--fs-gold-500) !important;
+  letter-spacing: 0.01em;
+}
+
+.qoc-table tbody tr,
+.it-table tbody tr,
+.finance-table tbody tr,
+.storage-qty-table tbody tr,
+.storage-table tbody tr,
+.trans-table tbody tr,
+.prd-table tbody tr,
+.lab-table tbody tr {
+  transition: background-color var(--fs-t-fast) var(--fs-ease);
+}
+
+.qoc-table tbody tr:hover td,
+.it-table tbody tr:hover td,
+.finance-table tbody tr:hover td,
+.storage-qty-table tbody tr:hover td,
+.storage-table tbody tr:hover td,
+.trans-table tbody tr:hover td,
+.prd-table tbody tr:hover td,
+.lab-table tbody tr:hover td {
+  background-color: rgba(245, 196, 0, 0.07) !important;
+}
+
+/* Keep light QOC 3-test checklist header readable & crisp */
+.qoc-test-table thead th {
+  background: #F4F6F9 !important;
+  color: var(--fs-charcoal-900) !important;
+  border-bottom: 2px solid var(--fs-gold-500) !important;
+}
+
+/* ==========================================================================
+   7. MODALS, DRAWERS, FLOATING CHAT & MOBILE PWA SHELL
+   ========================================================================== */
+.it-modal-dialog,
+.qoc-modal,
+.finance-modal-card,
+.storage-modal-dialog,
+.prd-modal-dialog,
+.lab-modal-dialog {
+  border-radius: var(--fs-radius-xl) !important;
+  border: 1px solid var(--fs-border) !important;
+  box-shadow: 0 28px 64px rgba(12, 15, 20, 0.32) !important;
+  overflow: hidden;
+}
+
+.it-modal-header,
+.qoc-modal-head,
+.finance-modal-header,
+.storage-modal-header,
+.prd-modal-header {
+  background: linear-gradient(135deg, #111827 0%, #1F2937 100%) !important;
+  color: #FFFFFF !important;
+  border-bottom: 3px solid var(--fs-gold-500) !important;
+}
+
+.it-modal-header h3,
+.qoc-modal-head h3,
+.finance-modal-header .finance-modal-title,
+.storage-modal-header h3,
+.prd-modal-header h3 {
+  color: #FFFFFF !important;
+}
+
+.it-drawer-head,
+.store-issue-drawer-header,
+.storage-drawer-header {
+  background: linear-gradient(135deg, #0C0F14 0%, #1C2431 100%) !important;
+  border-bottom: 3px solid var(--fs-gold-500) !important;
+}
+
+/* Floating Chat Button (Charcoal + Gold) */
+.fs-floating-chat-btn {
+  background: linear-gradient(135deg, #111827 0%, #1F2937 100%) !important;
+  color: var(--fs-gold-400) !important;
+  border: 2px solid var(--fs-gold-500) !important;
+  box-shadow: 0 12px 28px rgba(12, 15, 20, 0.35) !important;
+  transition: transform var(--fs-t-fast) var(--fs-ease), box-shadow var(--fs-t-fast) !important;
+}
+
+.fs-floating-chat-btn .fs-floating-chat-icon,
+.fs-floating-chat-btn svg {
+  color: var(--fs-gold-400) !important;
+  stroke: currentColor !important;
+}
+
+.fs-floating-chat-btn:hover {
+  transform: translateY(-3px) scale(1.04) !important;
+  background: linear-gradient(135deg, #F5C400 0%, #D9A400 100%) !important;
+  color: #111827 !important;
+  box-shadow: var(--fs-shadow-gold) !important;
+}
+
+.fs-floating-chat-btn:hover .fs-floating-chat-icon,
+.fs-floating-chat-btn:hover svg {
+  color: #111827 !important;
+}
+
+/* Mobile / PWA Top App Bar & Bottom Nav */
+.fs-mobile-appbar {
+  background: linear-gradient(135deg, #0C0F14 0%, #1C2431 100%) !important;
+  border-bottom: 3px solid var(--fs-gold-500) !important;
+}
+
+.fs-mobile-bottom-nav {
+  background: #0C0F14 !important;
+  border-top: 2px solid rgba(245, 196, 0, 0.38) !important;
+}
+
+.fs-mobile-bottom-nav .fs-bnav-item.active,
+.fs-mobile-bottom-nav .fs-bnav-item[aria-current="page"] {
+  color: var(--fs-gold-400) !important;
+}
+
+.fs-pwa-install-banner {
+  background: linear-gradient(135deg, #111827 0%, #1C2431 100%) !important;
+  border: 1.5px solid var(--fs-gold-500) !important;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.42) !important;
+}
+
+.fs-pwa-install-btn {
+  background: var(--fs-gold-500) !important;
+  color: #111827 !important;
+  font-weight: 900 !important;
+}
+
+/* Custom sleek scrollbars */
+::-webkit-scrollbar { width: 9px; height: 9px; }
+::-webkit-scrollbar-track { background: #EAEEF3; }
+::-webkit-scrollbar-thumb { background: #94A3B8; border-radius: 999px; border: 2px solid #EAEEF3; }
+::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+/* ==========================================================================
+   8. RESPONSIVE REFINEMENTS (TABLET & MOBILE/PWA)
+   ========================================================================== */
+@media (max-width: 768px) {
+  .dept-selection-container {
+    padding: 14px 12px 96px !important;
+  }
+
+  .fs-hub-hero {
+    padding: 20px 18px;
+    border-radius: 16px;
+    margin-bottom: 18px;
+    background:
+      linear-gradient(180deg, rgba(12, 15, 20, 0.88) 0%, rgba(17, 24, 39, 0.94) 100%),
+      url('/images/brand/facestone-team.jpg') center/cover no-repeat;
+  }
+
+  .fs-hub-hero-actions {
+    width: 100%;
+    align-items: stretch;
+  }
+
+  .fs-hub-hero .dept-refresh-bar {
+    justify-content: space-between;
+  }
+
+  .dept-cards-grid {
+    grid-template-columns: 1fr !important;
+    gap: 14px !important;
+  }
+
+  .dept-cards-grid .dept-card {
+    padding: 18px 16px 16px !important;
+  }
+}
+
+/* Respect reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+/* Unified IT Overview Feature Cards */
+#card-it-all-transactions,
+#card-it-all-attachments {
+  border: 1.5px solid var(--fs-border-strong) !important;
+  border-top: 4px solid var(--fs-gold-500) !important;
+  background: linear-gradient(135deg, #FFFFFF 0%, #FAFBFD 65%, rgba(245, 196, 0, 0.08) 100%) !important;
+  transition: transform var(--fs-t-base) var(--fs-ease), box-shadow var(--fs-t-base) var(--fs-ease), border-color var(--fs-t-base) var(--fs-ease) !important;
+}
+
+#card-it-all-transactions:hover,
+#card-it-all-attachments:hover {
+  transform: translateY(-3px);
+  border-color: var(--fs-gold-500) !important;
+  box-shadow: var(--fs-shadow-md), 0 0 0 1px rgba(245, 196, 0, 0.3) !important;
+}
+
+/* Lab & Production & Storage sub-banners & section headers */
+.finance-section-banner,
+.storage-section-banner,
+.prd-hero-banner,
+.lab-hero-banner {
+  border-right: 4px solid var(--fs-gold-500);
+}
+
+/* Keep smooth micro-interactions across clickable cards & icon buttons */
+.dept-card,
+.finance-nav-card,
+.storage-nav-card,
+.qoc-shipment-mini-card,
+.qoc-choice-btn,
+.it-action-btn {
+  will-change: transform;
+}
+
+/* Unified QOC prefix & reference pills matching FaceStone Charcoal & Gold */
+.qoc-batch-prefix,
+.qoc-batch-locked-num {
+  background: var(--fs-charcoal-900) !important;
+  color: var(--fs-gold-400) !important;
+  border-color: var(--fs-charcoal-900) !important;
+}
+
+.qoc-shipment-number-pill {
+  background: var(--fs-gold-500) !important;
+  color: var(--fs-charcoal-900) !important;
+}
+
+/* Prevent reference codes & sequence previews from wrapping mid-token */
+.qoc-code-box {
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+
+.qoc-code-box > span:first-child,
+#qoc-shipment-ref-preview,
+#qoc-supplier-seq-preview,
+#qoc-supplier-code-display {
+  white-space: nowrap !important;
+  flex-shrink: 0;
+}
+
+.it-table td:first-child {
+  white-space: nowrap;
+}
+
+/* Clean Storage & Lab header subtle contrast helpers */
+.storage-user-role {
+  display: inline-block;
+  margin-top: 2px;
+}
+
+/* Smooth Finance & Management hub card alignment */
+.finance-mgmt-root .finance-mgmt-header .finance-mgmt-brand > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* Unified Status Badge Clarity */
+.it-badge-active,
+.qoc-badge-accepted {
+  background: var(--fs-success-soft) !important;
+  color: #065F46 !important;
+  border: 1px solid var(--fs-success-border) !important;
+}
+
+.it-badge-suspended,
+.qoc-badge-rejected {
+  background: var(--fs-danger-soft) !important;
+  color: #991B1B !important;
+  border: 1px solid var(--fs-danger-border) !important;
+}
+
+.it-badge-warn,
+.qoc-badge-pending {
+  background: var(--fs-warning-soft) !important;
+  color: #92400E !important;
+  border: 1px solid var(--fs-warning-border) !important;
+}
+
+/* Unified Transportation Entry Card, Recent Table, Select Height & CTA */
+.trans-po-entry-card {
+  background: #FFFFFF !important;
+  border: 1px solid var(--fs-border) !important;
+  border-radius: var(--fs-radius-xl) !important;
+  box-shadow: var(--fs-shadow-md) !important;
+}
+
+.trans-po-entry-card::before {
+  background: var(--fs-stripe-gradient) !important;
+  height: 5px !important;
+}
+
+.trans-po-card-icon {
+  background: linear-gradient(135deg, #111827 0%, #242E3F 100%) !important;
+  color: var(--fs-gold-400) !important;
+  border: none !important;
+  box-shadow: 0 8px 18px rgba(17, 24, 39, 0.2) !important;
+}
+
+.trans-recent-section {
+  background: #FFFFFF !important;
+  border: 1px solid var(--fs-border) !important;
+  border-top: 3px solid var(--fs-charcoal-900) !important;
+  border-radius: var(--fs-radius-lg) !important;
+  box-shadow: var(--fs-shadow-sm) !important;
+}
+
+#trans-export-select {
+  height: auto !important;
+  min-height: 48px !important;
+  line-height: 1.5 !important;
+  padding: 10px 14px !important;
+  border-color: var(--fs-border-strong) !important;
+}
+
+#trans-export-select:focus {
+  border-color: var(--fs-charcoal-900) !important;
+  box-shadow: 0 0 0 3px var(--fs-gold-soft) !important;
+}
+
+#trans-po-continue-btn,
+.trans-btn-continue {
+  background: linear-gradient(135deg, #111827 0%, #242E3F 100%) !important;
+  color: #FFFFFF !important;
+  border: none !important;
+  border-radius: var(--fs-radius-md) !important;
+  min-height: 48px !important;
+  padding: 12px 22px !important;
+  font-weight: 800 !important;
+  box-shadow: 0 6px 18px rgba(17, 24, 39, 0.18) !important;
+  transition: all var(--fs-t-fast) var(--fs-ease) !important;
+}
+
+#trans-po-continue-btn:hover:not(:disabled),
+.trans-btn-continue:hover:not(:disabled) {
+  background: linear-gradient(135deg, #F5C400 0%, #D9A400 100%) !important;
+  color: #111827 !important;
+  box-shadow: var(--fs-shadow-gold) !important;
+  transform: translateY(-1px);
+}
+
+/* Preserve clean A4 invoice printing without dark screen headers bleeding in */
+@media print {
+  .finance-modal-header,
+  .inv-print-header {
+    background: #FFFFFF !important;
+    color: #0F172A !important;
+    border-bottom: 2px solid #0F172A !important;
+  }
+}

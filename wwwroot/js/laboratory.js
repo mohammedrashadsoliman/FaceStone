@@ -461,7 +461,8 @@
         this.historyPage = 1;
       }
 
-      this.renderOfficialDocumentForm();
+      const currentFpId = parseInt(document.getElementById('lab-fp-product-select')?.value || '', 10) || null;
+      this.renderOfficialDocumentForm(currentFpId);
       if (this.finalFormLoaded) this.renderFinalCertView();
       if (this.inprocFormLoaded) this.renderInProcessView();
       if (this.activeTab === 'history') this.loadHistoryList(1);
@@ -817,7 +818,7 @@
     // ======================================================================
     // 2. SINGLE-PAGE CONTINUOUS LABORATORY FORM (النموذج الموحد على صفحة واحدة)
     // ======================================================================
-    static async renderOfficialDocumentForm() {
+    static async renderOfficialDocumentForm(preserveSelectedId = null) {
       if (!this.formContainer) return;
 
       const isChemical = this.activeSection === 'CHEMICAL';
@@ -832,31 +833,26 @@
       this.formContainer.innerHTML = '<div class="lab-loading">جاري تحميل المنتجات النهائية من قسم الإنتاج...</div>';
 
       let products = [];
+      let loadErrorMsg = null;
       try {
         const res = await window.ChatApi.getEligibleFinishedProductsForLab({ status: 'ALL' });
         if (res && res.success && Array.isArray(res.data)) {
           products = res.data;
+        } else {
+          loadErrorMsg = (res && res.message) ? res.message : 'تعذر تحميل قائمة المنتجات النهائية من الخادم.';
         }
       } catch (err) {
         console.warn('[LaboratoryApp] Failed to load finished products:', err);
+        loadErrorMsg = err?.message || 'حدث خطأ أثناء الاتصال بالخادم لتحميل المنتجات النهائية.';
       }
 
       this.fpTestProducts = products;
       this.selectedFinalTestQtyFile = null;
       this.selectedFinalTestAttachFile = null;
+      this.fpDefaultUserName = userName;
+      this.fpDefaultToday = today;
 
-      const optionHtml = products.length === 0
-        ? '<option value="">-- لا توجد منتجات نهائية مسجلة من قسم الإنتاج حالياً --</option>'
-        : '<option value="">-- اختر المنتج النهائي وسجل الإنتاج المطلوب اختباره --</option>' +
-          products.map(p => {
-            let stTag = 'بانتظار الفيزيائي (م1)';
-            if (p.overallStatus === 'APPROVED') stTag = 'معتمد نهائياً ✅';
-            else if (p.overallStatus === 'REJECTED') stTag = 'مرفوض ❌';
-            else if (p.physicalApprovalStatus === 'APPROVED') stTag = 'بانتظار الكيميائي (م2)';
-            return `<option value="${p.finishedProductId}">` +
-              `[${this.esc(p.manufactureNumber)}] ${this.esc(p.finishedProductName)} | عملية: ${this.esc(p.processNumber || '-')} | كمية: ${Number(p.manufacturedQuantity || 0).toFixed(3)} ${this.esc(p.unit || 'كجم')} [${stTag}]` +
-              `</option>`;
-          }).join('');
+      const optionHtml = this._buildFinalProductOptionsHtml(products, preserveSelectedId);
 
       this.formContainer.innerHTML = `
         <div class="lab-single-form-container" dir="rtl">
@@ -883,7 +879,7 @@
             </div>
           </div>
 
-          <div id="lab-fp-alert"></div>
+          <div id="lab-fp-alert">${loadErrorMsg ? `<div class="lab-alert lab-alert-error">⚠️ ${this.esc(loadErrorMsg)} <button type="button" class="lab-btn lab-btn-outline" id="lab-fp-retry-load" style="margin-right:8px;padding:4px 10px;font-size:0.78rem;">إعادة المحاولة</button></div>` : ''}</div>
 
           <!-- SECTION 1: بيانات المنتج النهائي وسجل الإنتاج -->
           <div class="lab-form-card-section">
@@ -1080,9 +1076,12 @@
               </tbody>
             </table>
 
-            <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+            <div style="display: flex; gap: 12px; flex-wrap: wrap; align-items: center;">
               <button type="button" class="lab-btn lab-btn-primary" id="lab-fp-btn-submit" style="padding: 12px 28px; font-weight: 800;">
                 <span>${isChemical ? 'حفظ واعتماد الاختبار الكيميائي وإصدار الشهادة' : 'حفظ واعتماد الاختبار الفيزيائي للمنتج النهائي'}</span>
+              </button>
+              <button type="button" class="lab-btn lab-btn-outline" id="lab-fp-btn-view-cert" style="display:none;">
+                <span>🖨️ عرض / طباعة التقرير المعتمد</span>
               </button>
               <button type="button" class="lab-btn lab-btn-outline" id="lab-fp-btn-reset">إعادة تعيين النموذج</button>
             </div>
@@ -1091,11 +1090,186 @@
       `;
 
       this.bindFinalProductTestFormEvents(isChemical);
+      if (preserveSelectedId && products.some(p => p.finishedProductId === preserveSelectedId)) {
+        const sel = document.getElementById('lab-fp-product-select');
+        if (sel) sel.value = String(preserveSelectedId);
+        this.populateFinalProductTestFields(isChemical);
+      }
+    }
+
+    static _buildFinalProductOptionsHtml(products, selectedId = null) {
+      if (!products || products.length === 0) {
+        return '<option value="">-- لا توجد منتجات نهائية مسجلة من قسم الإنتاج حالياً --</option>';
+      }
+      return '<option value="">-- اختر المنتج النهائي وسجل الإنتاج المطلوب اختباره --</option>' +
+        products.map(p => {
+          let stTag = 'بانتظار الفيزيائي (م1)';
+          if (p.overallStatus === 'APPROVED') stTag = 'معتمد نهائياً ✅';
+          else if (p.overallStatus === 'REJECTED') stTag = 'مرفوض ❌';
+          else if (p.physicalApprovalStatus === 'APPROVED') stTag = 'بانتظار الكيميائي (م2)';
+          const selAttr = (selectedId && Number(selectedId) === Number(p.finishedProductId)) ? ' selected' : '';
+          return `<option value="${p.finishedProductId}"${selAttr}>` +
+            `[${this.esc(p.manufactureNumber)}] ${this.esc(p.finishedProductName)} | عملية: ${this.esc(p.processNumber || '-')} | كمية: ${Number(p.manufacturedQuantity || 0).toFixed(3)} ${this.esc(p.unit || 'كجم')} [${stTag}]` +
+            `</option>`;
+        }).join('');
+    }
+
+    static populateFinalProductTestFields(isChemical) {
+      const selectEl = document.getElementById('lab-fp-product-select');
+      const warnEl = document.getElementById('lab-fp-stage-warning');
+      const rejWrap = document.getElementById('lab-fp-rejection-wrap');
+      const viewCertBtn = document.getElementById('lab-fp-btn-view-cert');
+      const submitBtns = [document.getElementById('lab-fp-btn-submit'), document.getElementById('lab-fp-btn-submit-top')];
+      const tests = isChemical ? CHEMICAL_TESTS : PHYSICAL_TESTS;
+      const defaultUser = this.fpDefaultUserName || 'مدير المعمل';
+      const defaultToday = this.fpDefaultToday || new Date().toISOString().slice(0, 10);
+
+      const setText = (elId, txt) => {
+        const el = document.getElementById(elId);
+        if (el) el.textContent = txt;
+      };
+      const setHtml = (elId, html) => {
+        const el = document.getElementById(elId);
+        if (el) el.innerHTML = html;
+      };
+      const setVal = (elId, val) => {
+        const el = document.getElementById(elId);
+        if (el) el.value = val;
+      };
+
+      // 1. Always RESET form inputs cleanly first so data never bleeds between products
+      tests.forEach(t => {
+        setVal(`lab-fp-test-val-${t.index}`, t.defaultVal || '');
+        setVal(`lab-fp-test-method-${t.index}`, t.method || 'ASTM C1240');
+      });
+      setVal('lab-fp-notes', '');
+      setVal('lab-fp-received-date', defaultToday);
+      setVal('lab-fp-issue-date', defaultToday);
+      setVal('lab-fp-tested-weight', '1.000');
+      setVal('lab-fp-rejection-reason', '');
+      setVal('lab-fp-corrective-action', '');
+      setVal('lab-fp-nonconf-action', 'REWORK_REMANUFACTURE');
+      setVal('lab-fp-manager-name', defaultUser);
+      setVal('lab-fp-manager-sig', defaultUser);
+      setVal('lab-fp-manager-date', defaultToday);
+      const rComply = document.getElementById('lab-fp-radio-comply');
+      const rNotComply = document.getElementById('lab-fp-radio-notcomply');
+      if (rComply) rComply.checked = true;
+      if (rNotComply) rNotComply.checked = false;
+      if (rejWrap) rejWrap.style.display = 'none';
+      this.selectedFinalTestQtyFile = null;
+      this.selectedFinalTestAttachFile = null;
+      setVal('lab-fp-qty-file', '');
+      setVal('lab-fp-attach-file', '');
+      setHtml('lab-fp-qty-existing', '');
+      setHtml('lab-fp-attach-existing', '');
+      if (viewCertBtn) {
+        viewCertBtn.style.display = 'none';
+        viewCertBtn.dataset.certId = '';
+      }
+      submitBtns.forEach(b => { if (b) b.disabled = false; });
+
+      const id = parseInt(selectEl?.value || '', 10);
+      const p = (this.fpTestProducts || []).find(x => x.finishedProductId === id);
+
+      if (!p) {
+        setText('lab-fp-hero-code', isChemical ? 'CHEM-FP' : 'PHYS-FP');
+        setText('lab-fp-mfg-num', '—');
+        setText('lab-fp-proc-order', '—');
+        setText('lab-fp-batches-used', '—');
+        setText('lab-fp-current-status', '—');
+        setVal('lab-fp-mfg-qty', '');
+        if (warnEl) warnEl.style.display = 'none';
+        this.isDirty = false;
+        return;
+      }
+
+      // 2. Populate header & production context
+      setText('lab-fp-hero-code', p.laboratoryCertificateNumber || p.manufactureNumber || (isChemical ? 'CHEM-FP' : 'PHYS-FP'));
+      setText('lab-fp-mfg-num', p.manufactureNumber || '—');
+      const orderStr = p.productionOrderNumber ? p.productionOrderNumber : 'مباشر بدون أمر';
+      setText('lab-fp-proc-order', `${p.processNumber || '—'} / ${orderStr}`);
+      setText('lab-fp-batches-used', (p.associatedBatchNumbers && p.associatedBatchNumbers.length > 0) ? p.associatedBatchNumbers.join('، ') : '—');
+      setText('lab-fp-current-status', p.laboratoryConformityStatusArabic || p.overallStatus || '—');
+      setVal('lab-fp-mfg-qty', Number(p.manufacturedQuantity || 0).toFixed(3));
+      if (p.testedMaterialWeight != null) setVal('lab-fp-tested-weight', Number(p.testedMaterialWeight).toFixed(3));
+      if (p.sampleReceivedDate) setVal('lab-fp-received-date', String(p.sampleReceivedDate).slice(0, 10));
+      if (p.reportIssueDate) setVal('lab-fp-issue-date', String(p.reportIssueDate).slice(0, 10));
+      if (p.labManagerName) setVal('lab-fp-manager-name', p.labManagerName);
+      if (p.labManagerSignature) setVal('lab-fp-manager-sig', p.labManagerSignature);
+      if (p.labManagerDate) setVal('lab-fp-manager-date', String(p.labManagerDate).slice(0, 10));
+
+      // 3. Restore existing attachments with View/Download links
+      if (p.quantityConfirmationPath) {
+        setHtml('lab-fp-qty-existing', `مستند مرفق محفوظ: ${this._renderAttachmentLinks(p.quantityConfirmationPath, p.quantityConfirmationFileName || 'مستند الكمية', p.quantityConfirmationFileName)}`);
+      }
+      if (p.attachmentPath) {
+        setHtml('lab-fp-attach-existing', `مرفق فحص محفوظ: ${this._renderAttachmentLinks(p.attachmentPath, p.attachmentFileName || 'تقرير الفحص', p.attachmentFileName)}`);
+      }
+      if (p.laboratoryCertificateId && viewCertBtn) {
+        viewCertBtn.style.display = 'inline-flex';
+        viewCertBtn.dataset.certId = String(p.laboratoryCertificateId);
+      }
+
+      // 4. Restore stage-specific saved test results, notes, decision & rejection details
+      const jsonToLoad = isChemical ? p.chemicalAnalysisResultsJson : p.analysisResultsJson;
+      if (jsonToLoad) {
+        try {
+          const arr = JSON.parse(jsonToLoad);
+          if (Array.isArray(arr)) {
+            arr.forEach(item => {
+              const inp = document.getElementById(`lab-fp-test-val-${item.index}`);
+              const mInp = document.getElementById(`lab-fp-test-method-${item.index}`);
+              if (inp && item.result != null) inp.value = item.result;
+              if (mInp && item.method) mInp.value = item.method;
+            });
+          }
+        } catch { }
+      }
+
+      const stageNotes = isChemical ? (p.chemicalNotes || '') : (p.physicalNotes || '');
+      setVal('lab-fp-notes', stageNotes);
+
+      const stageStatus = isChemical ? (p.chemicalApprovalStatus || 'PENDING') : (p.physicalApprovalStatus || 'PENDING');
+      const isStageRejected = stageStatus === 'REJECTED';
+      if (rComply) rComply.checked = !isStageRejected;
+      if (rNotComply) rNotComply.checked = isStageRejected;
+      if (rejWrap) rejWrap.style.display = isStageRejected ? 'block' : 'none';
+      if (isStageRejected) {
+        setVal('lab-fp-rejection-reason', p.laboratoryRejectionReason || '');
+        setVal('lab-fp-corrective-action', p.laboratoryCorrectiveAction || '');
+        if (p.nonConformityAction) setVal('lab-fp-nonconf-action', p.nonConformityAction);
+      }
+
+      // 5. Stage gate notices & submit button locking
+      if (warnEl) {
+        if (p.overallStatus === 'APPROVED') {
+          warnEl.innerHTML = `<div class="lab-alert lab-alert-success">✅ تم اعتماد هذا المنتج النهائي رسمياً في كلا المرحلتين (شهادة رقم: <b>${this.esc(p.laboratoryCertificateNumber || '—')}</b>). السجل محفوظ للعرض والطباعة فقط ولا يمكن تعديله بعد الاعتماد النهائي.</div>`;
+          warnEl.style.display = 'block';
+          submitBtns.forEach(b => { if (b) b.disabled = true; });
+        } else if (isChemical && p.physicalApprovalStatus !== 'APPROVED') {
+          const msg = p.physicalApprovalStatus === 'REJECTED'
+            ? '⛔ تم رفض هذا المنتج في المرحلة الأولى (الفحص الفيزيائي). لا يمكن اعتماد الفحص الكيميائي قبل إعادة الفحص الفيزيائي والموافقة عليه.'
+            : '⚠️ هذا المنتج لم يجتز الفحص الفيزيائي (المرحلة 1) بعد. يرجى التبديل إلى <b>المعمل الفيزيائي</b> أولاً وإتمام المرحلة الأولى قبل التحليل الكيميائي.';
+          warnEl.innerHTML = `<div class="lab-alert lab-alert-error">${msg}</div>`;
+          warnEl.style.display = 'block';
+          submitBtns.forEach(b => { if (b) b.disabled = true; });
+        } else if (!isChemical && p.physicalApprovalStatus === 'APPROVED' && p.chemicalApprovalStatus !== 'APPROVED') {
+          warnEl.innerHTML = `<div class="lab-alert" style="background:#EFF6FF;border:1.5px solid #93C5FD;color:#1E3A8A;">ℹ️ اكتمل الفحص الفيزيائي بنجاح (شهادة مبدئية: <b>${this.esc(p.laboratoryCertificateNumber || '—')}</b>) وهو الآن بانتظار <b>المعمل الكيميائي (المرحلة 2)</b>. يمكنك مراجعة النتائج أو تحديثها قبل الاعتماد الكيميائي.</div>`;
+          warnEl.style.display = 'block';
+        } else if (stageStatus === 'REJECTED') {
+          warnEl.innerHTML = `<div class="lab-alert lab-alert-error">❌ هذا المنتج مسجل حالياً كـ <b>مرفوض مخبرياً</b>${p.laboratoryRejectionReason ? ` — السبب: ${this.esc(p.laboratoryRejectionReason)}` : ''}. يمكنك تعديل النتائج وإعادة التقييم إذا تم التصحيح.</div>`;
+          warnEl.style.display = 'block';
+        } else {
+          warnEl.style.display = 'none';
+        }
+      }
+
+      this.isDirty = false;
     }
 
     static bindFinalProductTestFormEvents(isChemical) {
       const selectEl = document.getElementById('lab-fp-product-select');
-      const warnEl = document.getElementById('lab-fp-stage-warning');
       const rejWrap = document.getElementById('lab-fp-rejection-wrap');
 
       const updateDecisionUI = () => {
@@ -1111,76 +1285,17 @@
         this.selectedFinalTestAttachFile = e.target.files?.[0] || null;
       });
 
-      const populateSelectedProduct = () => {
-        const id = parseInt(selectEl?.value || '', 10);
-        const p = (this.fpTestProducts || []).find(x => x.finishedProductId === id);
-        const setText = (elId, txt) => {
-          const el = document.getElementById(elId);
-          if (el) el.textContent = txt;
-        };
-
-        if (!p) {
-          setText('lab-fp-mfg-num', '—');
-          setText('lab-fp-proc-order', '—');
-          setText('lab-fp-batches-used', '—');
-          setText('lab-fp-current-status', '—');
-          const mfgQty = document.getElementById('lab-fp-mfg-qty');
-          if (mfgQty) mfgQty.value = '';
-          if (warnEl) warnEl.style.display = 'none';
-          return;
-        }
-
-        document.getElementById('lab-fp-hero-code').textContent = p.laboratoryCertificateNumber || p.manufactureNumber || (isChemical ? 'CHEM-FP' : 'PHYS-FP');
-        setText('lab-fp-mfg-num', p.manufactureNumber || '—');
-        setText('lab-fp-proc-order', `${p.processNumber || '—'} / ${p.productionOrderNumber || 'مباشر'}`);
-        setText('lab-fp-batches-used', (p.associatedBatchNumbers && p.associatedBatchNumbers.length > 0) ? p.associatedBatchNumbers.join('، ') : '—');
-        setText('lab-fp-current-status', p.laboratoryConformityStatusArabic || p.overallStatus || '—');
-        const mfgQty = document.getElementById('lab-fp-mfg-qty');
-        if (mfgQty) mfgQty.value = Number(p.manufacturedQuantity || 0).toFixed(3);
-        const tw = document.getElementById('lab-fp-tested-weight');
-        if (tw && p.testedMaterialWeight != null) tw.value = Number(p.testedMaterialWeight).toFixed(3);
-        if (p.sampleReceivedDate) {
-          const sr = document.getElementById('lab-fp-received-date');
-          if (sr) sr.value = String(p.sampleReceivedDate).slice(0, 10);
-        }
-        if (p.quantityConfirmationFileName) {
-          setText('lab-fp-qty-existing', `مستند مرفق سابقاً: ${p.quantityConfirmationFileName}`);
-        } else {
-          setText('lab-fp-qty-existing', '');
-        }
-
-        // Populate existing structured test results if present
-        const jsonToLoad = isChemical ? p.chemicalAnalysisResultsJson : p.analysisResultsJson;
-        if (jsonToLoad) {
-          try {
-            const arr = JSON.parse(jsonToLoad);
-            if (Array.isArray(arr)) {
-              arr.forEach(item => {
-                const inp = document.getElementById(`lab-fp-test-val-${item.index}`);
-                const mInp = document.getElementById(`lab-fp-test-method-${item.index}`);
-                if (inp && item.result != null) inp.value = item.result;
-                if (mInp && item.method) mInp.value = item.method;
-              });
-            }
-          } catch { }
-        }
-
-        if (warnEl) {
-          if (isChemical && p.physicalApprovalStatus !== 'APPROVED') {
-            warnEl.innerHTML = `<div class="lab-alert lab-alert-error">⚠️ هذا المنتج لم يجتز الفحص الفيزيائي (المرحلة 1) بعد. يرجى التبديل إلى تبويب <b>المعمل الفيزيائي</b> أولاً وإتمام المرحلة الأولى قبل التحليل الكيميائي.</div>`;
-            warnEl.style.display = 'block';
-          } else if (p.overallStatus === 'APPROVED') {
-            warnEl.innerHTML = `<div class="lab-alert lab-alert-success">✅ تم اعتماد هذا المنتج النهائي رسمياً في كلا المرحلتين (شهادة رقم: <b>${this.esc(p.laboratoryCertificateNumber || '—')}</b>).</div>`;
-            warnEl.style.display = 'block';
-          } else {
-            warnEl.style.display = 'none';
-          }
-        }
-      };
-
-      selectEl?.addEventListener('change', populateSelectedProduct);
-      document.getElementById('lab-fp-btn-refresh')?.addEventListener('click', () => this.renderOfficialDocumentForm());
+      selectEl?.addEventListener('change', () => this.populateFinalProductTestFields(isChemical));
+      document.getElementById('lab-fp-btn-refresh')?.addEventListener('click', () => {
+        const currentId = parseInt(selectEl?.value || '', 10) || null;
+        this.renderOfficialDocumentForm(currentId);
+      });
+      document.getElementById('lab-fp-retry-load')?.addEventListener('click', () => this.renderOfficialDocumentForm());
       document.getElementById('lab-fp-btn-reset')?.addEventListener('click', () => this.renderOfficialDocumentForm());
+      document.getElementById('lab-fp-btn-view-cert')?.addEventListener('click', (e) => {
+        const certId = parseInt(e.currentTarget?.dataset?.certId || '', 10);
+        if (certId) this.openFinalCertModalById(certId);
+      });
 
       const handleSubmit = () => this.submitFinalProductTestForm(isChemical);
       document.getElementById('lab-fp-btn-submit')?.addEventListener('click', handleSubmit);
@@ -1192,7 +1307,7 @@
       const showMsg = (type, msg) => {
         if (!alertBox) return;
         alertBox.innerHTML = `<div class="lab-alert lab-alert-${type}">${this.esc(msg)}</div>`;
-        alertBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        alertBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       };
 
       const prodId = parseInt(document.getElementById('lab-fp-product-select')?.value || '', 10);
@@ -1200,6 +1315,11 @@
       if (!p) {
         showMsg('error', 'يجب اختيار المنتج النهائي وسجل الإنتاج المطلوب اختباره.');
         document.getElementById('lab-fp-product-select')?.focus();
+        return;
+      }
+
+      if (p.overallStatus === 'APPROVED') {
+        showMsg('error', 'هذا المنتج النهائي معتمد نهائياً بالفعل ولا يمكن تعديل نتائجه.');
         return;
       }
 
@@ -1219,19 +1339,27 @@
 
       const testInputs = document.querySelectorAll('.lab-fp-test-input');
       const testResults = [];
+      let hasAnyResult = false;
       testInputs.forEach(inp => {
         const idx = inp.getAttribute('data-index');
         const name = inp.getAttribute('data-name');
         const unit = inp.getAttribute('data-unit');
+        const val = inp.value.trim();
         const method = (document.getElementById(`lab-fp-test-method-${idx}`)?.value || '').trim();
+        if (val !== '') hasAnyResult = true;
         testResults.push({
           index: parseInt(idx, 10),
           testName: name,
-          result: inp.value.trim(),
+          result: val,
           unit,
           method
         });
       });
+
+      if (isApproved && !hasAnyResult) {
+        showMsg('error', 'يرجى إدخال نتيجة اختبار واحدة على الأقل قبل حفظ واعتماد المطابقة.');
+        return;
+      }
 
       const summaryText = testResults
         .filter(t => t.result !== '')
@@ -1241,10 +1369,27 @@
       const fd = new FormData();
       fd.append('productionFinishedProductId', String(p.finishedProductId));
       if (p.laboratoryCertificateId) fd.append('certificateId', String(p.laboratoryCertificateId));
+      if (p.productionProcessId) fd.append('productionProcessId', String(p.productionProcessId));
+      if (p.processNumber) fd.append('productionProcessNumber', p.processNumber);
+      if (p.productionOrderId) fd.append('productionOrderId', String(p.productionOrderId));
+      if (p.productionOrderNumber) fd.append('productionOrderNumber', p.productionOrderNumber);
       fd.append('manufactureNumber', p.manufactureNumber || '');
       fd.append('finalProductName', p.finishedProductName || '');
+      fd.append('actualFinalProductQuantity', String(p.manufacturedQuantity || 0));
+      fd.append('targetQuantity', String(p.targetQuantity || p.manufacturedQuantity || 0));
+      fd.append('actualRawMaterialInputQuantity', String(p.totalInputQuantity || p.manufacturedQuantity || 0));
+      fd.append('quantityUnit', p.unit || 'كجم');
+      if (p.associatedReferenceNumbers && p.associatedReferenceNumbers.length > 0) {
+        fd.append('associatedReferenceNumbers', p.associatedReferenceNumbers.join(', '));
+        fd.append('productionReferenceNumber', String(p.associatedReferenceNumbers[0]));
+      }
       fd.append('conformityDecision', isApproved ? 'APPROVED' : 'REJECTED');
       fd.append('decision', isApproved ? 'APPROVED' : 'REJECTED');
+      if (isChemical) {
+        fd.append('chemicalApprovalStatus', isApproved ? 'APPROVED' : 'REJECTED');
+      } else {
+        fd.append('physicalApprovalStatus', isApproved ? 'APPROVED' : 'REJECTED');
+      }
       fd.append('complyStatus', complyVal);
       fd.append('sampleReceivedDate', document.getElementById('lab-fp-received-date')?.value || new Date().toISOString().slice(0, 10));
       fd.append('reportIssueDate', document.getElementById('lab-fp-issue-date')?.value || new Date().toISOString().slice(0, 10));
@@ -1275,16 +1420,34 @@
 
       const btns = [document.getElementById('lab-fp-btn-submit'), document.getElementById('lab-fp-btn-submit-top')];
       btns.forEach(b => { if (b) b.disabled = true; });
+      let shouldKeepLocked = false;
       try {
         const res = isChemical
           ? await window.ChatApi.submitLaboratoryFinalChemicalApproval(fd)
           : await window.ChatApi.submitLaboratoryFinalPhysicalApproval(fd);
         if (res && res.success) {
           this.isDirty = false;
+          // Refresh this form's product list & dropdown while keeping the saved product selected!
+          try {
+            const refreshRes = await window.ChatApi.getEligibleFinishedProductsForLab({ status: 'ALL' });
+            if (refreshRes && refreshRes.success && Array.isArray(refreshRes.data)) {
+              this.fpTestProducts = refreshRes.data;
+              const selectEl = document.getElementById('lab-fp-product-select');
+              if (selectEl) {
+                selectEl.innerHTML = this._buildFinalProductOptionsHtml(this.fpTestProducts, p.finishedProductId);
+                selectEl.value = String(p.finishedProductId);
+              }
+              this.populateFinalProductTestFields(isChemical);
+              const refreshedProd = this.fpTestProducts.find(x => x.finishedProductId === p.finishedProductId);
+              if (refreshedProd && refreshedProd.overallStatus === 'APPROVED') shouldKeepLocked = true;
+            }
+          } catch (refErr) {
+            console.warn('[LaboratoryApp] Post-save refresh failed:', refErr);
+          }
           showMsg('success', res.message || 'تم حفظ نتيجة اختبار المنتج النهائي بنجاح.');
-          await this.loadEligibleFinishedProductsForLab?.('ALL');
+          await this.loadEligibleFinishedProductsForLab?.('ALL', p.finishedProductId);
           await this.loadIssuedCertificatesLog?.();
-          await this.loadHistoryList?.(1);
+          if (this.activeTab === 'history') await this.loadHistoryList?.(1);
           window.dispatchEvent(new CustomEvent('facestone:data-changed', { detail: { department: 'laboratory' } }));
           window.dispatchEvent(new CustomEvent('facestone:warehouse-inventory-changed'));
         } else {
@@ -1293,7 +1456,9 @@
       } catch (err) {
         showMsg('error', err.message || 'حدث خطأ أثناء الاتصال بالخادم.');
       } finally {
-        btns.forEach(b => { if (b) b.disabled = false; });
+        if (!shouldKeepLocked) {
+          btns.forEach(b => { if (b) b.disabled = false; });
+        }
       }
     }
 
@@ -3928,14 +4093,17 @@
 
     static generateFinalCertPrintSheetHtml(cert) {
       const isApproved = cert.overallStatus === 'APPROVED' || cert.conformityDecision === 'APPROVED' || cert.conformityDecision === 'CONFORMS';
-      const statusTitle = isApproved ? 'معتمد ومطابق للمواصفات القياسية (APPROVED)' : 'غير مطابق للمواصفات — مرفوض مخبرياً (REJECTED)';
-      const statusColor = isApproved ? '#15803d' : '#b91c1c';
-      const statusBg = isApproved ? '#f0fdf4' : '#fef2f2';
-      const statusBorder = isApproved ? '#86efac' : '#fca5a5';
+      const isRejected = cert.overallStatus === 'REJECTED' || cert.conformityDecision === 'REJECTED' || cert.conformityDecision === 'NON_CONFORMING';
+      const statusTitle = isApproved
+        ? 'معتمد ومطابق للمواصفات القياسية (APPROVED)'
+        : (isRejected ? 'غير مطابق للمواصفات — مرفوض مخبرياً (REJECTED)' : 'قيد الفحص والاعتماد المرحلي (PENDING)');
+      const statusColor = isApproved ? '#15803d' : (isRejected ? '#b91c1c' : '#92400e');
+      const statusBg = isApproved ? '#f0fdf4' : (isRejected ? '#fef2f2' : '#fffbeb');
+      const statusBorder = isApproved ? '#86efac' : (isRejected ? '#fca5a5' : '#fde68a');
 
-      const physResults = cert.physicalTestResults || cert.finalTestResults || cert.specificationResultsJson || 'تم استيفاء معايير الفحص الفيزيائي.';
+      const physResults = cert.physicalTestResults || cert.finalTestResults || cert.specificationResultsJson || (cert.physicalApprovalStatus === 'PENDING' ? 'لم يتم تسجيل نتائج الفحص الفيزيائي بعد.' : 'تم تسجيل الفحص الفيزيائي.');
       const physNotes = cert.physicalNotes || cert.inspectorNotes || '—';
-      const chemResults = cert.chemicalTestResults || 'تم استيفاء معايير التحليل الكيميائي ونسب الأكاسيد.';
+      const chemResults = cert.chemicalTestResults || (cert.chemicalApprovalStatus === 'PENDING' ? 'لم يتم تسجيل نتائج التحليل الكيميائي بعد.' : 'تم تسجيل التحليل الكيميائي.');
       const chemNotes = cert.chemicalNotes || cert.observations || '—';
 
       const physApprovedTxt = cert.physicalApprovalStatus === 'APPROVED' ? 'معتمد ومطابق فيزيائياً' : (cert.physicalApprovalStatus === 'REJECTED' ? 'مرفوض فيزيائياً' : 'قيد الانتظار');
@@ -4196,8 +4364,14 @@
       try {
         const params = {};
         const status = this.histStatusFilter?.value;
+        const comply = this.histComplyFilter?.value;
         const q = this.histSearchInput?.value?.trim();
+        const fromDate = this.histFromInput?.value;
+        const toDate = this.histToInput?.value;
         if (status && status !== 'ALL') params.status = status;
+        if (comply && comply !== 'ALL') {
+          params.decision = comply === 'COMPLY' ? 'CONFORMS' : (comply === 'NOT_COMPLIED' ? 'NON_CONFORMING' : 'PENDING_TESTING');
+        }
         if (q) params.search = q;
 
         const res = await window.ChatApi.getLaboratoryFinalCertificates(params);
@@ -4206,7 +4380,16 @@
           return;
         }
 
-        const list = res.data;
+        let list = res.data;
+        if (fromDate) {
+          const fMs = new Date(`${fromDate}T00:00:00`).getTime();
+          if (!Number.isNaN(fMs)) list = list.filter(c => new Date(c.createdAt).getTime() >= fMs);
+        }
+        if (toDate) {
+          const tMs = new Date(`${toDate}T23:59:59`).getTime();
+          if (!Number.isNaN(tMs)) list = list.filter(c => new Date(c.createdAt).getTime() <= tMs);
+        }
+
         if (this.histTotalBadge) this.histTotalBadge.textContent = `${list.length} اختبار نهائي`;
         if (this.histPageInfo) this.histPageInfo.textContent = `عرض ${list.length} من إجمالي ${list.length} اختبار نهائي`;
         if (this.histPageNum) this.histPageNum.textContent = 'صفحة 1 / 1';
@@ -4233,6 +4416,10 @@
             this._renderAttachmentLinks(c.attachmentPath, 'تقرير الفحص', c.attachmentFileName) +
             this._renderAttachmentLinks(c.quantityConfirmationPath, 'مستند الكمية', c.quantityConfirmationFileName);
 
+          const openTestBtn = c.productionFinishedProductId
+            ? `<button type="button" class="lab-btn lab-btn-primary lab-btn-open-fp-test" data-fp-id="${c.productionFinishedProductId}" style="padding:5px 10px; font-size:0.74rem; margin-top:4px;">فتح بالنموذج</button>`
+            : '';
+
           return `
             <tr>
               <td>
@@ -4256,14 +4443,28 @@
               </td>
               <td>${overallBadge}${attachLinks}</td>
               <td>
-                <button type="button" class="lab-btn lab-btn-outline lab-btn-open-cert-tab" style="padding:5px 10px; font-size:0.74rem;">فتح الشهادة</button>
+                <div style="display:flex; flex-direction:column; gap:2px;">
+                  <button type="button" class="lab-btn lab-btn-outline lab-btn-open-cert-tab" data-cert-id="${c.id}" style="padding:5px 10px; font-size:0.74rem;">عرض الشهادة</button>
+                  ${openTestBtn}
+                </div>
               </td>
             </tr>
           `;
         }).join('');
 
         this.historyTbody.querySelectorAll('.lab-btn-open-cert-tab').forEach(btn => {
-          btn.addEventListener('click', () => this.switchTab('final'));
+          btn.addEventListener('click', () => {
+            const certId = parseInt(btn.getAttribute('data-cert-id') || '', 10);
+            if (certId) this.openFinalCertModalById(certId);
+            else this.switchTab('final');
+          });
+        });
+        this.historyTbody.querySelectorAll('.lab-btn-open-fp-test').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const fpId = parseInt(btn.getAttribute('data-fp-id') || '', 10);
+            this.switchTab('raw');
+            await this.renderOfficialDocumentForm(fpId || null);
+          });
         });
       } catch (err) {
         this.historyTbody.innerHTML = `<tr><td colspan="9" class="lab-empty">تعذر تحميل اختبارات المنتج النهائي: ${this.esc(err.message || '')}</td></tr>`;
