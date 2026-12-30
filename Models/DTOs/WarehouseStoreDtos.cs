@@ -16,6 +16,11 @@ public class WarehouseStoreItemDto
     public decimal IssuedQuantity { get; set; }
     public string Unit { get; set; } = "قطعة";
     public string? Notes { get; set; }
+    public string ConditionStatus { get; set; } = "WORKING";
+    public string ConditionStatusAr { get; set; } = "سليم";
+    public string? ConditionDetails { get; set; }
+    public DateTime? ConditionUpdatedAt { get; set; }
+    public string? ConditionUpdatedBy { get; set; }
     public bool IsInitialSeed { get; set; }
     public string CreatedBy { get; set; } = string.Empty;
     public DateTime CreatedAt { get; set; }
@@ -105,6 +110,10 @@ public class WarehouseStoreSummaryDto
     public decimal SumIssuedQuantity { get; set; }
     public int OutOfStockCount { get; set; }
     public int OverdueBorrowsCount { get; set; }
+    public int WorkingItemsCount { get; set; }
+    public int BrokenItemsCount { get; set; }
+    public decimal SumWorkingTotalQuantity { get; set; }
+    public decimal SumBrokenQuantity { get; set; }
     public int IssuesCount { get; set; }
     public int AdjustmentsCount { get; set; }
 }
@@ -113,6 +122,7 @@ public class WarehouseStoresOverviewDto
 {
     public WarehouseStoreSummaryDto Mechanical { get; set; } = new();
     public WarehouseStoreSummaryDto Electrical { get; set; } = new();
+    public WarehouseStoreSummaryDto Motors { get; set; } = new();
 }
 
 public class CreateWarehouseStoreItemDto
@@ -137,8 +147,63 @@ public class CreateWarehouseStoreItemDto
     [MaxLength(1000)]
     public string? Notes { get; set; }
 
+    [MaxLength(30)]
+    public string? ConditionStatus { get; set; }
+
+    [MaxLength(500)]
+    public string? ConditionDetails { get; set; }
+
     [MaxLength(64)]
     public string? ClientRequestId { get; set; }
+}
+
+public class UpdateWarehouseStoreItemDto
+{
+    [Required(ErrorMessage = "اسم الصنف / الماتور مطلوب.")]
+    [MaxLength(250)]
+    public string ItemName { get; set; } = string.Empty;
+
+    [MaxLength(1000)]
+    public string? Description { get; set; }
+
+    [Required(ErrorMessage = "وحدة القياس مطلوبة.")]
+    [MaxLength(40)]
+    public string Unit { get; set; } = "قطعة";
+
+    [MaxLength(1000)]
+    public string? Notes { get; set; }
+}
+
+public class UpdateWarehouseStoreItemConditionDto
+{
+    [Required(ErrorMessage = "الحالة الجديدة مطلوبة.")]
+    [MaxLength(30)]
+    public string ConditionStatus { get; set; } = "WORKING";
+
+    [MaxLength(500)]
+    public string? ConditionDetails { get; set; }
+
+    [MaxLength(1000)]
+    public string? Notes { get; set; }
+
+    [MaxLength(64)]
+    public string? ClientRequestId { get; set; }
+}
+
+public class WarehouseStoreConditionHistoryDto
+{
+    public int Id { get; set; }
+    public int StoreItemId { get; set; }
+    public string StoreType { get; set; } = string.Empty;
+    public string ItemName { get; set; } = string.Empty;
+    public string PreviousCondition { get; set; } = "WORKING";
+    public string PreviousConditionAr { get; set; } = string.Empty;
+    public string NewCondition { get; set; } = "WORKING";
+    public string NewConditionAr { get; set; } = string.Empty;
+    public string? ConditionDetails { get; set; }
+    public string? Notes { get; set; }
+    public string ChangedBy { get; set; } = string.Empty;
+    public DateTime ChangedAt { get; set; }
 }
 
 public class IssueWarehouseStoreItemDto

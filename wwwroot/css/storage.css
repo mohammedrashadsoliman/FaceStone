@@ -1528,6 +1528,96 @@
   background: linear-gradient(135deg, #B45309, #F59E0B);
   color: #ffffff;
 }
+.storage-nav-card.card-motors-theme {
+  border-top: 4px solid #0B3D2E;
+}
+.storage-card-icon-wrap.icon-motors-theme {
+  background: linear-gradient(135deg, #0B3D2E, #16A34A);
+  color: #ffffff;
+}
+.badge-motors {
+  background: #ECFDF5;
+  color: #065F46;
+  border: 1px solid #A7F3D0;
+}
+.motors-section-block {
+  border-radius: 12px;
+  border: 1px solid #E2E8F0;
+  overflow: hidden;
+  background: #FFFFFF;
+}
+.motors-section-block + .motors-section-block {
+  margin-top: 1.5rem;
+}
+.motors-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding: 0.85rem 1.15rem;
+}
+.motors-section-head.is-working {
+  background: linear-gradient(135deg, #ECFDF5 0%, #D1FAE5 100%);
+  border-bottom: 2px solid #10B981;
+}
+.motors-section-head.is-broken {
+  background: linear-gradient(135deg, #FEF2F2 0%, #FEE2E2 100%);
+  border-bottom: 2px solid #DC2626;
+}
+.motors-section-head h3 {
+  margin: 0;
+  font-size: 1.02rem;
+  font-weight: 800;
+}
+.motors-section-head.is-working h3 { color: #065F46; }
+.motors-section-head.is-broken h3 { color: #991B1B; }
+.motors-cond-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.motors-cond-badge.is-working { background: #DCFCE7; color: #166534; border: 1px solid #86EFAC; }
+.motors-cond-badge.is-broken { background: #FEE2E2; color: #991B1B; border: 1px solid #FCA5A5; }
+.motors-cond-badge.is-maintenance { background: #FEF3C7; color: #92400E; border: 1px solid #FDE68A; }
+.store-hub-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+@media (max-width: 1024px) {
+  .store-hub-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 640px) {
+  .store-hub-grid {
+    grid-template-columns: 1fr;
+  }
+  .storage-subview-title-wrap {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.6rem;
+    width: 100%;
+  }
+  .storage-btn-subview-back {
+    white-space: nowrap;
+  }
+}
+#motors-working-table .store-col-actions > div {
+  max-width: 245px;
+  gap: 4px !important;
+}
+#motors-broken-table .store-col-actions > div {
+  max-width: 220px;
+  gap: 4px !important;
+}
+#store-stat-broken-card::before {
+  background: #DC2626 !important;
+}
 .storage-store-tabs {
   display: flex;
   gap: 8px;

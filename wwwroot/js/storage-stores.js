@@ -132,6 +132,15 @@
       adjTimer = setTimeout(() => this.loadStoreAdjustments(), 280);
     });
 
+    // Condition History filters (Motors)
+    document.getElementById('btn-store-refresh-cond')?.addEventListener('click', () => this.loadStoreConditionHistory());
+    document.getElementById('store-cond-filter-item')?.addEventListener('change', () => this.loadStoreConditionHistory());
+    let condTimer = null;
+    document.getElementById('store-cond-filter-search')?.addEventListener('input', () => {
+      clearTimeout(condTimer);
+      condTimer = setTimeout(() => this.loadStoreConditionHistory(), 280);
+    });
+
     // Add Item modal
     document.getElementById('btn-open-store-add-item')?.addEventListener('click', () => this.openStoreAddItemModal());
     document.getElementById('btn-close-store-add-item')?.addEventListener('click', () => this.closeStoreModal('storage-store-add-item-modal'));
@@ -183,23 +192,49 @@
       this.submitStoreAdjustment();
     });
 
+    // Edit Item modal
+    document.getElementById('btn-close-store-edit')?.addEventListener('click', () => this.closeStoreModal('storage-store-edit-modal'));
+    document.getElementById('btn-cancel-store-edit')?.addEventListener('click', () => this.closeStoreModal('storage-store-edit-modal'));
+    document.getElementById('store-edit-item-form')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      this.submitStoreEditItem();
+    });
+
+    // Condition Update modal (Motors)
+    document.getElementById('btn-close-store-cond')?.addEventListener('click', () => this.closeStoreModal('storage-store-condition-modal'));
+    document.getElementById('btn-cancel-store-cond')?.addEventListener('click', () => this.closeStoreModal('storage-store-condition-modal'));
+    document.getElementById('store-condition-form')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      this.submitStoreConditionUpdate();
+    });
+
     // Backdrop click close
-    ['storage-store-add-item-modal', 'storage-store-issue-modal', 'storage-store-return-modal', 'storage-store-adjust-modal'].forEach(id => {
+    ['storage-store-add-item-modal', 'storage-store-issue-modal', 'storage-store-return-modal', 'storage-store-adjust-modal', 'storage-store-edit-modal', 'storage-store-condition-modal'].forEach(id => {
       const el = document.getElementById(id);
       el?.addEventListener('click', (e) => {
         if (e.target === el) this.closeStoreModal(id);
       });
     });
 
-    // Inventory row actions delegation
-    document.getElementById('store-inventory-tbody')?.addEventListener('click', (e) => {
-      const btn = e.target.closest('button[data-store-action]');
-      if (!btn) return;
-      const itemId = Number(btn.getAttribute('data-item-id'));
-      const action = btn.getAttribute('data-store-action');
-      if (!itemId) return;
-      if (action === 'issue') this.openStoreIssueModal(itemId);
-      else if (action === 'adjust') this.openStoreAdjustModal(itemId);
+    // Inventory row actions delegation (standard + Motors Working + Motors Broken tables)
+    ['store-inventory-tbody', 'motors-working-tbody', 'motors-broken-tbody'].forEach(tbId => {
+      document.getElementById(tbId)?.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-store-action]');
+        if (!btn) return;
+        const itemId = Number(btn.getAttribute('data-item-id'));
+        const action = btn.getAttribute('data-store-action');
+        if (!itemId) return;
+        if (action === 'issue') this.openStoreIssueModal(itemId);
+        else if (action === 'adjust') this.openStoreAdjustModal(itemId);
+        else if (action === 'edit') this.openStoreEditModal(itemId);
+        else if (action === 'condition') this.openStoreConditionModal(itemId);
+        else if (action === 'cond-history') {
+          this.switchStoreTab('condition-history');
+          const sel = document.getElementById('store-cond-filter-item');
+          if (sel) sel.value = String(itemId);
+          this.loadStoreConditionHistory();
+        }
+      });
     });
 
     // Return action delegation on Issues History & Employee Borrowing tables
@@ -294,11 +329,15 @@
       if (!res || !res.success || !res.data) return;
       const mechEl = document.getElementById('hub-mech-count-badge');
       const elecEl = document.getElementById('hub-elec-count-badge');
+      const motorsEl = document.getElementById('hub-motors-count-badge');
       if (mechEl && res.data.mechanical) {
         mechEl.textContent = `${res.data.mechanical.itemsCount} صنف • متاح ${fmtQty(res.data.mechanical.sumAvailableQuantity)}`;
       }
       if (elecEl && res.data.electrical) {
         elecEl.textContent = `${res.data.electrical.itemsCount} صنف • متاح ${fmtQty(res.data.electrical.sumAvailableQuantity)}`;
+      }
+      if (motorsEl && res.data.motors) {
+        motorsEl.textContent = `سليم ${res.data.motors.workingItemsCount} • عطلان ${res.data.motors.brokenItemsCount}`;
       }
     } catch (_) { /* ignore non-critical badge refresh */ }
   };
@@ -577,7 +616,9 @@
   };
 
   proto.showStoreView = async function (storeType) {
-    const normalized = String(storeType || 'MECHANICAL').toUpperCase() === 'ELECTRICAL' ? 'ELECTRICAL' : 'MECHANICAL';
+    const raw = String(storeType || 'MECHANICAL').toUpperCase();
+    const normalized = raw === 'MOTORS' ? 'MOTORS' : (raw === 'ELECTRICAL' ? 'ELECTRICAL' : 'MECHANICAL');
+    const isMotors = normalized === 'MOTORS';
     this.activeView = 'store';
     this.activeStoreType = normalized;
 
@@ -588,7 +629,7 @@
     if (this.viewItemCard) this.viewItemCard.style.display = 'none';
     if (this.viewStore) this.viewStore.style.display = 'block';
 
-    const targetPath = normalized === 'ELECTRICAL' ? '/storage/electrical' : '/storage/mechanical';
+    const targetPath = isMotors ? '/storage/motors' : (normalized === 'ELECTRICAL' ? '/storage/electrical' : '/storage/mechanical');
     if (window.location.pathname !== targetPath) {
       history.pushState({ view: 'storage', subRoute: targetPath }, '', targetPath);
     }
@@ -596,14 +637,56 @@
     const titleAr = document.getElementById('store-view-title-ar');
     const titleEn = document.getElementById('store-view-title-en');
     const addBtn = document.getElementById('btn-open-store-add-item');
-    if (normalized === 'ELECTRICAL') {
+    const brokenCard = document.getElementById('store-stat-broken-card');
+    const condTabBtn = document.getElementById('store-tab-condition-history');
+    const stdWrap = document.getElementById('store-standard-inventory-wrap');
+    const dualWrap = document.getElementById('store-motors-dual-wrap');
+    const stockFilterSel = document.getElementById('store-inv-stock-filter');
+
+    if (brokenCard) brokenCard.style.display = isMotors ? 'block' : 'none';
+    if (condTabBtn) condTabBtn.style.display = isMotors ? 'inline-flex' : 'none';
+    if (stdWrap) stdWrap.style.display = isMotors ? 'none' : 'block';
+    if (dualWrap) dualWrap.style.display = isMotors ? 'block' : 'none';
+
+    if (stockFilterSel) {
+      stockFilterSel.innerHTML = isMotors
+        ? `<option value="ALL">جميع المواتير (سليم + عطلان)</option>
+           <option value="WORKING">المواتير السليمة فقط</option>
+           <option value="BROKEN">العطلانة والصيانة فقط</option>
+           <option value="AVAILABLE">متاح للاستعارة (&gt; 0)</option>
+           <option value="BORROWED">مستعارة حالياً</option>
+           <option value="ISSUED">مستخدمة نهائياً</option>`
+        : `<option value="ALL">جميع الأصناف</option>
+           <option value="AVAILABLE">متاح (&gt; 0)</option>
+           <option value="BORROWED">يوجد بها كمية مستعارة</option>
+           <option value="ISSUED">مستخدمة نهائياً</option>
+           <option value="OUT">نفد المتاح (0)</option>`;
+    }
+
+    if (isMotors) {
+      if (titleAr) titleAr.textContent = 'مخزن المواتير';
+      if (titleEn) titleEn.textContent = 'MOTORS STORE INVENTORY';
+      if (addBtn) {
+        addBtn.style.background = '#0B3D2E';
+        const sp = addBtn.querySelector('span');
+        if (sp) sp.textContent = 'إضافة ماتور جديد';
+      }
+    } else if (normalized === 'ELECTRICAL') {
       if (titleAr) titleAr.textContent = 'المخزن الكهربائي';
       if (titleEn) titleEn.textContent = 'ELECTRICAL STORE INVENTORY';
-      if (addBtn) addBtn.style.background = '#D97706';
+      if (addBtn) {
+        addBtn.style.background = '#D97706';
+        const sp = addBtn.querySelector('span');
+        if (sp) sp.textContent = 'إضافة أداة / معدة جديدة';
+      }
     } else {
       if (titleAr) titleAr.textContent = 'المخزن الميكانيكي';
       if (titleEn) titleEn.textContent = 'MECHANICAL STORE INVENTORY';
-      if (addBtn) addBtn.style.background = '#0284C7';
+      if (addBtn) {
+        addBtn.style.background = '#0284C7';
+        const sp = addBtn.querySelector('span');
+        if (sp) sp.textContent = 'إضافة أداة / معدة جديدة';
+      }
     }
 
     // Reset filters cleanly on store change
@@ -629,24 +712,43 @@
     const issPanel = document.getElementById('store-panel-issues');
     const ebPanel = document.getElementById('store-panel-employee-borrows');
     const adjPanel = document.getElementById('store-panel-adjustments');
+    const condPanel = document.getElementById('store-panel-condition-history');
     if (invPanel) invPanel.style.display = tabName === 'inventory' ? 'block' : 'none';
     if (issPanel) issPanel.style.display = tabName === 'issues' ? 'block' : 'none';
     if (ebPanel) ebPanel.style.display = tabName === 'employee-borrows' ? 'block' : 'none';
     if (adjPanel) adjPanel.style.display = tabName === 'adjustments' ? 'block' : 'none';
+    if (condPanel) condPanel.style.display = tabName === 'condition-history' ? 'block' : 'none';
 
     if (tabName === 'inventory') this.loadStoreInventory();
     else if (tabName === 'issues') this.loadStoreIssues();
     else if (tabName === 'employee-borrows') this.loadEmployeeBorrows();
     else if (tabName === 'adjustments') this.loadStoreAdjustments();
+    else if (tabName === 'condition-history') this.loadStoreConditionHistory();
   };
 
+  function conditionBadgeHtml(status, statusAr) {
+    const s = String(status || 'WORKING').toUpperCase();
+    const cls = s === 'BROKEN' ? 'is-broken' : (s === 'MAINTENANCE' ? 'is-maintenance' : 'is-working');
+    const label = statusAr || (s === 'BROKEN' ? 'عطلان' : (s === 'MAINTENANCE' ? 'صيانة' : 'سليم'));
+    return `<span class="motors-cond-badge ${cls}">${label}</span>`;
+  }
+
   proto.loadStoreInventory = async function () {
+    const isMotors = this.activeStoreType === 'MOTORS';
     const tbody = document.getElementById('store-inventory-tbody');
-    if (!tbody) return;
+    const wBody = document.getElementById('motors-working-tbody');
+    const bBody = document.getElementById('motors-broken-tbody');
+    if (!isMotors && !tbody) return;
+    if (isMotors && (!wBody || !bBody)) return;
     if (!this._storePermissionsLoaded) {
       await this.loadStorePermissions();
     }
-    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:2rem;color:#64748B;">جاري تحميل بيانات المخزن...</td></tr>';
+    if (isMotors) {
+      wBody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:2rem;color:#64748B;">جاري تحميل المواتير السليمة...</td></tr>';
+      bBody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:2rem;color:#64748B;">جاري تحميل المواتير العطلانة والصيانة...</td></tr>';
+    } else {
+      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:2rem;color:#64748B;">جاري تحميل بيانات المخزن...</td></tr>';
+    }
 
     const search = document.getElementById('store-inv-search')?.value?.trim() || '';
     const stockFilter = document.getElementById('store-inv-stock-filter')?.value || 'ALL';
@@ -654,16 +756,132 @@
     try {
       const res = await ChatApi.getWarehouseStoreItems(this.activeStoreType, { search, stockFilter });
       if (!res || !res.success || !Array.isArray(res.data)) {
-        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:2rem;color:#DC2626;">${this.escapeHtml(res?.message || 'تعذر تحميل بيانات المخزن')}</td></tr>`;
+        const errMsg = this.escapeHtml(res?.message || 'تعذر تحميل بيانات المخزن');
+        if (isMotors) {
+          wBody.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:2rem;color:#DC2626;">${errMsg}</td></tr>`;
+          bBody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:2rem;color:#DC2626;">${errMsg}</td></tr>`;
+        } else {
+          tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:2rem;color:#DC2626;">${errMsg}</td></tr>`;
+        }
         return;
       }
 
       this.storeItems = res.data;
 
       const itemFilterSel = document.getElementById('store-issue-filter-item');
-      if (itemFilterSel && (!search && stockFilter === 'ALL')) {
-        itemFilterSel.innerHTML = '<option value="">-- كل الأصناف --</option>' +
-          this.storeItems.map(i => `<option value="${i.id}">${this.escapeHtml(i.itemName)}</option>`).join('');
+      const condFilterSel = document.getElementById('store-cond-filter-item');
+      if ((!search && stockFilter === 'ALL')) {
+        if (itemFilterSel) {
+          itemFilterSel.innerHTML = '<option value="">-- كل الأصناف --</option>' +
+            this.storeItems.map(i => `<option value="${i.id}">${this.escapeHtml(i.itemName)}</option>`).join('');
+        }
+        if (condFilterSel) {
+          condFilterSel.innerHTML = '<option value="">-- كل المواتير --</option>' +
+            this.storeItems.map(i => `<option value="${i.id}">${this.escapeHtml(i.itemName)}</option>`).join('');
+        }
+      }
+
+      if (isMotors) {
+        const workingItems = this.storeItems.filter(x => String(x.conditionStatus || 'WORKING').toUpperCase() === 'WORKING');
+        const brokenItems = this.storeItems.filter(x => String(x.conditionStatus || 'WORKING').toUpperCase() !== 'WORKING');
+
+        const sumWorkingTotal = workingItems.reduce((acc, x) => acc + Number(x.totalQuantity || 0), 0);
+        const sumAvail = workingItems.reduce((acc, x) => acc + Number(x.availableQuantity || 0), 0);
+        const sumBorrowed = workingItems.reduce((acc, x) => acc + Number(x.borrowedQuantity || 0), 0);
+        const sumIssued = workingItems.reduce((acc, x) => acc + Number(x.issuedQuantity || 0), 0);
+        const sumBroken = brokenItems.reduce((acc, x) => acc + Number(x.totalQuantity || 0), 0);
+
+        const setT = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+        setT('store-stat-items', String(workingItems.length + brokenItems.length));
+        setT('store-stat-total-qty', fmtQty(sumWorkingTotal));
+        setT('store-stat-available-qty', fmtQty(sumAvail));
+        setT('store-stat-borrowed-qty', fmtQty(sumBorrowed));
+        setT('store-stat-issued-qty', fmtQty(sumIssued));
+        setT('store-stat-broken-qty', fmtQty(sumBroken));
+        setT('motors-working-count-pill', `${workingItems.length} صنف • ${fmtQty(sumWorkingTotal)} وحدة سليمة`);
+        setT('motors-broken-count-pill', `${brokenItems.length} صنف • ${fmtQty(sumBroken)} وحدة خارج الخدمة`);
+
+        // Render Section 1: Working Motors
+        if (workingItems.length === 0) {
+          wBody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:1.75rem;color:#64748B;">لا توجد مواتير سليمة مطابقة للبحث.</td></tr>';
+        } else {
+          wBody.innerHTML = workingItems.map(item => {
+            const avail = Number(item.availableQuantity || 0);
+            const unitTxt = this.escapeHtml(item.unit || 'ماتور');
+            const availColor = avail <= 0 ? '#DC2626' : '#059669';
+            const availBadgeClass = avail <= 0 ? 'badge-red' : 'badge-green';
+            const subDetails = [item.description, item.notes].filter(Boolean).map(t => this.escapeHtml(t)).join(' • ');
+
+            let actionsHtml = '<span style="font-size:0.78rem;color:#94A3B8;">عرض فقط</span>';
+            if (this.canManageStores) {
+              const issueDisabled = avail <= 0
+                ? 'disabled title="لا توجد كمية متاحة حالياً" style="opacity:0.45;cursor:not-allowed;background:#059669;padding:5px 10px;font-size:0.76rem;white-space:nowrap;"'
+                : 'title="استعارة / استخدام الماتور" style="background:#059669;padding:5px 10px;font-size:0.76rem;white-space:nowrap;"';
+              actionsHtml = `
+                <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">
+                  <button type="button" class="storage-btn-primary" data-store-action="issue" data-item-id="${item.id}" ${issueDisabled}>استعارة / استخدام المعدة</button>
+                  <button type="button" class="storage-btn-ghost" data-store-action="condition" data-item-id="${item.id}" style="padding:5px 9px;font-size:0.74rem;border-color:#DC2626;color:#991B1B;white-space:nowrap;">تحديث الحالة</button>
+                  <button type="button" class="storage-btn-ghost" data-store-action="edit" data-item-id="${item.id}" style="padding:5px 9px;font-size:0.74rem;white-space:nowrap;">تعديل</button>
+                  <button type="button" class="storage-btn-ghost" data-store-action="adjust" data-item-id="${item.id}" style="padding:5px 9px;font-size:0.74rem;border-color:#F59E0B;color:#B45309;white-space:nowrap;">تسوية</button>
+                </div>`;
+            }
+
+            return `
+              <tr>
+                <td class="store-col-name" data-label="اسم الماتور">
+                  <strong>${this.escapeHtml(item.itemName)}</strong>
+                  <span class="storage-badge" style="background:#F1F5F9;color:#475569;font-size:0.7rem;margin-right:6px;">${unitTxt}</span>
+                  ${subDetails ? `<div style="font-size:0.74rem;color:#64748B;margin-top:2px;">${subDetails}</div>` : ''}
+                </td>
+                <td data-label="إجمالي الكمية" style="font-weight:800;color:#1E40AF;">${fmtQty(item.totalQuantity)} ${unitTxt}</td>
+                <td data-label="المتاح"><span class="storage-badge ${availBadgeClass}" style="font-weight:800;color:${availColor};">${fmtQty(avail)} ${unitTxt}</span></td>
+                <td data-label="المستعار" style="font-weight:800;color:#7C3AED;">${fmtQty(item.borrowedQuantity)} ${unitTxt}</td>
+                <td data-label="المستخدم نهائياً" style="font-weight:700;color:#D97706;">${fmtQty(item.issuedQuantity)} ${unitTxt}</td>
+                <td data-label="الحالة">${conditionBadgeHtml(item.conditionStatus, this.escapeHtml(item.conditionStatusAr))}</td>
+                <td class="store-col-actions" data-label="الإجراءات">${actionsHtml}</td>
+              </tr>`;
+          }).join('');
+        }
+
+        // Render Section 2: Broken & Maintenance Motors (NO Borrow/Use button!)
+        if (brokenItems.length === 0) {
+          bBody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:1.75rem;color:#64748B;">لا توجد مواتير عطلانة أو تحت الصيانة مطابقة للبحث.</td></tr>';
+        } else {
+          bBody.innerHTML = brokenItems.map(item => {
+            const unitTxt = this.escapeHtml(item.unit || 'ماتور');
+            const updatedTxt = item.conditionUpdatedAt
+              ? `${this.formatDateTime(item.conditionUpdatedAt)}<div style="font-size:0.72rem;color:#64748B;">${this.escapeHtml(item.conditionUpdatedBy || '')}</div>`
+              : '—';
+
+            let actionsHtml = `<button type="button" class="storage-btn-ghost" data-store-action="cond-history" data-item-id="${item.id}" style="padding:5px 9px;font-size:0.74rem;white-space:nowrap;">السجل</button>`;
+            if (this.canManageStores) {
+              actionsHtml = `
+                <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">
+                  <button type="button" class="storage-btn-primary" data-store-action="condition" data-item-id="${item.id}" style="background:#0B3D2E;padding:5px 10px;font-size:0.75rem;white-space:nowrap;">تحديث الحالة / إصلاح</button>
+                  <button type="button" class="storage-btn-ghost" data-store-action="edit" data-item-id="${item.id}" style="padding:5px 9px;font-size:0.74rem;white-space:nowrap;">تعديل</button>
+                  <button type="button" class="storage-btn-ghost" data-store-action="cond-history" data-item-id="${item.id}" style="padding:5px 9px;font-size:0.74rem;white-space:nowrap;">السجل</button>
+                </div>`;
+            }
+
+            return `
+              <tr style="background:#FFFBFB;">
+                <td class="store-col-name" data-label="اسم الماتور">
+                  <strong>${this.escapeHtml(item.itemName)}</strong>
+                  <span class="storage-badge" style="background:#FEE2E2;color:#991B1B;font-size:0.7rem;margin-right:6px;">${unitTxt}</span>
+                  ${item.description ? `<div style="font-size:0.74rem;color:#64748B;margin-top:2px;">${this.escapeHtml(item.description)}</div>` : ''}
+                </td>
+                <td data-label="الكمية" style="font-weight:800;color:#991B1B;">${fmtQty(item.totalQuantity)} ${unitTxt}</td>
+                <td data-label="الحالة وتفاصيل العطل">
+                  ${conditionBadgeHtml(item.conditionStatus, this.escapeHtml(item.conditionStatusAr))}
+                  ${item.conditionDetails ? `<div style="font-size:0.75rem;color:#7F1D1D;margin-top:3px;font-weight:700;">${this.escapeHtml(item.conditionDetails)}</div>` : ''}
+                </td>
+                <td data-label="ملاحظات" style="font-size:0.8rem;color:#475569;">${this.escapeHtml(item.notes || '—')}</td>
+                <td data-label="آخر تحديث للحالة" style="font-size:0.78rem;white-space:nowrap;">${updatedTxt}</td>
+                <td class="store-col-actions" data-label="الإجراءات">${actionsHtml}</td>
+              </tr>`;
+          }).join('');
+        }
+        return;
       }
 
       const itemsCount = this.storeItems.length;
@@ -727,7 +945,12 @@
       }).join('');
     } catch (err) {
       console.error('Store inventory load error:', err);
-      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:2rem;color:#DC2626;">حدث خطأ أثناء تحميل بيانات المخزن.</td></tr>';
+      if (isMotors) {
+        wBody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:2rem;color:#DC2626;">حدث خطأ أثناء تحميل المواتير.</td></tr>';
+        bBody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:2rem;color:#DC2626;">حدث خطأ أثناء تحميل المواتير.</td></tr>';
+      } else {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:2rem;color:#DC2626;">حدث خطأ أثناء تحميل بيانات المخزن.</td></tr>';
+      }
     }
   };
 
@@ -900,13 +1123,20 @@
   proto.openStoreAddItemModal = function () {
     this.isAddingStoreItem = false;
     this.currentStoreAddRequestId = newReqId();
+    const isMotors = this.activeStoreType === 'MOTORS';
     const label = document.getElementById('store-add-modal-store-label');
     if (label) {
-      label.textContent = this.activeStoreType === 'ELECTRICAL' ? 'سيتم الحفظ في: المخزن الكهربائي' : 'سيتم الحفظ في: المخزن الميكانيكي';
+      label.textContent = isMotors
+        ? 'سيتم الحفظ في: مخزن المواتير'
+        : (this.activeStoreType === 'ELECTRICAL' ? 'سيتم الحفظ في: المخزن الكهربائي' : 'سيتم الحفظ في: المخزن الميكانيكي');
     }
+    const condWrap = document.getElementById('store-add-condition-wrap');
+    if (condWrap) condWrap.style.display = isMotors ? 'grid' : 'none';
     document.getElementById('store-add-item-form')?.reset();
     const unitEl = document.getElementById('store-add-unit');
-    if (unitEl) unitEl.value = 'قطعة';
+    if (unitEl) unitEl.value = isMotors ? 'ماتور' : 'قطعة';
+    const condEl = document.getElementById('store-add-condition');
+    if (condEl) condEl.value = 'WORKING';
     ['err-store-add-name', 'err-store-add-qty', 'err-store-add-unit'].forEach(id => {
       const el = document.getElementById(id);
       if (el) el.textContent = '';
@@ -919,11 +1149,14 @@
 
   proto.submitStoreAddItem = async function () {
     if (this.isAddingStoreItem) return;
+    const isMotors = this.activeStoreType === 'MOTORS';
     const name = document.getElementById('store-add-name')?.value?.trim() || '';
     const desc = document.getElementById('store-add-desc')?.value?.trim() || '';
     const qtyRaw = document.getElementById('store-add-qty')?.value ?? '';
     const unit = document.getElementById('store-add-unit')?.value?.trim() || '';
     const notes = document.getElementById('store-add-notes')?.value?.trim() || '';
+    const conditionStatus = isMotors ? (document.getElementById('store-add-condition')?.value || 'WORKING') : 'WORKING';
+    const conditionDetails = isMotors ? (document.getElementById('store-add-condition-details')?.value?.trim() || null) : null;
 
     const eName = document.getElementById('err-store-add-name');
     const eQty = document.getElementById('err-store-add-qty');
@@ -951,6 +1184,8 @@
         initialQuantity: qty,
         unit,
         notes: notes || null,
+        conditionStatus,
+        conditionDetails,
         clientRequestId: this.currentStoreAddRequestId
       });
       if (!res || !res.success) {
@@ -966,6 +1201,142 @@
     } finally {
       this.isAddingStoreItem = false;
       if (btn) { btn.disabled = false; btn.textContent = 'حفظ الصنف'; }
+    }
+  };
+
+  proto.openStoreEditModal = function (itemId) {
+    const item = (this.storeItems || []).find(i => i.id === itemId);
+    if (!item) return;
+    document.getElementById('store-edit-item-id').value = String(item.id);
+    document.getElementById('store-edit-modal-subtitle').textContent = item.itemName;
+    document.getElementById('store-edit-name').value = item.itemName || '';
+    document.getElementById('store-edit-desc').value = item.description || '';
+    document.getElementById('store-edit-unit').value = item.unit || 'ماتور';
+    document.getElementById('store-edit-notes').value = item.notes || '';
+    document.getElementById('err-store-edit-name').textContent = '';
+    document.getElementById('err-store-edit-unit').textContent = '';
+    const m = document.getElementById('storage-store-edit-modal');
+    if (m) m.style.display = 'flex';
+  };
+
+  proto.submitStoreEditItem = async function () {
+    const id = Number(document.getElementById('store-edit-item-id')?.value);
+    const name = document.getElementById('store-edit-name')?.value?.trim() || '';
+    const desc = document.getElementById('store-edit-desc')?.value?.trim() || '';
+    const unit = document.getElementById('store-edit-unit')?.value?.trim() || '';
+    const notes = document.getElementById('store-edit-notes')?.value?.trim() || '';
+    const eName = document.getElementById('err-store-edit-name');
+    const eUnit = document.getElementById('err-store-edit-unit');
+    if (eName) eName.textContent = '';
+    if (eUnit) eUnit.textContent = '';
+    if (!name) { if (eName) eName.textContent = 'الاسم مطلوب.'; return; }
+    if (!unit) { if (eUnit) eUnit.textContent = 'وحدة القياس مطلوبة.'; return; }
+
+    const btn = document.getElementById('btn-save-store-edit');
+    if (btn) { btn.disabled = true; btn.textContent = 'جاري الحفظ...'; }
+    try {
+      const res = await ChatApi.updateWarehouseStoreItem(id, { itemName: name, description: desc || null, unit, notes: notes || null });
+      if (!res || !res.success) {
+        this.showToast?.(res?.message || 'تعذر تحديث البيانات.', true);
+        return;
+      }
+      this.closeStoreModal('storage-store-edit-modal');
+      this.showToast?.(res.message || 'تم تحديث البيانات بنجاح');
+      await this.loadStoreInventory();
+      this.loadStoreHubBadges();
+    } catch (ex) {
+      this.showToast?.(ex.message || 'حدث خطأ أثناء التحديث.', true);
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = 'حفظ التعديلات'; }
+    }
+  };
+
+  proto.openStoreConditionModal = function (itemId) {
+    const item = (this.storeItems || []).find(i => i.id === itemId);
+    if (!item) return;
+    this.currentStoreCondRequestId = newReqId();
+    document.getElementById('store-cond-item-id').value = String(item.id);
+    document.getElementById('store-cond-item-title').textContent = item.itemName;
+    const banner = document.getElementById('store-cond-current-banner');
+    if (banner) {
+      banner.innerHTML = `الحالة الحالية: ${conditionBadgeHtml(item.conditionStatus, this.escapeHtml(item.conditionStatusAr))} ${item.conditionDetails ? `— ${this.escapeHtml(item.conditionDetails)}` : ''}`;
+    }
+    document.getElementById('store-cond-status').value = item.conditionStatus || 'WORKING';
+    document.getElementById('store-cond-details').value = item.conditionDetails || '';
+    document.getElementById('store-cond-notes').value = '';
+    const errEl = document.getElementById('err-store-cond-form');
+    if (errEl) errEl.textContent = '';
+    const m = document.getElementById('storage-store-condition-modal');
+    if (m) m.style.display = 'flex';
+  };
+
+  proto.submitStoreConditionUpdate = async function () {
+    const id = Number(document.getElementById('store-cond-item-id')?.value);
+    const status = document.getElementById('store-cond-status')?.value || 'WORKING';
+    const details = document.getElementById('store-cond-details')?.value?.trim() || '';
+    const notes = document.getElementById('store-cond-notes')?.value?.trim() || '';
+    const errEl = document.getElementById('err-store-cond-form');
+    if (errEl) errEl.textContent = '';
+
+    const btn = document.getElementById('btn-save-store-cond');
+    if (btn) { btn.disabled = true; btn.textContent = 'جاري الحفظ...'; }
+    try {
+      const res = await ChatApi.updateWarehouseStoreItemCondition(id, {
+        conditionStatus: status,
+        conditionDetails: details || null,
+        notes: notes || null,
+        clientRequestId: this.currentStoreCondRequestId
+      });
+      if (!res || !res.success) {
+        if (errEl) errEl.textContent = res?.message || 'تعذر تحديث الحالة.';
+        this.showToast?.(res?.message || 'تعذر تحديث الحالة.', true);
+        return;
+      }
+      this.closeStoreModal('storage-store-condition-modal');
+      this.showToast?.(res.message || 'تم تحديث حالة الماتور بنجاح');
+      await this.loadStoreInventory();
+      this.loadStoreHubBadges();
+    } catch (ex) {
+      if (errEl) errEl.textContent = ex.message || 'حدث خطأ أثناء تحديث الحالة.';
+      this.showToast?.(ex.message || 'حدث خطأ أثناء تحديث الحالة.', true);
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = 'حفظ الحالة الجديدة'; }
+    }
+  };
+
+  proto.loadStoreConditionHistory = async function () {
+    const tbody = document.getElementById('store-condition-history-tbody');
+    if (!tbody) return;
+    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:2rem;color:#64748B;">جاري تحميل سجل تغيير حالة المواتير...</td></tr>';
+
+    const params = {
+      search: document.getElementById('store-cond-filter-search')?.value?.trim() || '',
+      itemId: document.getElementById('store-cond-filter-item')?.value || ''
+    };
+    try {
+      const res = await ChatApi.getWarehouseStoreConditionHistory(this.activeStoreType, params);
+      if (!res || !res.success || !Array.isArray(res.data)) {
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:2rem;color:#DC2626;">${this.escapeHtml(res?.message || 'تعذر تحميل السجل')}</td></tr>`;
+        return;
+      }
+      if (res.data.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:2rem;color:#64748B;">لا توجد سجلات لتغيير حالة المواتير مطابقة للبحث.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = res.data.map(h => `
+        <tr>
+          <td style="white-space:nowrap;">${this.formatDateTime(h.changedAt)}</td>
+          <td><strong>${this.escapeHtml(h.itemName)}</strong></td>
+          <td>${conditionBadgeHtml(h.previousCondition, this.escapeHtml(h.previousConditionAr))}</td>
+          <td>${conditionBadgeHtml(h.newCondition, this.escapeHtml(h.newConditionAr))}</td>
+          <td>${this.escapeHtml(h.conditionDetails || '—')}</td>
+          <td>${this.escapeHtml(h.notes || '—')}</td>
+          <td><strong>${this.escapeHtml(h.changedBy)}</strong></td>
+        </tr>
+      `).join('');
+    } catch (err) {
+      console.error('Condition history load error:', err);
+      tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:2rem;color:#DC2626;">تعذر تحميل السجل.</td></tr>';
     }
   };
 
@@ -1079,7 +1450,9 @@
     const empDisplayName = isManualEmp ? empManual : (selectedEmpObj?.fullName || '');
     const empDept = isManualEmp ? '' : (selectedEmpObj?.department || '');
     const isBorrow = issueType === 'BORROW';
-    const storeNameAr = this.activeStoreType === 'ELECTRICAL' ? 'المخزن الكهربائي' : 'المخزن الميكانيكي';
+    const storeNameAr = this.activeStoreType === 'MOTORS'
+      ? 'مخزن المواتير'
+      : (this.activeStoreType === 'ELECTRICAL' ? 'المخزن الكهربائي' : 'المخزن الميكانيكي');
 
     // Store prepared payload in memory ONLY — nothing is sent or deducted until 'اعتماد العملية'
     this._pendingStoreIssuePayload = {

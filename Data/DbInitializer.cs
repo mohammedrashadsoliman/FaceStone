@@ -2057,6 +2057,39 @@ BEGIN
     CREATE INDEX IX_WarehouseStoreEmployees_DisplayOrder ON WarehouseStoreEmployees(DisplayOrder);
 END
 
+IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('WarehouseStoreItems') AND name = 'ConditionStatus')
+BEGIN
+    ALTER TABLE WarehouseStoreItems ADD ConditionStatus NVARCHAR(30) NOT NULL CONSTRAINT DF_WarehouseStoreItems_ConditionStatus DEFAULT N'WORKING';
+    CREATE INDEX IX_WarehouseStoreItems_StoreType_ConditionStatus ON WarehouseStoreItems(StoreType, ConditionStatus);
+END
+IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('WarehouseStoreItems') AND name = 'ConditionDetails')
+    ALTER TABLE WarehouseStoreItems ADD ConditionDetails NVARCHAR(500) NULL;
+IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('WarehouseStoreItems') AND name = 'ConditionUpdatedAt')
+    ALTER TABLE WarehouseStoreItems ADD ConditionUpdatedAt DATETIME2 NULL;
+IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('WarehouseStoreItems') AND name = 'ConditionUpdatedBy')
+    ALTER TABLE WarehouseStoreItems ADD ConditionUpdatedBy NVARCHAR(150) NULL;
+
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'WarehouseStoreConditionHistory')
+BEGIN
+    CREATE TABLE WarehouseStoreConditionHistory (
+        Id INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+        StoreItemId INT NOT NULL CONSTRAINT FK_WarehouseStoreConditionHistory_Item REFERENCES WarehouseStoreItems(Id) ON DELETE NO ACTION,
+        StoreType NVARCHAR(30) NOT NULL,
+        ItemNameSnapshot NVARCHAR(250) NOT NULL,
+        PreviousCondition NVARCHAR(30) NOT NULL,
+        NewCondition NVARCHAR(30) NOT NULL,
+        ConditionDetails NVARCHAR(500) NULL,
+        Notes NVARCHAR(1000) NULL,
+        ClientRequestId NVARCHAR(64) NULL,
+        ChangedBy NVARCHAR(150) NOT NULL DEFAULT N'',
+        ChangedByUserId UNIQUEIDENTIFIER NULL,
+        ChangedAt DATETIME2 NOT NULL CONSTRAINT DF_WarehouseStoreConditionHistory_ChangedAt DEFAULT GETUTCDATE()
+    );
+    CREATE INDEX IX_WarehouseStoreConditionHistory_StoreType_ChangedAt ON WarehouseStoreConditionHistory(StoreType, ChangedAt);
+    CREATE INDEX IX_WarehouseStoreConditionHistory_StoreItemId ON WarehouseStoreConditionHistory(StoreItemId);
+    CREATE UNIQUE INDEX IX_WarehouseStoreConditionHistory_ClientRequestId ON WarehouseStoreConditionHistory(ClientRequestId) WHERE [ClientRequestId] IS NOT NULL;
+END
+
 IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('WarehouseStoreIssueRecords') AND name = 'StoreEmployeeId')
 BEGIN
     ALTER TABLE WarehouseStoreIssueRecords ADD StoreEmployeeId INT NULL;
@@ -2553,6 +2586,9 @@ IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = '2026
 
             // Idempotently seed initial Mechanical Store (84 items) & Electrical Store (54 items) inventory once
             await SeedWarehouseStoresAsync(db, logger, cts.Token);
+
+            // Idempotently seed initial Motors Store (12 working + 12 broken/maintenance motors) once
+            await SeedMotorsStoreAsync(db, logger, cts.Token);
 
             // Idempotently seed dedicated Warehouse Store equipment lending employee directory (28 names, no login accounts created)
             await SeedWarehouseStoreEmployeesAsync(db, logger, cts.Token);
@@ -5861,6 +5897,103 @@ COMMIT TRANSACTION;
         {
             await db.SaveChangesAsync(ct);
             logger.LogInformation("[WarehouseStores] Synchronized {Count} Mechanical store item quantities.", synced);
+        }
+    }
+
+    /// <summary>
+    /// Idempotently seeds the initial Motors Store (مخزن المواتير):
+    /// 12 Working Motors (13 units) + 12 Broken/Maintenance Motors (13 units).
+    /// Safe to run on every startup: uses unique (StoreType, ImportKey) index.
+    /// </summary>
+    private static async Task SeedMotorsStoreAsync(FaceStoneDbContext db, ILogger logger, CancellationToken ct)
+    {
+        var initialMotors = new (string ImportKey, string ItemName, string? Description, decimal Qty, string Unit, string ConditionStatus, string? ConditionDetails, string? Notes)[]
+        {
+            // A. Working Motors – المواتير السليمة (12 entries)
+            ("MOT_W_01", "ماتور (20) حصان 1400 لفة في الدقيقة", "ماتور (20) حصان 1400 لفة فالدقيقة", 1m, "ماتور", "WORKING", "سليم وجاهز للتشغيل", null),
+            ("MOT_W_02", "ماتور (15) حصان 1400 لفة في الدقيقة", "ماتور (15) حصان 1400 لفة فالدقيقة", 1m, "ماتور", "WORKING", "سليم وجاهز للتشغيل", null),
+            ("MOT_W_03", "ماتور هزاز (3) حصان 3000 لفة في الدقيقة", "ماتور هزاز (3) حصان 3000 لفة فالدقيقة", 1m, "ماتور", "WORKING", "سليم وجاهز للتشغيل", null),
+            ("MOT_W_04", "ترومبة مياه سرعته 3000 لفة في الدقيقة", "ترومبة ماية سرعته 3000 لفة فالدقيقة", 1m, "ترومبة", "WORKING", "سليمة وجاهزة للتشغيل", null),
+            ("MOT_W_05", "ماتور هزاز (3) حصان 1400 لفة في الدقيقة", "ماتور هزاز (3) حصان 1400 لفة فالدقيقة", 1m, "ماتور", "WORKING", "سليم وجاهز للتشغيل", null),
+            ("MOT_W_06", "ماتور سير (3) حصان 1400 لفة في الدقيقة", "ماتور سير (3) حصان 1400 لفة فالدقيقة", 1m, "ماتور", "WORKING", "سليم وجاهز للتشغيل", null),
+            ("MOT_W_07", "ماتور سير (1) حصان 1400 لفة في الدقيقة", "ماتور سير (1) حصان 1400 لفة فالدقيقة", 1m, "ماتور", "WORKING", "سليم وجاهز للتشغيل", null),
+            ("MOT_W_08", "ماتور ديروبوكس سير (2) حصان 1400 لفة في الدقيقة", "ماتور ديروبوكس سير (2) حصان 1400 لفة فالدقيقة", 1m, "ماتور", "WORKING", "سليم وجاهز للتشغيل", null),
+            ("MOT_W_09", "ونش (3) فاز / (3) حصان 1400 لفة في الدقيقة", "ونش (3) فاز / (3) حصان 1400 لفة فالدقيقة", 1m, "ونش", "WORKING", "سليم وجاهز للتشغيل", null),
+            ("MOT_W_10", "ونش (220) فولت / (3) حصان 1400 لفة في الدقيقة", "ونش (220) فولت / (3) حصان 1400 لفة فالدقيقة", 1m, "ونش", "WORKING", "سليم وجاهز للتشغيل", null),
+            ("MOT_W_11", "شفاط أتربة", "عدد (2) شفاط أتربة", 2m, "قطعة", "WORKING", "سليم وجاهز للتشغيل", "إجمالي عدد (2) شفاط أتربة"),
+            ("MOT_W_12", "ماتور طاحونة 15 حصان 1475 لفة", "عدد (1) ماتور طاحونة 15 حصان 1475 لفة", 1m, "ماتور", "WORKING", "سليم وجاهز للتشغيل", null),
+
+            // B. Broken & Maintenance Motors – المواتير العطلانة والصيانة (12 entries)
+            ("MOT_B_01", "ماتور بلور (10) حصان 1400 لفة", "ماتور بلور (10) حصان 1400 لفة / محروق", 1m, "ماتور", "BROKEN", "محروق", "خارج الخدمة - غير متاح للاستعارة"),
+            ("MOT_B_02", "ماتور مياه (2) حصان / (220) فولت", "ماتور ماية (2) حصان / (220) فولت / محروق", 1m, "ماتور", "BROKEN", "محروق", "خارج الخدمة - غير متاح للاستعارة"),
+            ("MOT_B_03", "ماتور هزاز (3) فاز / (380) فولت / (4) حصان", "ماتور هزاز (3) فاز / (380) فولت / (4) حصان / محروق", 1m, "ماتور", "BROKEN", "محروق", "خارج الخدمة - غير متاح للاستعارة"),
+            ("MOT_B_04", "ماتور دروبوكس سير (3) فاز / (2) حصان 1400 لفة", "ماتور دروبوكس سير (3) فاز / (2) حصان 1400 لفة / محروق", 1m, "ماتور", "BROKEN", "محروق", "خارج الخدمة - غير متاح للاستعارة"),
+            ("MOT_B_05", "ماتور مياه (220) فولت / (1) حصان 3000 لفة", "ماتور ماية (220) فولت / (1) حصان 3000 لفة / محروق", 1m, "ماتور", "BROKEN", "محروق", "خارج الخدمة - غير متاح للاستعارة"),
+            ("MOT_B_06", "ماتور معمل نص حصان 1400 لفة", "ماتور معمل نص حصان 1400 لفة / محروق", 1m, "ماتور", "BROKEN", "محروق", "خارج الخدمة - غير متاح للاستعارة"),
+            ("MOT_B_07", "ماتور مياه نص حصان 1400 لفة", "ماتور ماية نص حصان 1400 لفة / محروق", 1m, "ماتور", "BROKEN", "محروق", "خارج الخدمة - غير متاح للاستعارة"),
+            ("MOT_B_08", "ماتور مياه (1) حصان 1400 لفة", "ماتور ماية (1) حصان 1400 لفة / محروق", 1m, "ماتور", "BROKEN", "محروق", "خارج الخدمة - غير متاح للاستعارة"),
+            ("MOT_B_09", "ماتور شوروك (5) حصان", "ماتور شوروك (5) حصان / محروق", 1m, "ماتور", "BROKEN", "محروق", "خارج الخدمة - غير متاح للاستعارة"),
+            ("MOT_B_10", "ماتور شوروك (4) حصان دوروبوكس", "ماتور شوروك (4) حصان دوروبوكس / محروق", 1m, "ماتور", "BROKEN", "محروق", "خارج الخدمة - غير متاح للاستعارة"),
+            ("MOT_B_11", "ترومبة مياه غاطس", "عدد (2) ترومبة ماية غاطس / محروق", 2m, "ترومبة", "BROKEN", "محروق", "إجمالي عدد (2) ترومبة - خارج الخدمة"),
+            ("MOT_B_12", "ماتور (50) حصان / (380) فولت 1400 لفة", "ماتور (50) حصان / (380) فولت 1400 لفة / صيانة", 1m, "ماتور", "MAINTENANCE", "صيانة", "تحت الصيانة - غير متاح للاستعارة")
+        };
+
+        var existingKeys = (await db.WarehouseStoreItems
+            .AsNoTracking()
+            .Where(i => i.StoreType == "MOTORS" && i.ImportKey != null)
+            .Select(i => i.ImportKey!)
+            .ToListAsync(ct))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        var now = DateTime.UtcNow;
+        var addedItems = new List<WarehouseStoreItem>();
+        foreach (var entry in initialMotors)
+        {
+            if (existingKeys.Contains(entry.ImportKey)) continue;
+            var item = new WarehouseStoreItem
+            {
+                StoreType = "MOTORS",
+                ImportKey = entry.ImportKey,
+                ItemName = entry.ItemName,
+                NormalizedItemName = entry.ItemName.Trim().ToLowerInvariant(),
+                Description = entry.Description,
+                TotalQuantity = entry.Qty,
+                BorrowedQuantity = 0m,
+                IssuedQuantity = 0m,
+                Unit = entry.Unit,
+                Notes = entry.Notes,
+                ConditionStatus = entry.ConditionStatus,
+                ConditionDetails = entry.ConditionDetails,
+                ConditionUpdatedAt = now,
+                ConditionUpdatedBy = "SYSTEM",
+                IsInitialSeed = true,
+                CreatedBy = "SYSTEM",
+                CreatedAt = now
+            };
+            db.WarehouseStoreItems.Add(item);
+            addedItems.Add(item);
+        }
+
+        if (addedItems.Count > 0)
+        {
+            await db.SaveChangesAsync(ct);
+            foreach (var it in addedItems)
+            {
+                db.WarehouseStoreConditionHistory.Add(new WarehouseStoreConditionHistoryRecord
+                {
+                    StoreItemId = it.Id,
+                    StoreType = "MOTORS",
+                    ItemNameSnapshot = it.ItemName,
+                    PreviousCondition = it.ConditionStatus,
+                    NewCondition = it.ConditionStatus,
+                    ConditionDetails = it.ConditionDetails,
+                    Notes = "تسجيل أولي ضمن جرد مخزن المواتير",
+                    ChangedBy = "SYSTEM",
+                    ChangedAt = now
+                });
+            }
+            await db.SaveChangesAsync(ct);
+            logger.LogInformation("[WarehouseStores] Seeded {Count} initial Motors store items.", addedItems.Count);
         }
     }
 

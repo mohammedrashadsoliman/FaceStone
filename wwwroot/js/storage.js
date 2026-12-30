@@ -116,6 +116,7 @@
       this.cardTransfer = document.getElementById('card-nav-storage-transfer');
       this.cardMechanicalStore = document.getElementById('card-nav-storage-mechanical');
       this.cardElectricalStore = document.getElementById('card-nav-storage-electrical');
+      this.cardMotorsStore = document.getElementById('card-nav-storage-motors');
 
       // Hub Navigation Events
       this.cardImport?.addEventListener('click', () => this.showImportView());
@@ -123,6 +124,7 @@
       this.cardTransfer?.addEventListener('click', () => this.showTransferView());
       this.cardMechanicalStore?.addEventListener('click', () => this.showStoreView?.('MECHANICAL'));
       this.cardElectricalStore?.addEventListener('click', () => this.showStoreView?.('ELECTRICAL'));
+      this.cardMotorsStore?.addEventListener('click', () => this.showStoreView?.('MOTORS'));
 
       // Pending Production Orders Transfer Events
       document.getElementById('btn-refresh-storage-pending-orders')?.addEventListener('click', () => this.loadPendingProductionOrders());
@@ -364,6 +366,8 @@
         this.showExportView();
       } else if (subRoute === '/storage/transfer' || subRoute.includes('transfer')) {
         this.showTransferView();
+      } else if (subRoute === '/storage/motors' || subRoute.includes('motors') || subRoute.includes('motor')) {
+        this.showStoreView?.('MOTORS');
       } else if (subRoute === '/storage/electrical' || subRoute.includes('electrical')) {
         this.showStoreView?.('ELECTRICAL');
       } else if (subRoute === '/storage/mechanical' || subRoute.includes('mechanical') || subRoute.includes('equipment')) {

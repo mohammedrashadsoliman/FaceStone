@@ -22,6 +22,10 @@ public class WarehouseStoresController : ControllerBase
 {
     public const string StoreMechanical = "MECHANICAL";
     public const string StoreElectrical = "ELECTRICAL";
+    public const string StoreMotors = "MOTORS";
+    public const string ConditionWorking = "WORKING";
+    public const string ConditionBroken = "BROKEN";
+    public const string ConditionMaintenance = "MAINTENANCE";
     public const string IssueTypeBorrow = "BORROW";
     public const string IssueTypePermanent = "PERMANENT";
 
@@ -73,9 +77,33 @@ public class WarehouseStoresController : ControllerBase
         {
             "MECHANICAL" or "MECH" => StoreMechanical,
             "ELECTRICAL" or "ELEC" => StoreElectrical,
+            "MOTORS" or "MOTOR" or "ENGINE" => StoreMotors,
             _ => null
         };
     }
+
+    private static string? NormalizeConditionStatus(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return ConditionWorking;
+        return raw.Trim().ToUpperInvariant() switch
+        {
+            "WORKING" or "GOOD" or "OK" or "سليم" or "سليمة" => ConditionWorking,
+            "BROKEN" or "DAMAGED" or "BURNT" or "عطلان" or "عطلانة" or "محروق" => ConditionBroken,
+            "MAINTENANCE" or "REPAIR" or "صيانة" => ConditionMaintenance,
+            _ => null
+        };
+    }
+
+    private static string ConditionToArabic(string? condition) => (condition ?? ConditionWorking).Trim().ToUpperInvariant() switch
+    {
+        ConditionWorking => "سليم",
+        ConditionBroken => "عطلان",
+        ConditionMaintenance => "صيانة",
+        _ => "سليم"
+    };
+
+    private static bool IsWorkingCondition(string? condition) =>
+        string.Equals(string.IsNullOrWhiteSpace(condition) ? ConditionWorking : condition.Trim(), ConditionWorking, StringComparison.OrdinalIgnoreCase);
 
     private static string? NormalizeIssueType(string? raw)
     {
@@ -145,23 +173,33 @@ public class WarehouseStoresController : ControllerBase
         return r.ReturnedQuantity > 0m ? "PARTIALLY_RETURNED" : "BORROWED";
     }
 
-    private static WarehouseStoreItemDto MapItemDto(WarehouseStoreItem x) => new()
+    private static WarehouseStoreItemDto MapItemDto(WarehouseStoreItem x)
     {
-        Id = x.Id,
-        StoreType = x.StoreType,
-        ItemName = x.ItemName,
-        Description = x.Description,
-        TotalQuantity = x.TotalQuantity,
-        AvailableQuantity = x.TotalQuantity - x.BorrowedQuantity - x.IssuedQuantity,
-        BorrowedQuantity = x.BorrowedQuantity,
-        IssuedQuantity = x.IssuedQuantity,
-        Unit = string.IsNullOrWhiteSpace(x.Unit) ? "قطعة" : x.Unit,
-        Notes = x.Notes,
-        IsInitialSeed = x.IsInitialSeed,
-        CreatedBy = x.CreatedBy,
-        CreatedAt = x.CreatedAt,
-        UpdatedAt = x.UpdatedAt
-    };
+        var cond = string.IsNullOrWhiteSpace(x.ConditionStatus) ? ConditionWorking : x.ConditionStatus.Trim().ToUpperInvariant();
+        var isWorking = IsWorkingCondition(cond);
+        return new WarehouseStoreItemDto
+        {
+            Id = x.Id,
+            StoreType = x.StoreType,
+            ItemName = x.ItemName,
+            Description = x.Description,
+            TotalQuantity = x.TotalQuantity,
+            AvailableQuantity = isWorking ? (x.TotalQuantity - x.BorrowedQuantity - x.IssuedQuantity) : 0m,
+            BorrowedQuantity = x.BorrowedQuantity,
+            IssuedQuantity = x.IssuedQuantity,
+            Unit = string.IsNullOrWhiteSpace(x.Unit) ? "قطعة" : x.Unit,
+            Notes = x.Notes,
+            ConditionStatus = cond,
+            ConditionStatusAr = ConditionToArabic(cond),
+            ConditionDetails = x.ConditionDetails,
+            ConditionUpdatedAt = x.ConditionUpdatedAt,
+            ConditionUpdatedBy = x.ConditionUpdatedBy,
+            IsInitialSeed = x.IsInitialSeed,
+            CreatedBy = x.CreatedBy,
+            CreatedAt = x.CreatedAt,
+            UpdatedAt = x.UpdatedAt
+        };
+    }
 
     private static WarehouseStoreIssueDto MapIssueDto(WarehouseStoreIssueRecord r, DateTime today)
     {
@@ -315,6 +353,8 @@ public class WarehouseStoresController : ControllerBase
         WarehouseStoreSummaryDto BuildSummary(string storeType)
         {
             var storeItems = items.Where(i => i.StoreType == storeType).ToList();
+            var workingItems = storeItems.Where(i => IsWorkingCondition(i.ConditionStatus)).ToList();
+            var brokenItems = storeItems.Where(i => !IsWorkingCondition(i.ConditionStatus)).ToList();
             var storeIssues = issueRecords.Where(r => r.StoreType == storeType).ToList();
             var overdueCnt = storeIssues.Count(r =>
                 r.IssueType == IssueTypeBorrow &&
@@ -326,11 +366,15 @@ public class WarehouseStoresController : ControllerBase
             {
                 StoreType = storeType,
                 ItemsCount = storeItems.Count,
+                WorkingItemsCount = workingItems.Count,
+                BrokenItemsCount = brokenItems.Count,
                 SumTotalQuantity = storeItems.Sum(i => i.TotalQuantity),
-                SumAvailableQuantity = storeItems.Sum(i => i.TotalQuantity - i.BorrowedQuantity - i.IssuedQuantity),
+                SumWorkingTotalQuantity = workingItems.Sum(i => i.TotalQuantity),
+                SumBrokenQuantity = brokenItems.Sum(i => i.TotalQuantity),
+                SumAvailableQuantity = workingItems.Sum(i => i.TotalQuantity - i.BorrowedQuantity - i.IssuedQuantity),
                 SumBorrowedQuantity = storeItems.Sum(i => i.BorrowedQuantity),
                 SumIssuedQuantity = storeItems.Sum(i => i.IssuedQuantity),
-                OutOfStockCount = storeItems.Count(i => (i.TotalQuantity - i.BorrowedQuantity - i.IssuedQuantity) <= 0),
+                OutOfStockCount = workingItems.Count(i => (i.TotalQuantity - i.BorrowedQuantity - i.IssuedQuantity) <= 0),
                 OverdueBorrowsCount = overdueCnt,
                 IssuesCount = storeIssues.Count,
                 AdjustmentsCount = adjCounts.FirstOrDefault(x => x.StoreType == storeType)?.Cnt ?? 0
@@ -340,7 +384,8 @@ public class WarehouseStoresController : ControllerBase
         return Ok(ApiResponse<WarehouseStoresOverviewDto>.Ok(new WarehouseStoresOverviewDto
         {
             Mechanical = BuildSummary(StoreMechanical),
-            Electrical = BuildSummary(StoreElectrical)
+            Electrical = BuildSummary(StoreElectrical),
+            Motors = BuildSummary(StoreMotors)
         }));
     }
 
@@ -350,12 +395,13 @@ public class WarehouseStoresController : ControllerBase
     public async Task<IActionResult> GetStoreItems(
         string storeType,
         [FromQuery] string? search = null,
-        [FromQuery] string? stockFilter = null)
+        [FromQuery] string? stockFilter = null,
+        [FromQuery] string? conditionFilter = null)
     {
         var normalizedStore = NormalizeStoreType(storeType);
         if (normalizedStore == null)
         {
-            return BadRequest(ApiResponse.Fail("نوع المخزن غير صالح. يجب أن يكون MECHANICAL أو ELECTRICAL."));
+            return BadRequest(ApiResponse.Fail("نوع المخزن غير صالح. يجب أن يكون MECHANICAL أو ELECTRICAL أو MOTORS."));
         }
 
         var query = _db.WarehouseStoreItems
@@ -363,16 +409,33 @@ public class WarehouseStoresController : ControllerBase
             .Where(i => i.StoreType == normalizedStore)
             .AsQueryable();
 
+        if (!string.IsNullOrWhiteSpace(conditionFilter) && !conditionFilter.Equals("ALL", StringComparison.OrdinalIgnoreCase))
+        {
+            var cf = conditionFilter.Trim().ToUpperInvariant();
+            if (cf == "NOT_WORKING")
+            {
+                query = query.Where(i => i.ConditionStatus != ConditionWorking);
+            }
+            else
+            {
+                var normCond = NormalizeConditionStatus(cf);
+                if (normCond != null)
+                {
+                    query = query.Where(i => i.ConditionStatus == normCond);
+                }
+            }
+        }
+
         if (!string.IsNullOrWhiteSpace(stockFilter) && !stockFilter.Equals("ALL", StringComparison.OrdinalIgnoreCase))
         {
             var sf = stockFilter.Trim().ToUpperInvariant();
             if (sf == "AVAILABLE")
             {
-                query = query.Where(i => (i.TotalQuantity - i.BorrowedQuantity - i.IssuedQuantity) > 0);
+                query = query.Where(i => i.ConditionStatus == ConditionWorking && (i.TotalQuantity - i.BorrowedQuantity - i.IssuedQuantity) > 0);
             }
             else if (sf == "OUT")
             {
-                query = query.Where(i => (i.TotalQuantity - i.BorrowedQuantity - i.IssuedQuantity) <= 0);
+                query = query.Where(i => i.ConditionStatus == ConditionWorking && (i.TotalQuantity - i.BorrowedQuantity - i.IssuedQuantity) <= 0);
             }
             else if (sf == "BORROWED")
             {
@@ -382,6 +445,14 @@ public class WarehouseStoresController : ControllerBase
             {
                 query = query.Where(i => i.IssuedQuantity > 0);
             }
+            else if (sf == "WORKING")
+            {
+                query = query.Where(i => i.ConditionStatus == ConditionWorking);
+            }
+            else if (sf == "BROKEN")
+            {
+                query = query.Where(i => i.ConditionStatus != ConditionWorking);
+            }
         }
 
         if (!string.IsNullOrWhiteSpace(search))
@@ -390,6 +461,7 @@ public class WarehouseStoresController : ControllerBase
             query = query.Where(i =>
                 i.ItemName.ToLower().Contains(s) ||
                 (i.Description != null && i.Description.ToLower().Contains(s)) ||
+                (i.ConditionDetails != null && i.ConditionDetails.ToLower().Contains(s)) ||
                 (i.Notes != null && i.Notes.ToLower().Contains(s)) ||
                 i.Unit.ToLower().Contains(s));
         }
@@ -451,6 +523,13 @@ public class WarehouseStoresController : ControllerBase
             return Conflict(ApiResponse.Fail($"الصنف \"{cleanName}\" موجود بالفعل في هذا المخزن. يمكنك تعديل رصيده عبر تسوية المخزون."));
         }
 
+        var condStatus = NormalizeConditionStatus(dto.ConditionStatus);
+        if (condStatus == null)
+        {
+            return BadRequest(ApiResponse.Fail("حالة الصنف غير صالحة. القيم المسموحة: سليم / عطلان / صيانة."));
+        }
+        var condDetails = string.IsNullOrWhiteSpace(dto.ConditionDetails) ? null : dto.ConditionDetails.Trim();
+
         var item = new WarehouseStoreItem
         {
             StoreType = normalizedStore,
@@ -461,8 +540,12 @@ public class WarehouseStoresController : ControllerBase
             TotalQuantity = decimal.Round(dto.InitialQuantity, 2, MidpointRounding.AwayFromZero),
             BorrowedQuantity = 0m,
             IssuedQuantity = 0m,
-            Unit = string.IsNullOrWhiteSpace(dto.Unit) ? "قطعة" : dto.Unit.Trim(),
+            Unit = string.IsNullOrWhiteSpace(dto.Unit) ? (normalizedStore == StoreMotors ? "ماتور" : "قطعة") : dto.Unit.Trim(),
             Notes = string.IsNullOrWhiteSpace(dto.Notes) ? null : dto.Notes.Trim(),
+            ConditionStatus = condStatus,
+            ConditionDetails = condDetails,
+            ConditionUpdatedAt = DateTime.UtcNow,
+            ConditionUpdatedBy = actorName,
             ClientRequestId = clientRequestId,
             IsInitialSeed = false,
             CreatedBy = actorName,
@@ -474,6 +557,24 @@ public class WarehouseStoresController : ControllerBase
         {
             _db.WarehouseStoreItems.Add(item);
             await _db.SaveChangesAsync();
+
+            if (normalizedStore == StoreMotors)
+            {
+                _db.WarehouseStoreConditionHistory.Add(new WarehouseStoreConditionHistoryRecord
+                {
+                    StoreItemId = item.Id,
+                    StoreType = item.StoreType,
+                    ItemNameSnapshot = item.ItemName,
+                    PreviousCondition = condStatus,
+                    NewCondition = condStatus,
+                    ConditionDetails = condDetails,
+                    Notes = "تسجيل أولي عند إضافة الماتور",
+                    ChangedBy = actorName,
+                    ChangedByUserId = actorUserId,
+                    ChangedAt = DateTime.UtcNow
+                });
+                await _db.SaveChangesAsync();
+            }
         }
         catch (DbUpdateException) when (clientRequestId != null)
         {
@@ -487,6 +588,215 @@ public class WarehouseStoresController : ControllerBase
 
         return CreatedAtAction(nameof(GetStoreItems), new { storeType = item.StoreType },
             ApiResponse<WarehouseStoreItemDto>.Ok(MapItemDto(item), $"تم إضافة الصنف \"{item.ItemName}\" بنجاح."));
+    }
+
+    [HttpPut("items/{id:int}")]
+    [ProducesResponseType(typeof(ApiResponse<WarehouseStoreItemDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> UpdateStoreItem(int id, [FromBody] UpdateWarehouseStoreItemDto dto)
+    {
+        var deny = EnsureWarehouseManagerWriteAccess(out _, out var actorName);
+        if (deny != null) return deny;
+
+        if (dto == null || string.IsNullOrWhiteSpace(dto.ItemName))
+        {
+            return BadRequest(ApiResponse.Fail("اسم الصنف / الماتور مطلوب."));
+        }
+
+        var item = await _db.WarehouseStoreItems.FirstOrDefaultAsync(i => i.Id == id);
+        if (item == null)
+        {
+            return NotFound(ApiResponse.Fail("الصنف المطلوب غير موجود."));
+        }
+
+        var cleanName = dto.ItemName.Trim();
+        var normName = cleanName.ToLowerInvariant();
+        var duplicate = await _db.WarehouseStoreItems.AsNoTracking()
+            .AnyAsync(i => i.Id != id && i.StoreType == item.StoreType && i.NormalizedItemName == normName);
+        if (duplicate)
+        {
+            return Conflict(ApiResponse.Fail($"يوجد صنف آخر بنفس الاسم \"{cleanName}\" في هذا المخزن."));
+        }
+
+        item.ItemName = cleanName;
+        item.NormalizedItemName = normName;
+        item.Description = string.IsNullOrWhiteSpace(dto.Description) ? null : dto.Description.Trim();
+        item.Unit = string.IsNullOrWhiteSpace(dto.Unit) ? item.Unit : dto.Unit.Trim();
+        item.Notes = string.IsNullOrWhiteSpace(dto.Notes) ? null : dto.Notes.Trim();
+        item.UpdatedAt = DateTime.UtcNow;
+        item.UpdatedBy = actorName;
+
+        await _db.SaveChangesAsync();
+        return Ok(ApiResponse<WarehouseStoreItemDto>.Ok(MapItemDto(item), $"تم تحديث بيانات \"{item.ItemName}\" بنجاح."));
+    }
+
+    [HttpPost("items/{id:int}/condition")]
+    [ProducesResponseType(typeof(ApiResponse<WarehouseStoreItemDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> UpdateStoreItemCondition(int id, [FromBody] UpdateWarehouseStoreItemConditionDto dto)
+    {
+        var deny = EnsureWarehouseManagerWriteAccess(out var actorUserId, out var actorName);
+        if (deny != null) return deny;
+
+        if (dto == null)
+        {
+            return BadRequest(ApiResponse.Fail("بيانات تحديث الحالة مطلوبة."));
+        }
+
+        var newCond = NormalizeConditionStatus(dto.ConditionStatus);
+        if (newCond == null)
+        {
+            return BadRequest(ApiResponse.Fail("الحالة المحددة غير صالحة. القيم المسموحة: سليم / عطلان / صيانة."));
+        }
+
+        var clientRequestId = string.IsNullOrWhiteSpace(dto.ClientRequestId) ? null : dto.ClientRequestId.Trim();
+        if (clientRequestId != null && clientRequestId.Length > 64)
+        {
+            clientRequestId = clientRequestId.Substring(0, 64);
+        }
+
+        await using var tx = await _db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+        try
+        {
+            if (clientRequestId != null)
+            {
+                var existingHist = await _db.WarehouseStoreConditionHistory.AsNoTracking()
+                    .FirstOrDefaultAsync(h => h.ClientRequestId == clientRequestId);
+                if (existingHist != null)
+                {
+                    var existingItem = await _db.WarehouseStoreItems.AsNoTracking().FirstOrDefaultAsync(i => i.Id == existingHist.StoreItemId);
+                    await tx.RollbackAsync();
+                    return Ok(ApiResponse<WarehouseStoreItemDto>.Ok(
+                        existingItem != null ? MapItemDto(existingItem) : new WarehouseStoreItemDto { Id = id },
+                        "تم تحديث الحالة مسبقاً."));
+                }
+            }
+
+            var item = await _db.WarehouseStoreItems.FirstOrDefaultAsync(i => i.Id == id);
+            if (item == null)
+            {
+                await tx.RollbackAsync();
+                return NotFound(ApiResponse.Fail("الصنف المطلوب غير موجود."));
+            }
+
+            var prevCond = string.IsNullOrWhiteSpace(item.ConditionStatus) ? ConditionWorking : item.ConditionStatus.Trim().ToUpperInvariant();
+            if (!IsWorkingCondition(newCond) && item.BorrowedQuantity > 0m)
+            {
+                await tx.RollbackAsync();
+                return BadRequest(ApiResponse.Fail($"لا يمكن تحويل \"{item.ItemName}\" إلى {ConditionToArabic(newCond)} بينما توجد كمية مستعارة ({item.BorrowedQuantity} {item.Unit}). يرجى تسجيل الإرجاع أولاً."));
+            }
+
+            var nowUtc = DateTime.UtcNow;
+            var details = string.IsNullOrWhiteSpace(dto.ConditionDetails) ? null : dto.ConditionDetails.Trim();
+            var notes = string.IsNullOrWhiteSpace(dto.Notes) ? null : dto.Notes.Trim();
+
+            item.ConditionStatus = newCond;
+            item.ConditionDetails = details;
+            item.ConditionUpdatedAt = nowUtc;
+            item.ConditionUpdatedBy = actorName;
+            item.UpdatedAt = nowUtc;
+            item.UpdatedBy = actorName;
+
+            _db.WarehouseStoreConditionHistory.Add(new WarehouseStoreConditionHistoryRecord
+            {
+                StoreItemId = item.Id,
+                StoreType = item.StoreType,
+                ItemNameSnapshot = item.ItemName,
+                PreviousCondition = prevCond,
+                NewCondition = newCond,
+                ConditionDetails = details,
+                Notes = notes,
+                ClientRequestId = clientRequestId,
+                ChangedBy = actorName,
+                ChangedByUserId = actorUserId,
+                ChangedAt = nowUtc
+            });
+
+            await _db.SaveChangesAsync();
+            await tx.CommitAsync();
+
+            return Ok(ApiResponse<WarehouseStoreItemDto>.Ok(
+                MapItemDto(item),
+                $"تم تحديث حالة \"{item.ItemName}\" من ({ConditionToArabic(prevCond)}) إلى ({ConditionToArabic(newCond)}) بنجاح."));
+        }
+        catch (DbUpdateException) when (clientRequestId != null)
+        {
+            await tx.RollbackAsync();
+            var existingItem = await _db.WarehouseStoreItems.AsNoTracking().FirstOrDefaultAsync(i => i.Id == id);
+            if (existingItem != null)
+            {
+                return Ok(ApiResponse<WarehouseStoreItemDto>.Ok(MapItemDto(existingItem), "تم تحديث الحالة مسبقاً."));
+            }
+            throw;
+        }
+        catch (Exception ex)
+        {
+            await tx.RollbackAsync();
+            _logger.LogError(ex, "Error updating condition for WarehouseStoreItem #{ItemId}", id);
+            return StatusCode(StatusCodes.Status500InternalServerError, ApiResponse.Fail("حدث خطأ أثناء تحديث الحالة."));
+        }
+    }
+
+    [HttpGet("{storeType}/condition-history")]
+    [ProducesResponseType(typeof(ApiResponse<List<WarehouseStoreConditionHistoryDto>>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetStoreConditionHistory(
+        string storeType,
+        [FromQuery] int? itemId = null,
+        [FromQuery] string? search = null)
+    {
+        var normalizedStore = NormalizeStoreType(storeType);
+        if (normalizedStore == null)
+        {
+            return BadRequest(ApiResponse.Fail("نوع المخزن غير صالح."));
+        }
+
+        var query = _db.WarehouseStoreConditionHistory
+            .AsNoTracking()
+            .Where(h => h.StoreType == normalizedStore)
+            .AsQueryable();
+
+        if (itemId.HasValue && itemId.Value > 0)
+        {
+            query = query.Where(h => h.StoreItemId == itemId.Value);
+        }
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var s = search.Trim().ToLowerInvariant();
+            query = query.Where(h =>
+                h.ItemNameSnapshot.ToLower().Contains(s) ||
+                h.ChangedBy.ToLower().Contains(s) ||
+                (h.ConditionDetails != null && h.ConditionDetails.ToLower().Contains(s)) ||
+                (h.Notes != null && h.Notes.ToLower().Contains(s)));
+        }
+
+        var rows = await query
+            .OrderByDescending(h => h.ChangedAt)
+            .ThenByDescending(h => h.Id)
+            .Take(500)
+            .ToListAsync();
+
+        var dtos = rows.Select(h => new WarehouseStoreConditionHistoryDto
+        {
+            Id = h.Id,
+            StoreItemId = h.StoreItemId,
+            StoreType = h.StoreType,
+            ItemName = h.ItemNameSnapshot,
+            PreviousCondition = h.PreviousCondition,
+            PreviousConditionAr = ConditionToArabic(h.PreviousCondition),
+            NewCondition = h.NewCondition,
+            NewConditionAr = ConditionToArabic(h.NewCondition),
+            ConditionDetails = h.ConditionDetails,
+            Notes = h.Notes,
+            ChangedBy = h.ChangedBy,
+            ChangedAt = h.ChangedAt
+        }).ToList();
+
+        return Ok(ApiResponse<List<WarehouseStoreConditionHistoryDto>>.Ok(dtos));
     }
 
     [HttpPost("items/{id:int}/issue")]
@@ -627,6 +937,12 @@ public class WarehouseStoresController : ControllerBase
             {
                 await tx.RollbackAsync();
                 return NotFound(ApiResponse.Fail("الصنف المطلوب غير موجود."));
+            }
+
+            if (!IsWorkingCondition(item.ConditionStatus))
+            {
+                await tx.RollbackAsync();
+                return BadRequest(ApiResponse.Fail($"لا يمكن استعارة أو صرف \"{item.ItemName}\" لأن حالته الحالية ({ConditionToArabic(item.ConditionStatus)}). يرجى تحديث حالته إلى (سليم) بعد الإصلاح أولاً."));
             }
 
             var available = item.TotalQuantity - item.BorrowedQuantity - item.IssuedQuantity;

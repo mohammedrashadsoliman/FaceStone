@@ -387,6 +387,7 @@ public class DepartmentController : ControllerBase
     [HttpGet("/storage/equipment")]
     [HttpGet("/storage/mechanical")]
     [HttpGet("/storage/electrical")]
+    [HttpGet("/storage/motors")]
     [HttpGet("/departments/storage")]
     public IActionResult HandleStorageDirect()
     {

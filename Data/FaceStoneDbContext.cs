@@ -53,6 +53,7 @@ public class FaceStoneDbContext : DbContext
     public DbSet<WarehouseStoreIssueRecord> WarehouseStoreIssueRecords => Set<WarehouseStoreIssueRecord>();
     public DbSet<WarehouseStoreReturnRecord> WarehouseStoreReturnRecords => Set<WarehouseStoreReturnRecord>();
     public DbSet<WarehouseStoreAdjustmentRecord> WarehouseStoreAdjustmentRecords => Set<WarehouseStoreAdjustmentRecord>();
+    public DbSet<WarehouseStoreConditionHistoryRecord> WarehouseStoreConditionHistory => Set<WarehouseStoreConditionHistoryRecord>();
     public DbSet<ProductionWorkInProcess> ProductionWorkInProcess => Set<ProductionWorkInProcess>();
 
     // Laboratory Department Entities
@@ -3073,6 +3074,9 @@ public class FaceStoneDbContext : DbContext
             entity.Property(e => e.IssuedQuantity).HasColumnType("decimal(18,2)");
             entity.Property(e => e.Unit).HasMaxLength(40).HasDefaultValue("قطعة").IsRequired();
             entity.Property(e => e.Notes).HasMaxLength(1000);
+            entity.Property(e => e.ConditionStatus).HasMaxLength(30).HasDefaultValue("WORKING").IsRequired();
+            entity.Property(e => e.ConditionDetails).HasMaxLength(500);
+            entity.Property(e => e.ConditionUpdatedBy).HasMaxLength(150);
             entity.Property(e => e.ClientRequestId).HasMaxLength(64);
             entity.Property(e => e.CreatedBy).HasMaxLength(150).IsRequired();
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("GETUTCDATE()");
@@ -3188,6 +3192,32 @@ public class FaceStoneDbContext : DbContext
 
             entity.HasOne(e => e.StoreItem)
                 .WithMany(i => i.AdjustmentRecords)
+                .HasForeignKey(e => e.StoreItemId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<WarehouseStoreConditionHistoryRecord>(entity =>
+        {
+            entity.ToTable("WarehouseStoreConditionHistory");
+            entity.HasKey(e => e.Id);
+            entity.HasIndex(e => new { e.StoreType, e.ChangedAt });
+            entity.HasIndex(e => e.StoreItemId);
+            entity.HasIndex(e => e.ClientRequestId)
+                .IsUnique()
+                .HasFilter("[ClientRequestId] IS NOT NULL");
+
+            entity.Property(e => e.StoreType).HasMaxLength(30).IsRequired();
+            entity.Property(e => e.ItemNameSnapshot).HasMaxLength(250).IsRequired();
+            entity.Property(e => e.PreviousCondition).HasMaxLength(30).IsRequired();
+            entity.Property(e => e.NewCondition).HasMaxLength(30).IsRequired();
+            entity.Property(e => e.ConditionDetails).HasMaxLength(500);
+            entity.Property(e => e.Notes).HasMaxLength(1000);
+            entity.Property(e => e.ClientRequestId).HasMaxLength(64);
+            entity.Property(e => e.ChangedBy).HasMaxLength(150).IsRequired();
+            entity.Property(e => e.ChangedAt).HasDefaultValueSql("GETUTCDATE()");
+
+            entity.HasOne(e => e.StoreItem)
+                .WithMany(i => i.ConditionHistoryRecords)
                 .HasForeignKey(e => e.StoreItemId)
                 .OnDelete(DeleteBehavior.Restrict);
         });

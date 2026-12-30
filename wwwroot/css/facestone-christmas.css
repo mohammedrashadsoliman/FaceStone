@@ -695,7 +695,8 @@ body.fs-xmas-snow-paused .fs-xmas-snow-layer {
   color: #062119 !important;
 }
 
-.mgmt-nav-tab.active {
+.mgmt-nav-tab.active,
+.storage-store-tab-btn.active {
   background: linear-gradient(135deg, #0B3D2E 0%, #14533F 100%) !important;
   border-color: #F5C400 !important;
   color: #FFFFFF !important;
@@ -847,6 +848,21 @@ body.fs-xmas-snow-paused .fs-xmas-snow-layer {
     linear-gradient(135deg, #062119 0%, #0B3D2E 100%) !important;
   border-bottom: 3.5px solid transparent !important;
   border-image: var(--fs-xmas-candy-border) 1 !important;
+  color: #FFFFFF !important;
+}
+.store-issue-drawer-header h3,
+.storage-drawer-header h3,
+.storage-modal-header h3 {
+  color: #FFFFFF !important;
+}
+.store-issue-drawer-header span,
+.storage-drawer-header .storage-drawer-subtitle {
+  color: #FDE68A !important;
+}
+.store-issue-drawer-header .storage-modal-close,
+.storage-drawer-header .storage-modal-close,
+.storage-modal-header .storage-modal-close {
+  color: #FFFFFF !important;
 }
 
 #card-it-all-transactions,

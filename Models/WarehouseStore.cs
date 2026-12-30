@@ -6,16 +6,17 @@ using System.ComponentModel.DataAnnotations.Schema;
 namespace FaceStone.Web.Models;
 
 /// <summary>
-/// Inventory item belonging strictly to either the Mechanical Store ("MECHANICAL")
-/// or the Electrical Store ("ELECTRICAL").
-/// AvailableQuantity is strictly TotalQuantity - IssuedQuantity.
+/// Inventory item belonging strictly to Mechanical Store ("MECHANICAL"),
+/// Electrical Store ("ELECTRICAL"), or Motors Store ("MOTORS").
+/// AvailableQuantity is TotalQuantity - BorrowedQuantity - IssuedQuantity when WORKING,
+/// or 0 when BROKEN / MAINTENANCE.
 /// </summary>
 public class WarehouseStoreItem
 {
     public int Id { get; set; }
 
     /// <summary>
-    /// Strictly "MECHANICAL" or "ELECTRICAL"
+    /// Strictly "MECHANICAL", "ELECTRICAL", or "MOTORS"
     /// </summary>
     [Required]
     [MaxLength(30)]
@@ -48,7 +49,26 @@ public class WarehouseStoreItem
     public decimal IssuedQuantity { get; set; }
 
     [NotMapped]
-    public decimal AvailableQuantity => TotalQuantity - BorrowedQuantity - IssuedQuantity;
+    public decimal AvailableQuantity =>
+        string.Equals(ConditionStatus, "WORKING", StringComparison.OrdinalIgnoreCase)
+            ? TotalQuantity - BorrowedQuantity - IssuedQuantity
+            : 0m;
+
+    /// <summary>
+    /// Item/Motor operational condition: "WORKING" (سليم), "BROKEN" (عطلان), or "MAINTENANCE" (صيانة).
+    /// Non-WORKING items are excluded from available stock and cannot be borrowed or permanently issued.
+    /// </summary>
+    [Required]
+    [MaxLength(30)]
+    public string ConditionStatus { get; set; } = "WORKING";
+
+    [MaxLength(500)]
+    public string? ConditionDetails { get; set; }
+
+    public DateTime? ConditionUpdatedAt { get; set; }
+
+    [MaxLength(150)]
+    public string? ConditionUpdatedBy { get; set; }
 
     [Required]
     [MaxLength(40)]
@@ -80,6 +100,8 @@ public class WarehouseStoreItem
     public ICollection<WarehouseStoreAdjustmentRecord> AdjustmentRecords { get; set; } = new List<WarehouseStoreAdjustmentRecord>();
 
     public ICollection<WarehouseStoreReturnRecord> ReturnRecords { get; set; } = new List<WarehouseStoreReturnRecord>();
+
+    public ICollection<WarehouseStoreConditionHistoryRecord> ConditionHistoryRecords { get; set; } = new List<WarehouseStoreConditionHistoryRecord>();
 }
 
 /// <summary>
@@ -305,4 +327,48 @@ public class WarehouseStoreAdjustmentRecord
     public Guid? RecordedByUserId { get; set; }
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}
+
+/// <summary>
+/// Audit history for condition transitions on Warehouse store items (primarily Motors: WORKING / BROKEN / MAINTENANCE).
+/// </summary>
+public class WarehouseStoreConditionHistoryRecord
+{
+    public int Id { get; set; }
+
+    public int StoreItemId { get; set; }
+    public WarehouseStoreItem? StoreItem { get; set; }
+
+    [Required]
+    [MaxLength(30)]
+    public string StoreType { get; set; } = string.Empty;
+
+    [Required]
+    [MaxLength(250)]
+    public string ItemNameSnapshot { get; set; } = string.Empty;
+
+    [Required]
+    [MaxLength(30)]
+    public string PreviousCondition { get; set; } = "WORKING";
+
+    [Required]
+    [MaxLength(30)]
+    public string NewCondition { get; set; } = "WORKING";
+
+    [MaxLength(500)]
+    public string? ConditionDetails { get; set; }
+
+    [MaxLength(1000)]
+    public string? Notes { get; set; }
+
+    [MaxLength(64)]
+    public string? ClientRequestId { get; set; }
+
+    [Required]
+    [MaxLength(150)]
+    public string ChangedBy { get; set; } = string.Empty;
+
+    public Guid? ChangedByUserId { get; set; }
+
+    public DateTime ChangedAt { get; set; } = DateTime.UtcNow;
 }

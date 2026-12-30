@@ -1769,6 +1769,7 @@ class ChatApi {
     const qs = new URLSearchParams();
     if (params.search) qs.append('search', params.search);
     if (params.stockFilter && params.stockFilter !== 'ALL') qs.append('stockFilter', params.stockFilter);
+    if (params.conditionFilter && params.conditionFilter !== 'ALL') qs.append('conditionFilter', params.conditionFilter);
     const queryStr = qs.toString() ? `?${qs.toString()}` : '';
     return await this.request(`/api/storage/stores/${encodeURIComponent(storeType)}/items${queryStr}`, { method: 'GET' });
   }
@@ -1778,6 +1779,28 @@ class ChatApi {
       method: 'POST',
       body: JSON.stringify(data)
     });
+  }
+
+  static async updateWarehouseStoreItem(itemId, data) {
+    return await this.request(`/api/storage/stores/items/${encodeURIComponent(itemId)}`, {
+      method: 'PUT',
+      body: JSON.stringify(data)
+    });
+  }
+
+  static async updateWarehouseStoreItemCondition(itemId, data) {
+    return await this.request(`/api/storage/stores/items/${encodeURIComponent(itemId)}/condition`, {
+      method: 'POST',
+      body: JSON.stringify(data)
+    });
+  }
+
+  static async getWarehouseStoreConditionHistory(storeType, params = {}) {
+    const qs = new URLSearchParams();
+    if (params.itemId) qs.append('itemId', String(params.itemId));
+    if (params.search) qs.append('search', params.search);
+    const queryStr = qs.toString() ? `?${qs.toString()}` : '';
+    return await this.request(`/api/storage/stores/${encodeURIComponent(storeType)}/condition-history${queryStr}`, { method: 'GET' });
   }
 
   static async issueWarehouseStoreItem(itemId, data) {
