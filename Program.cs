@@ -436,8 +436,8 @@ builder.Services.AddCors(options =>
                     uri.Host.Equals("127.0.0.1", StringComparison.OrdinalIgnoreCase))
                     return true;
 
-                // Allow production MonsterASP domain
-                if (uri.Host.EndsWith("runasp.net", StringComparison.OrdinalIgnoreCase) ||
+                // Allow production hosting domain & official company domain
+                if (uri.Host.EndsWith("doasp.net", StringComparison.OrdinalIgnoreCase) ||
                     uri.Host.EndsWith("facestone-eg.com", StringComparison.OrdinalIgnoreCase))
                     return true;
             }

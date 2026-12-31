@@ -34,10 +34,37 @@ public static class DbInitializer
                     var pendingMigrations = (await db.Database.GetPendingMigrationsAsync(cts.Token)).ToList();
                     if (pendingMigrations.Any())
                     {
-                        logger.LogInformation("[DB] Applying {Count} pending EF Core migrations to {DbName}: {Migrations}",
-                            pendingMigrations.Count, dbName, string.Join(", ", pendingMigrations));
-                        await db.Database.MigrateAsync(cts.Token);
-                        logger.LogInformation("[DB] EF Core migrations applied successfully.");
+                        var appliedCount = (await db.Database.GetAppliedMigrationsAsync(cts.Token)).Count();
+                        var usersTableExists = false;
+                        if (appliedCount == 0)
+                        {
+                            var conn = db.Database.GetDbConnection();
+                            var shouldClose = conn.State != System.Data.ConnectionState.Open;
+                            if (shouldClose) await conn.OpenAsync(cts.Token);
+                            try
+                            {
+                                using var checkCmd = conn.CreateCommand();
+                                checkCmd.CommandText = "SELECT CASE WHEN OBJECT_ID('dbo.Users', 'U') IS NOT NULL THEN 1 ELSE 0 END";
+                                usersTableExists = Convert.ToInt32(await checkCmd.ExecuteScalarAsync(cts.Token)) == 1;
+                            }
+                            finally
+                            {
+                                if (shouldClose && conn.State == System.Data.ConnectionState.Open)
+                                    await conn.CloseAsync();
+                            }
+                        }
+
+                        if (appliedCount == 0 && usersTableExists)
+                        {
+                            logger.LogWarning("[DB] __EFMigrationsHistory is empty even though dbo.Users already exists (likely recreated from a schema-only SQL script). Skipping automatic MigrateAsync to avoid object-already-exists failures; synchronize __EFMigrationsHistory explicitly once schema parity is verified.");
+                        }
+                        else
+                        {
+                            logger.LogInformation("[DB] Applying {Count} pending EF Core migrations to {DbName}: {Migrations}",
+                                pendingMigrations.Count, dbName, string.Join(", ", pendingMigrations));
+                            await db.Database.MigrateAsync(cts.Token);
+                            logger.LogInformation("[DB] EF Core migrations applied successfully.");
+                        }
                     }
                     else
                     {
@@ -4332,11 +4359,17 @@ IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = '2026
             }
         };
 
+        var existingUsersCount = await db.Users.CountAsync(ct);
         var alreadyInitiallySeeded = await db.AccountAuditLogs
             .AnyAsync(a => a.Action == "INITIAL_EMPLOYEES_SEEDED", ct);
 
-        if (!alreadyInitiallySeeded)
+        if (existingUsersCount == 0)
         {
+            if (alreadyInitiallySeeded)
+            {
+                logger.LogWarning("[SECURITY] Users table is EMPTY even though INITIAL_EMPLOYEES_SEEDED exists in AccountAuditLogs (likely schema-only DB recreation or accidental data loss). Recovering baseline employee accounts with MustChangePassword=true.");
+            }
+
             var createdUsers = new List<string>();
             foreach (var emp in realEmployees)
             {
@@ -4375,18 +4408,18 @@ IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = '2026
                 ActorName = "System Startup",
                 TargetUsername = "ALL_INITIAL_EMPLOYEES",
                 TargetName = "8 Real Employee Accounts",
-                Action = "INITIAL_EMPLOYEES_SEEDED",
+                Action = alreadyInitiallySeeded ? "BASELINE_EMPLOYEES_RECOVERED" : "INITIAL_EMPLOYEES_SEEDED",
                 Details = createdUsers.Count > 0
-                    ? $"Initialized accounts with MustChangePassword=true: {string.Join(", ", createdUsers)}"
+                    ? $"{(alreadyInitiallySeeded ? "Recovered" : "Initialized")} baseline accounts with MustChangePassword=true: {string.Join(", ", createdUsers)}"
                     : "Verified initial employee accounts already present.",
                 Timestamp = DateTime.UtcNow
             }, ct);
             await db.SaveChangesAsync(ct);
-            logger.LogInformation("[SEED] Initial real employee accounts verified/provisioned ({CreatedCount} created).", createdUsers.Count);
+            logger.LogInformation("[SEED] Baseline employee accounts verified/provisioned ({CreatedCount} created, recovery={IsRecovery}).", createdUsers.Count, alreadyInitiallySeeded);
         }
         else
         {
-            // On subsequent restarts/deployments: NEVER duplicate accounts, recreate deleted users, or reset passwords.
+            // On subsequent restarts/deployments: NEVER duplicate accounts, recreate deleted/renamed users, or reset passwords.
             // Only ensure Department/Status metadata is populated if empty.
             var usersMissingDept = await db.Users
                 .Where(u => string.IsNullOrEmpty(u.Department) || string.IsNullOrEmpty(u.Status))
@@ -4401,6 +4434,17 @@ IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = '2026
                         u.Status = u.IsSuspended ? "Suspended" : (u.IsActive ? "Active" : "Inactive");
                 }
                 await db.SaveChangesAsync(ct);
+            }
+
+            var hasActiveIt = await db.Users.AsNoTracking()
+                .AnyAsync(u => u.Role.ToUpper() == AppRoles.IT && u.IsActive && !u.IsSuspended, ct);
+            if (!hasActiveIt)
+            {
+                logger.LogWarning("[SECURITY] Users table has {Count} account(s), but NO active, non-suspended IT administrator account was found. Verify IT account status immediately.", existingUsersCount);
+            }
+            else
+            {
+                logger.LogInformation("[SEED] Users table already populated ({Count} accounts); preserving existing accounts, roles, and passwords.", existingUsersCount);
             }
         }
     }
