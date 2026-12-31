@@ -104,7 +104,10 @@
         }
       });
       document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') this.closeMaterialDropdown();
+        if (e.key === 'Escape') {
+          this.closeMaterialDropdown();
+          if (this.modalBackdrop?.style.display === 'flex') this.closeModal();
+        }
       });
 
       this.histSearch?.addEventListener('input', this.debounce(() => this.loadHistory(), 250));
@@ -1120,7 +1123,7 @@
     static openCompleteReviewModal(shipment) {
       if (!this.modalBackdrop || !this.modalTitle || !this.modalBody || !this.modalFoot) return;
 
-      this.modalTitle.textContent = `مراجعة وتأكيد إنهاء فحص الشحنة: ${shipment.shipmentReference || shipment.shipmentNumber}`;
+      this.modalTitle.innerHTML = `مراجعة وتأكيد إنهاء فحص الشحنة: <span dir="ltr" style="white-space:nowrap; unicode-bidi:isolate;">${this.esc(shipment.shipmentReference || shipment.shipmentNumber)}</span>`;
       const allB = shipment.batches || [];
       const rows = allB.map((b, i) => {
         const testCells = MANDATORY_TESTS.map(def => {
@@ -1175,34 +1178,51 @@
         <button type="button" class="qoc-btn qoc-btn-success" id="qoc-confirm-complete-btn">تأكيد وإنهاء فحص الشحنة</button>
       `;
 
+      let isSubmittingComplete = false;
       document.getElementById('qoc-confirm-cancel-btn')?.addEventListener('click', () => this.closeModal());
       document.getElementById('qoc-confirm-complete-btn')?.addEventListener('click', async () => {
+        if (isSubmittingComplete) return;
         const confirmBtn = document.getElementById('qoc-confirm-complete-btn');
-        if (confirmBtn) confirmBtn.disabled = true;
+        isSubmittingComplete = true;
+        if (confirmBtn) {
+          confirmBtn.disabled = true;
+          confirmBtn.textContent = '⏳ جاري إنهاء الفحص...';
+        }
         try {
           const res = await window.ChatApi.completeQocShipment(shipment.id);
-          this.closeModal();
           if (res && res.success && res.data) {
+            this.closeModal();
             this._lastLocalMutationAt = Date.now();
             this.showAlert('success', res.message || 'تم إنهاء فحص الشحنة وإرسالها للمستودعات بنجاح.');
             this.activeShipment = res.data;
             await Promise.all([this.loadStats(), this.loadShipments(res.data.id)]);
             window.dispatchEvent(new CustomEvent('facestone:warehouse-inventory-changed'));
           } else {
+            if (confirmBtn) {
+              confirmBtn.disabled = false;
+              confirmBtn.textContent = 'تأكيد وإنهاء فحص الشحنة';
+            }
             this.showAlert('error', res?.message || 'تعذر إنهاء فحص الشحنة.');
           }
         } catch (err) {
-          this.closeModal();
+          if (confirmBtn) {
+            confirmBtn.disabled = false;
+            confirmBtn.textContent = 'تأكيد وإنهاء فحص الشحنة';
+          }
           this.showAlert('error', err.message || 'حدث خطأ أثناء إنهاء فحص الشحنة.');
+        } finally {
+          isSubmittingComplete = false;
         }
       });
 
+      this.modalBody.scrollTop = 0;
       this.modalBackdrop.style.display = 'flex';
+      document.body.classList.add('qoc-modal-open');
     }
 
     static openShipmentDetailsModal(shipment) {
       if (!this.modalBackdrop || !this.modalTitle || !this.modalBody || !this.modalFoot) return;
-      this.modalTitle.textContent = `تفاصيل شحنة ضبط الجودة: ${shipment.shipmentReference || shipment.shipmentNumber}`;
+      this.modalTitle.innerHTML = `تفاصيل شحنة ضبط الجودة: <span dir="ltr" style="white-space:nowrap; unicode-bidi:isolate;">${this.esc(shipment.shipmentReference || shipment.shipmentNumber)}</span>`;
       const allB = shipment.batches || [];
       const rows = allB.map((b, i) => {
         const tests = MANDATORY_TESTS.map(def => {
@@ -1215,7 +1235,7 @@
         return `
           <tr>
             <td style="font-family:monospace; font-weight:900;">${this.esc(b.batchNumber)}${idxTag}</td>
-            <td>${this.esc(b.materialName || 'غير محدد')}</td>
+            <td class="qoc-mat-col">${this.esc(b.materialName || 'غير محدد')}</td>
             ${tests}
             <td>${this.renderBatchStatusBadge(b.inspectionStatus)}</td>
             <td>${b.isImportedToWarehouse ? `<span class="qoc-badge qoc-badge-completed">مستورد (${b.warehouseInitialQuantity != null ? Number(b.warehouseInitialQuantity).toFixed(3) + ' كجم' : ''})</span>` : '—'}</td>
@@ -1263,11 +1283,14 @@
         this.renderShipmentWorkspace();
       });
 
+      this.modalBody.scrollTop = 0;
       this.modalBackdrop.style.display = 'flex';
+      document.body.classList.add('qoc-modal-open');
     }
 
     static closeModal() {
       if (this.modalBackdrop) this.modalBackdrop.style.display = 'none';
+      document.body.classList.remove('qoc-modal-open');
     }
 
     static async loadHistory() {

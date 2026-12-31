@@ -839,7 +839,14 @@ body.fs-xmas-snow-paused .fs-xmas-snow-layer {
 .qoc-modal-head,
 .finance-modal-header,
 .storage-modal-header,
-.prd-modal-header,
+.prd-modal-header {
+  background:
+    radial-gradient(circle at 12% 20%, rgba(185, 28, 28, 0.25), transparent 45%),
+    linear-gradient(135deg, #062119 0%, #0B3D2E 100%) !important;
+  border-bottom: 3.5px solid transparent !important;
+  border-image: var(--fs-xmas-candy-border) 1 !important;
+  color: #FFFFFF !important;
+}
 .it-btn-danger,
 #btn-it-open-clear-all,
 #it-clear-all-confirm-btn,
