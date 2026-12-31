@@ -363,11 +363,40 @@
       });
 
       this.txTbody?.addEventListener('click', (e) => {
+        const delBtn = e.target.closest('button[data-tx-delete-key]');
+        if (delBtn) {
+          e.stopPropagation();
+          const delKey = delBtn.getAttribute('data-tx-delete-key');
+          if (delKey) this.openDeleteTxModal(delKey);
+          return;
+        }
         const row = e.target.closest('tr[data-tx-key]');
         if (!row) return;
         const key = row.getAttribute('data-tx-key');
         if (key) this.openTransactionDrawer(key);
       });
+
+      document.getElementById('it-tx-drawer-delete-btn')?.addEventListener('click', () => {
+        if (this.activeTxDetail?.key) this.openDeleteTxModal(this.activeTxDetail.key);
+      });
+
+      // Clear All Website Data & Backups controls
+      document.getElementById('btn-it-open-clear-all')?.addEventListener('click', () => this.openClearAllModal());
+      document.getElementById('it-clear-all-close')?.addEventListener('click', () => this.closeModal('it-clear-all-modal'));
+      document.getElementById('it-clear-all-cancel')?.addEventListener('click', () => this.closeModal('it-clear-all-modal'));
+      document.getElementById('it-clear-all-phrase')?.addEventListener('input', () => this.syncClearAllConfirmState());
+      document.getElementById('it-clear-all-final-chk')?.addEventListener('change', () => this.syncClearAllConfirmState());
+      document.getElementById('it-clear-all-confirm-btn')?.addEventListener('click', () => this.executeClearAllData());
+
+      document.getElementById('btn-it-open-backups')?.addEventListener('click', () => this.openBackupsModal());
+      document.getElementById('it-backups-close')?.addEventListener('click', () => this.closeModal('it-backups-modal'));
+      document.getElementById('it-backups-ok')?.addEventListener('click', () => this.closeModal('it-backups-modal'));
+
+      // Individual Transaction Delete Modal controls
+      document.getElementById('it-tx-delete-close')?.addEventListener('click', () => this.closeModal('it-tx-delete-modal'));
+      document.getElementById('it-tx-delete-cancel')?.addEventListener('click', () => this.closeModal('it-tx-delete-modal'));
+      document.getElementById('it-tx-delete-confirm-chk')?.addEventListener('change', () => this.syncDeleteTxConfirmState());
+      document.getElementById('it-tx-delete-confirm-btn')?.addEventListener('click', () => this.executeDeleteTransaction());
 
       document.getElementById('it-tx-drawer-close')?.addEventListener('click', () => this.closeTransactionDrawer());
       this.txDrawerBackdrop?.addEventListener('click', (e) => {
@@ -375,7 +404,10 @@
       });
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
-          if (this.attPreviewModal?.style.display === 'flex') this.closePreviewModal();
+          if (document.getElementById('it-tx-delete-modal')?.style.display === 'flex') this.closeModal('it-tx-delete-modal');
+          else if (document.getElementById('it-clear-all-modal')?.style.display === 'flex') this.closeModal('it-clear-all-modal');
+          else if (document.getElementById('it-backups-modal')?.style.display === 'flex') this.closeModal('it-backups-modal');
+          else if (this.attPreviewModal?.style.display === 'flex') this.closePreviewModal();
           else if (this.txDrawerBackdrop?.classList.contains('open')) this.closeTransactionDrawer();
         }
       });
@@ -453,7 +485,7 @@
 
     async loadTransactions(refreshDropdowns = false) {
       if (!this.txTbody) return;
-      this.txTbody.innerHTML = '<tr><td colspan="12" style="text-align:center; padding:2rem; color:#64748B;">جاري تحميل جميع العمليات من كافة الأقسام...</td></tr>';
+      this.txTbody.innerHTML = '<tr><td colspan="13" style="text-align:center; padding:2rem; color:#64748B;">جاري تحميل جميع العمليات من كافة الأقسام...</td></tr>';
       try {
         const res = await window.ChatApi.getItTransactions({
           search: this.txSearch?.value || '',
@@ -472,7 +504,7 @@
           pageSize: Number(this.txPageSize?.value || 25)
         });
         if (!res || !res.success || !res.data) {
-          this.txTbody.innerHTML = `<tr><td colspan="12" style="text-align:center; padding:2rem; color:#DC2626;">${this.escape(res?.message || 'تعذر تحميل سجل العمليات.')}</td></tr>`;
+          this.txTbody.innerHTML = `<tr><td colspan="13" style="text-align:center; padding:2rem; color:#DC2626;">${this.escape(res?.message || 'تعذر تحميل سجل العمليات.')}</td></tr>`;
           return;
         }
         const d = res.data;
@@ -498,7 +530,7 @@
         this.renderTransactionsTable();
       } catch (err) {
         console.error('[IT Transactions] Error:', err);
-        this.txTbody.innerHTML = '<tr><td colspan="12" style="text-align:center; padding:2rem; color:#DC2626;">حدث خطأ أثناء الاتصال بالخادم.</td></tr>';
+        this.txTbody.innerHTML = '<tr><td colspan="13" style="text-align:center; padding:2rem; color:#DC2626;">حدث خطأ أثناء الاتصال بالخادم.</td></tr>';
       }
     }
 
@@ -533,7 +565,7 @@
     renderTransactionsTable() {
       if (!this.txTbody) return;
       if (!this.txItems.length) {
-        this.txTbody.innerHTML = '<tr><td colspan="12" style="text-align:center; padding:2.5rem; color:#64748B;">لا توجد عمليات مطابقة لمعايير البحث الحالية.</td></tr>';
+        this.txTbody.innerHTML = '<tr><td colspan="13" style="text-align:center; padding:2.5rem; color:#64748B;">لا توجد عمليات مطابقة لمعايير البحث الحالية.</td></tr>';
         return;
       }
       this.txTbody.innerHTML = this.txItems.map(it => {
@@ -555,6 +587,9 @@
             <td>${this.txStatusBadgeHtml(it.status, it.statusAr)}</td>
             <td style="white-space:nowrap; font-size:0.78rem; color:#475569;">${this.escape(this.formatDateTime(it.createdAt))}</td>
             <td style="text-align:center;">${attBadge}</td>
+            <td class="it-tx-sticky-action" style="white-space:nowrap; text-align:center;">
+              <button type="button" class="it-action-btn" data-tx-delete-key="${this.escape(it.key)}" style="background:#FEF2F2; border-color:#FCA5A5; color:#B91C1C; font-weight:800; padding:4px 9px; font-size:0.76rem;" title="حذف هذه العملية">🗑️ حذف العملية</button>
+            </td>
           </tr>
         `;
       }).join('');
@@ -567,6 +602,8 @@
       document.getElementById('it-tx-drawer-id').textContent = '...';
       document.getElementById('it-tx-drawer-title').textContent = 'جاري التحميل...';
       document.getElementById('it-tx-drawer-subtitle').textContent = '';
+      const drwDelBtn = document.getElementById('it-tx-drawer-delete-btn');
+      if (drwDelBtn) drwDelBtn.style.display = 'none';
 
       try {
         const res = await window.ChatApi.getItTransactionDetail(key);
@@ -576,6 +613,8 @@
         }
         const tx = res.data;
         this.activeTxDetail = tx;
+        const drwDelBtn = document.getElementById('it-tx-drawer-delete-btn');
+        if (drwDelBtn) drwDelBtn.style.display = 'inline-flex';
 
         document.getElementById('it-tx-drawer-id').textContent = tx.transactionId;
         document.getElementById('it-tx-drawer-title').textContent = tx.transactionTypeAr;
@@ -722,6 +761,320 @@
     closeTransactionDrawer() {
       this.txDrawerBackdrop?.classList.remove('open');
       this.activeTxDetail = null;
+      const drwDelBtn = document.getElementById('it-tx-drawer-delete-btn');
+      if (drwDelBtn) drwDelBtn.style.display = 'none';
+    }
+
+    // =========================================================================
+    // CLEAR ALL WEBSITE OPERATIONAL DATA & BACKUPS
+    // =========================================================================
+
+    async openClearAllModal() {
+      const modal = document.getElementById('it-clear-all-modal');
+      const loading = document.getElementById('it-clear-all-loading');
+      const content = document.getElementById('it-clear-all-content');
+      const errBox = document.getElementById('it-clear-all-error');
+      const resBox = document.getElementById('it-clear-all-result');
+      const phraseEl = document.getElementById('it-clear-all-phrase');
+      const finalChk = document.getElementById('it-clear-all-final-chk');
+      const bakChk = document.getElementById('it-clear-all-backup-chk');
+      const reasonEl = document.getElementById('it-clear-all-reason');
+      if (!modal) return;
+
+      modal.style.display = 'flex';
+      if (loading) loading.style.display = 'block';
+      if (content) content.style.display = 'none';
+      if (errBox) { errBox.style.display = 'none'; errBox.textContent = ''; }
+      if (resBox) { resBox.style.display = 'none'; resBox.innerHTML = ''; }
+      if (phraseEl) phraseEl.value = '';
+      if (finalChk) finalChk.checked = false;
+      if (bakChk) bakChk.checked = true;
+      if (reasonEl) reasonEl.value = '';
+      this.syncClearAllConfirmState();
+
+      try {
+        const res = await window.ChatApi.getItClearDataPreview();
+        if (!res || !res.success || !res.data) {
+          if (loading) loading.style.display = 'none';
+          if (errBox) { errBox.textContent = res?.message || 'تعذر تحميل ملخص البيانات.'; errBox.style.display = 'block'; }
+          return;
+        }
+        const d = res.data;
+        const totalBadge = document.getElementById('it-clear-all-total-badge');
+        const filesBadge = document.getElementById('it-clear-all-files-badge');
+        const catWrap = document.getElementById('it-clear-all-categories');
+        const presWrap = document.getElementById('it-clear-all-preserved');
+        const bakNote = document.getElementById('it-clear-all-backup-note');
+
+        if (totalBadge) totalBadge.textContent = `${Number(d.totalRecordsToDelete || 0).toLocaleString('en-US')} سجل تشغيلي`;
+        if (filesBadge) filesBadge.textContent = `${Number(d.attachmentsFilesCount || 0).toLocaleString('en-US')} ملف مرفق`;
+        if (bakNote) bakNote.textContent = d.backupNoteAr || '';
+        if (catWrap) {
+          catWrap.innerHTML = (d.categories || []).map(c => `
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; background:#F8FAFC; border:1px solid #E2E8F0; border-radius:8px; padding:0.55rem 0.75rem;">
+              <div style="min-width:0;">
+                <div style="font-size:0.81rem; font-weight:800; color:#0F172A;">${this.escape(c.categoryAr)}</div>
+                <div style="font-size:0.71rem; color:#64748B;">${this.escape(c.categoryEn)}</div>
+              </div>
+              <span class="it-badge ${c.recordCount > 0 ? 'it-badge-suspended' : 'it-badge-inactive'}" style="flex-shrink:0;">${Number(c.recordCount || 0).toLocaleString('en-US')}</span>
+            </div>
+          `).join('');
+        }
+        if (presWrap) {
+          presWrap.innerHTML = (d.preservedItems || []).map(p => `<li>${this.escape(p)}</li>`).join('');
+        }
+        if (loading) loading.style.display = 'none';
+        if (content) content.style.display = 'block';
+        this.syncClearAllConfirmState();
+      } catch (err) {
+        if (loading) loading.style.display = 'none';
+        if (errBox) { errBox.textContent = 'حدث خطأ أثناء الاتصال بالخادم.'; errBox.style.display = 'block'; }
+      }
+    }
+
+    syncClearAllConfirmState() {
+      const phrase = (document.getElementById('it-clear-all-phrase')?.value || '').trim();
+      const checked = !!document.getElementById('it-clear-all-final-chk')?.checked;
+      const btn = document.getElementById('it-clear-all-confirm-btn');
+      if (!btn) return;
+      const ready = phrase === 'DELETE ALL DATA' && checked && !this._clearAllBusy;
+      btn.disabled = !ready;
+      btn.style.opacity = ready ? '1' : '0.55';
+    }
+
+    async executeClearAllData() {
+      const phrase = (document.getElementById('it-clear-all-phrase')?.value || '').trim();
+      const finalConfirmed = !!document.getElementById('it-clear-all-final-chk')?.checked;
+      const createBackup = !!document.getElementById('it-clear-all-backup-chk')?.checked;
+      const reason = (document.getElementById('it-clear-all-reason')?.value || '').trim();
+      const errBox = document.getElementById('it-clear-all-error');
+      const resBox = document.getElementById('it-clear-all-result');
+      const btn = document.getElementById('it-clear-all-confirm-btn');
+
+      if (phrase !== 'DELETE ALL DATA' || !finalConfirmed || this._clearAllBusy) return;
+      this._clearAllBusy = true;
+      if (errBox) { errBox.style.display = 'none'; errBox.textContent = ''; }
+      if (btn) { btn.disabled = true; btn.style.opacity = '0.7'; btn.textContent = '⏳ جاري النسخ الاحتياطي والمسح...'; }
+
+      try {
+        const res = await window.ChatApi.clearAllItOperationalData({
+          confirmationPhrase: phrase,
+          finalConfirmed,
+          createBackup,
+          reason
+        });
+        if (!res || !res.success || !res.data) {
+          if (errBox) { errBox.textContent = res?.message || 'فشل مسح البيانات.'; errBox.style.display = 'block'; }
+          return;
+        }
+        const d = res.data;
+        if (resBox) {
+          resBox.style.display = 'block';
+          resBox.innerHTML = `
+            <div style="font-weight:900; margin-bottom:4px;">✅ ${this.escape(d.message)}</div>
+            <div style="font-size:0.8rem;">السجلات المحذوفة: <b>${Number(d.totalRecordsDeleted || 0).toLocaleString('en-US')}</b> • ملفات المرفقات المحذوفة: <b>${d.filesDeletedCount || 0}</b></div>
+            ${d.backupCreated && d.backupFileName ? `<div style="margin-top:6px;"><button type="button" class="it-btn-secondary" data-download-backup="${this.escape(d.backupFileName)}" style="padding:4px 10px; font-size:0.78rem;">⬇️ تحميل النسخة الاحتياطية (${this.escape(d.backupFileName)})</button></div>` : ''}
+          `;
+          resBox.querySelector('button[data-download-backup]')?.addEventListener('click', (e) => {
+            this.downloadBackupFile(e.currentTarget.getAttribute('data-download-backup'));
+          });
+        }
+        document.getElementById('it-clear-all-content').style.display = 'none';
+        this.notify(d.message, 'success');
+        await Promise.all([
+          this.loadUsers(),
+          this.loadAuditLogs(),
+          this.refreshTransactionsCardBadge(),
+          this.checkCompanyAttachmentsCard()
+        ]);
+      } catch (err) {
+        if (errBox) { errBox.textContent = 'حدث خطأ أثناء تنفيذ المسح. تم حماية قاعدة البيانات.'; errBox.style.display = 'block'; }
+      } finally {
+        this._clearAllBusy = false;
+        if (btn) btn.textContent = '🗑️ تأكيد مسح جميع البيانات';
+        this.syncClearAllConfirmState();
+      }
+    }
+
+    async openBackupsModal() {
+      const modal = document.getElementById('it-backups-modal');
+      const body = document.getElementById('it-backups-list-body');
+      if (!modal || !body) return;
+      modal.style.display = 'flex';
+      body.innerHTML = '<div style="text-align:center; padding:1.5rem; color:#64748B;">جاري تحميل النسخ الاحتياطية...</div>';
+      try {
+        const res = await window.ChatApi.getItDataBackups();
+        const items = (res && res.success && Array.isArray(res.data)) ? res.data : [];
+        if (items.length === 0) {
+          body.innerHTML = '<div style="text-align:center; padding:1.75rem; color:#64748B;">لا توجد نسخ احتياطية مسجلة حتى الآن.</div>';
+          return;
+        }
+        body.innerHTML = items.map(b => `
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; border:1px solid #E2E8F0; border-radius:9px; padding:0.7rem 0.85rem; margin-bottom:0.55rem; background:#F8FAFC;">
+            <div style="min-width:0;">
+              <div style="font-family:monospace; font-size:0.8rem; font-weight:800; color:#0F172A; word-break:break-all;">${this.escape(b.fileName)}</div>
+              <div style="font-size:0.74rem; color:#64748B; margin-top:2px;">${this.escape(this.formatDateTime(b.createdAtUtc))} • ${this.escape(this.formatFileSize(b.fileSizeBytes))}</div>
+            </div>
+            <button type="button" class="it-btn-secondary" data-download-backup="${this.escape(b.fileName)}" style="flex-shrink:0; font-size:0.78rem;">⬇️ تحميل</button>
+          </div>
+        `).join('');
+        body.querySelectorAll('button[data-download-backup]').forEach(btn => {
+          btn.addEventListener('click', () => this.downloadBackupFile(btn.getAttribute('data-download-backup')));
+        });
+      } catch {
+        body.innerHTML = '<div style="text-align:center; padding:1.5rem; color:#DC2626;">تعذر تحميل قائمة النسخ الاحتياطية.</div>';
+      }
+    }
+
+    async downloadBackupFile(fileName) {
+      if (!fileName) return;
+      try {
+        const blob = await window.ChatApi.fetchCompanyAttachmentBlob(`/api/it-admin/data/backups/${encodeURIComponent(fileName)}/download`);
+        if (!blob) { this.notify('تعذر تحميل النسخة الاحتياطية.', 'error'); return; }
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+      } catch {
+        this.notify('حدث خطأ أثناء تحميل ملف النسخة الاحتياطية.', 'error');
+      }
+    }
+
+    // =========================================================================
+    // INDIVIDUAL TRANSACTION DELETION
+    // =========================================================================
+
+    async openDeleteTxModal(key) {
+      const modal = document.getElementById('it-tx-delete-modal');
+      const loading = document.getElementById('it-tx-delete-loading');
+      const content = document.getElementById('it-tx-delete-content');
+      const errBox = document.getElementById('it-tx-delete-error');
+      const blockedBox = document.getElementById('it-tx-delete-blocked');
+      const confirmArea = document.getElementById('it-tx-delete-confirm-area');
+      const chk = document.getElementById('it-tx-delete-confirm-chk');
+      const reasonEl = document.getElementById('it-tx-delete-reason');
+      if (!modal) return;
+
+      this._pendingDeleteTxKey = key;
+      this._pendingDeleteCanDelete = false;
+      modal.style.display = 'flex';
+      if (loading) loading.style.display = 'block';
+      if (content) content.style.display = 'none';
+      if (errBox) { errBox.style.display = 'none'; errBox.textContent = ''; }
+      if (blockedBox) { blockedBox.style.display = 'none'; blockedBox.textContent = ''; }
+      if (chk) chk.checked = false;
+      if (reasonEl) reasonEl.value = '';
+      this.syncDeleteTxConfirmState();
+
+      try {
+        const res = await window.ChatApi.getItTransactionDeletePreview(key);
+        if (!res || !res.success || !res.data) {
+          if (loading) loading.style.display = 'none';
+          if (errBox) { errBox.textContent = res?.message || 'تعذر فحص العملية.'; errBox.style.display = 'block'; }
+          return;
+        }
+        const p = res.data;
+        this._pendingDeleteCanDelete = !!p.canDelete;
+
+        const sumEl = document.getElementById('it-tx-delete-summary');
+        if (sumEl) {
+          sumEl.innerHTML = `
+            <div><b>معرف العملية:</b> <span style="font-family:monospace;">${this.escape(p.transactionId)}</span></div>
+            <div><b>نوع العملية:</b> ${this.escape(p.transactionTypeAr)}</div>
+            <div><b>القسم:</b> ${this.escape(p.departmentAr)} • <b>الموظف:</b> ${this.escape(p.employee || '—')}</div>
+            <div><b>الرقم المرجعي:</b> <span style="font-family:monospace;">${this.escape(p.referenceNumber || '—')}</span> • <b>التاريخ:</b> ${this.escape(this.formatDateTime(p.createdAt))}</div>
+            <div><b>المرفقات المرتبطة:</b> ${p.attachmentsCount || 0}</div>
+          `;
+        }
+
+        const affWrap = document.getElementById('it-tx-delete-affected-wrap');
+        const affList = document.getElementById('it-tx-delete-affected-list');
+        if (affWrap && affList) {
+          if (Array.isArray(p.affectedRecords) && p.affectedRecords.length > 0) {
+            affWrap.style.display = 'block';
+            affList.innerHTML = p.affectedRecords.map(r =>
+              `<span class="it-badge it-badge-suspended">${this.escape(r.label)}: ${r.count}</span>`
+            ).join('');
+          } else {
+            affWrap.style.display = 'none';
+          }
+        }
+
+        const warnBox = document.getElementById('it-tx-delete-warnings');
+        if (warnBox) {
+          if (Array.isArray(p.warnings) && p.warnings.length > 0) {
+            warnBox.style.display = 'block';
+            warnBox.innerHTML = p.warnings.map(w => `<div>⚠️ ${this.escape(w)}</div>`).join('');
+          } else {
+            warnBox.style.display = 'none';
+          }
+        }
+
+        if (!p.canDelete) {
+          if (blockedBox) { blockedBox.textContent = p.blockingReason || 'لا يمكن حذف هذه العملية حالياً لوجود سجلات تابعة.'; blockedBox.style.display = 'block'; }
+          if (confirmArea) confirmArea.style.display = 'none';
+        } else {
+          if (blockedBox) blockedBox.style.display = 'none';
+          if (confirmArea) confirmArea.style.display = 'block';
+        }
+
+        if (loading) loading.style.display = 'none';
+        if (content) content.style.display = 'block';
+        this.syncDeleteTxConfirmState();
+      } catch {
+        if (loading) loading.style.display = 'none';
+        if (errBox) { errBox.textContent = 'حدث خطأ أثناء الاتصال بالخادم.'; errBox.style.display = 'block'; }
+      }
+    }
+
+    syncDeleteTxConfirmState() {
+      const chk = !!document.getElementById('it-tx-delete-confirm-chk')?.checked;
+      const btn = document.getElementById('it-tx-delete-confirm-btn');
+      if (!btn) return;
+      const ready = !!this._pendingDeleteCanDelete && chk && !this._deleteTxBusy;
+      btn.disabled = !ready;
+      btn.style.opacity = ready ? '1' : '0.55';
+    }
+
+    async executeDeleteTransaction() {
+      const key = this._pendingDeleteTxKey;
+      if (!key || !this._pendingDeleteCanDelete || this._deleteTxBusy) return;
+      const chk = !!document.getElementById('it-tx-delete-confirm-chk')?.checked;
+      if (!chk) return;
+
+      const reason = (document.getElementById('it-tx-delete-reason')?.value || '').trim();
+      const errBox = document.getElementById('it-tx-delete-error');
+      const btn = document.getElementById('it-tx-delete-confirm-btn');
+      this._deleteTxBusy = true;
+      if (errBox) { errBox.style.display = 'none'; errBox.textContent = ''; }
+      if (btn) { btn.disabled = true; btn.style.opacity = '0.7'; btn.textContent = '⏳ جاري الحذف...'; }
+
+      try {
+        const res = await window.ChatApi.deleteItTransaction(key, { confirmed: true, reason });
+        if (!res || !res.success) {
+          if (errBox) { errBox.textContent = res?.message || 'تعذر حذف العملية.'; errBox.style.display = 'block'; }
+          return;
+        }
+        this.notify(res.message || 'تم حذف العملية بنجاح.', 'success');
+        this.closeModal('it-tx-delete-modal');
+        if (this.activeTxDetail?.key === key) this.closeTransactionDrawer();
+        await Promise.all([
+          this.loadTransactions(true),
+          this.refreshTransactionsCardBadge(),
+          this.loadAuditLogs(),
+          this.checkCompanyAttachmentsCard()
+        ]);
+      } catch {
+        if (errBox) { errBox.textContent = 'حدث خطأ أثناء تنفيذ الحذف.'; errBox.style.display = 'block'; }
+      } finally {
+        this._deleteTxBusy = false;
+        if (btn) btn.textContent = '🗑️ حذف العملية نهائياً';
+        this.syncDeleteTxConfirmState();
+      }
     }
 
     async showAttachmentsView(pushRoute = true) {

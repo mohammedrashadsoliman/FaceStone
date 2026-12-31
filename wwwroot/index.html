@@ -46,7 +46,7 @@
   <!-- Unified FaceStone Industrial Enterprise Theme (Loaded LAST) -->
   <link rel="stylesheet" href="/css/facestone-theme.css?v=20261228_v3">
   <!-- Seasonal Christmas Festive Layer -->
-  <link rel="stylesheet" href="/css/facestone-christmas.css?v=20261229_xmas_v3">
+  <link rel="stylesheet" href="/css/facestone-christmas.css?v=20261231_itdel_v2">
 </head>
 <body>
 
@@ -615,6 +615,39 @@
         </div>
       </div>
 
+      <!-- Dedicated Destructive Action Card: Clear All Website Operational Data (IT Admin Only) -->
+      <div class="it-panel-card" id="card-it-clear-all-data" style="border: 1.5px solid #FCA5A5; background: linear-gradient(135deg, #FFFFFF 0%, #FFFBFB 65%, #FEF2F2 100%);">
+        <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem;">
+          <div style="display: flex; align-items: center; gap: 1rem;">
+            <div style="width: 54px; height: 54px; border-radius: 14px; background: rgba(220, 38, 38, 0.12); color: #991B1B; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+              <svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="3 6 5 6 21 6"/>
+                <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+                <path d="M10 11v6"/>
+                <path d="M14 11v6"/>
+                <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
+              </svg>
+            </div>
+            <div>
+              <div style="display: flex; align-items: center; gap: 0.65rem; flex-wrap: wrap;">
+                <h2 style="margin: 0; font-size: 1.15rem; font-weight: 900; color: #7F1D1D;">مسح جميع بيانات الموقع — Clear All Website Data</h2>
+                <span class="it-badge it-badge-suspended">إجراء حساس</span>
+                <span class="it-badge" style="background: #DCFCE7; color: #166534;">يحفظ المستخدمين والصلاحيات</span>
+              </div>
+              <p style="margin: 4px 0 0; font-size: 0.84rem; color: #7F1D1D;">
+                يمسح كافة البيانات التشغيلية والحركات والمرفقات عبر جميع الأقسام بعد إنشاء نسخة احتياطية مضغوطة وتأكيد عبارة الأمان، مع الإبقاء الكامل على حسابات المستخدمين والأدوار والإعدادات الأساسية.
+              </p>
+            </div>
+          </div>
+          <div style="display: flex; align-items: center; gap: 0.55rem; flex-wrap: wrap;">
+            <button type="button" class="it-btn-secondary" id="btn-it-open-backups" style="border-color:#CBD5E1; color:#334155;">📦 النسخ الاحتياطية</button>
+            <button type="button" class="it-btn-primary" id="btn-it-open-clear-all" style="background: #B91C1C; border-color: #991B1B; padding: 0.65rem 1.25rem;">
+              <span>🗑️ مسح جميع بيانات الموقع</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
       <!-- Employee Accounts Management Table -->
       <div class="it-panel-card">
         <div class="it-toolbar">
@@ -703,8 +736,8 @@
               <p style="margin: 3px 0 0; font-size: 0.82rem; color: #64748B;">اضغط على أي عملية لعرض تفاصيلها الكاملة، السجلات المرتبطة، والمرفقات الخاصة بها (معاينة وتحميل).</p>
             </div>
           </div>
-          <div style="display: flex; align-items: center; gap: 0.6rem;">
-            <span class="it-badge it-badge-active">للقراءة فقط (Admin / IT)</span>
+          <div style="display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap;">
+            <span class="it-badge" style="background:#EEF2FF; color:#1E40AF;">إدارة العمليات (Admin / IT)</span>
             <button type="button" class="it-btn-secondary" id="it-tx-btn-refresh">🔄 تحديث السجل</button>
           </div>
         </div>
@@ -767,10 +800,11 @@
                   <th>الحالة</th>
                   <th>التاريخ والوقت</th>
                   <th>المرفقات</th>
+                  <th class="it-tx-sticky-action">الإجراءات</th>
                 </tr>
               </thead>
               <tbody id="it-tx-tbody">
-                <tr><td colspan="12" style="text-align:center; padding:2rem; color:#64748B;">جاري تحميل سجل العمليات...</td></tr>
+                <tr><td colspan="13" style="text-align:center; padding:2rem; color:#64748B;">جاري تحميل سجل العمليات...</td></tr>
               </tbody>
             </table>
           </div>
@@ -801,12 +835,15 @@
               <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:4px;">
                 <span id="it-tx-drawer-id" style="font-family:monospace; background:#FACC15; color:#0F2A5C; padding:2px 9px; border-radius:6px; font-weight:900; font-size:0.88rem;"></span>
                 <span id="it-tx-drawer-status" class="it-badge" style="background:#fff; color:#0F2A5C;"></span>
-                <span class="it-badge" style="background:rgba(255,255,255,0.18); color:#fff;">للقراءة فقط</span>
+                <span class="it-badge" style="background:rgba(255,255,255,0.18); color:#fff;">إدارة (Admin / IT)</span>
               </div>
               <h3 id="it-tx-drawer-title" style="margin:0; font-size:1.15rem; font-weight:900;">تفاصيل العملية</h3>
               <div id="it-tx-drawer-subtitle" style="font-size:0.8rem; color:#CBD5E1; margin-top:3px;"></div>
             </div>
-            <button type="button" id="it-tx-drawer-close" class="it-btn-secondary" style="background:rgba(255,255,255,0.16); color:#fff; border-color:rgba(255,255,255,0.3); padding:5px 11px;">✕</button>
+            <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
+              <button type="button" id="it-tx-drawer-delete-btn" class="it-btn-primary" style="display:none; background:#DC2626; border-color:#B91C1C; padding:6px 12px; font-size:0.8rem;">🗑️ حذف العملية</button>
+              <button type="button" id="it-tx-drawer-close" class="it-btn-secondary" style="background:rgba(255,255,255,0.16); color:#fff; border-color:rgba(255,255,255,0.3); padding:5px 11px;">✕</button>
+            </div>
           </div>
           <div class="it-drawer-body" id="it-tx-drawer-body">
             <div style="text-align:center; padding:2rem; color:#64748B;">جاري تحميل التفاصيل والمرفقات...</div>
@@ -1070,6 +1107,121 @@
         <div class="it-modal-footer">
           <button type="button" id="it-delete-cancel" class="it-btn-secondary">إلغاء</button>
           <button type="button" id="it-btn-confirm-delete" class="it-btn-primary" style="background:#DC2626;">حذف الحساب نهائياً</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Clear All Website Data Modal (IT Admin Only) -->
+    <div class="it-modal-backdrop" id="it-clear-all-modal" role="dialog" aria-modal="true">
+      <div class="it-modal-dialog" style="max-width:720px;">
+        <div class="it-modal-header" style="background:linear-gradient(135deg,#7F1D1D 0%,#B91C1C 100%); color:#fff;">
+          <h3 style="margin:0; font-weight:900; color:#fff;">⚠️ مسح جميع بيانات الموقع — Clear All Website Data</h3>
+          <button type="button" id="it-clear-all-close" class="it-btn-secondary" style="background:rgba(255,255,255,0.16); color:#fff; border-color:rgba(255,255,255,0.35); padding:4px 10px;">✕</button>
+        </div>
+        <div class="it-modal-body" style="max-height:70vh; overflow-y:auto;">
+          <div style="background:#FEF2F2; border:1.5px solid #FCA5A5; border-radius:10px; padding:0.85rem 1rem; color:#7F1D1D; font-size:0.85rem; margin-bottom:1rem; line-height:1.6;">
+            <strong>تحذير شديد:</strong> ستؤدي هذه العملية إلى <b>حذف كافة البيانات التشغيلية والحركات والمرفقات</b> الموضحة أدناه من قاعدة البيانات الفعلية نهائياً. لا يمكن التراجع عن الحذف إلا من خلال النسخة الاحتياطية.
+          </div>
+
+          <div id="it-clear-all-loading" style="text-align:center; padding:1.5rem; color:#64748B;">جاري حصر السجلات عبر جميع الأقسام...</div>
+          <div id="it-clear-all-content" style="display:none;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:0.65rem;">
+              <h4 style="margin:0; font-size:0.95rem; font-weight:800; color:#0F172A;">ملخص البيانات التي سيتم حذفها:</h4>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <span class="it-badge it-badge-suspended" id="it-clear-all-total-badge">0 سجل</span>
+                <span class="it-badge it-badge-warn" id="it-clear-all-files-badge">0 ملف مرفق</span>
+              </div>
+            </div>
+            <div id="it-clear-all-categories" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:0.55rem; margin-bottom:1rem;"></div>
+
+            <div style="background:#F0FDF4; border:1px solid #86EFAC; border-radius:10px; padding:0.75rem 0.95rem; margin-bottom:1rem;">
+              <div style="font-weight:800; color:#166534; font-size:0.86rem; margin-bottom:0.35rem;">✓ البيانات التي سيتم الحفاظ عليها ولن تُمس:</div>
+              <ul id="it-clear-all-preserved" style="margin:0; padding-right:1.25rem; font-size:0.8rem; color:#14532D; line-height:1.6;"></ul>
+            </div>
+
+            <div style="background:#EFF6FF; border:1px solid #BFDBFE; border-radius:10px; padding:0.75rem 0.95rem; margin-bottom:1rem;">
+              <label style="display:flex; align-items:flex-start; gap:8px; font-size:0.83rem; font-weight:700; color:#1E3A8A; cursor:pointer;">
+                <input type="checkbox" id="it-clear-all-backup-chk" checked style="margin-top:3px;" />
+                <span>إنشاء نسخة احتياطية مضغوطة تلقائياً (<code dir="ltr">.json.gz</code>) والتحقق من سلامتها قبل بدء المسح (موصى به وإلزامي لسلامة البيانات)</span>
+              </label>
+              <div id="it-clear-all-backup-note" style="font-size:0.76rem; color:#3B82F6; margin-top:4px;"></div>
+            </div>
+
+            <div class="it-form-field">
+              <label for="it-clear-all-reason">سبب تنفيذ العملية (اختياري — يُحفظ في سجل التدقيق الأمني)</label>
+              <input type="text" id="it-clear-all-reason" class="it-input" placeholder="مثال: تنظيف البيانات التجريبية قبل التشغيل الفعلي" />
+            </div>
+
+            <div class="it-form-field">
+              <label for="it-clear-all-phrase">للمتابعة، اكتب عبارة التأكيد التالية حرفياً: <code dir="ltr" style="background:#FEE2E2; color:#991B1B; padding:2px 7px; border-radius:5px; font-weight:900;">DELETE ALL DATA</code></label>
+              <input type="text" id="it-clear-all-phrase" class="it-input" dir="ltr" autocomplete="off" placeholder="DELETE ALL DATA" style="font-family:monospace; font-weight:800;" />
+            </div>
+
+            <label style="display:flex; align-items:center; gap:8px; font-size:0.84rem; font-weight:800; color:#7F1D1D; cursor:pointer; margin-bottom:0.5rem;">
+              <input type="checkbox" id="it-clear-all-final-chk" />
+              <span>أؤكد بشكل نهائي فهمي بأن جميع البيانات التشغيلية المذكورة أعلاه سيتم حذفها.</span>
+            </label>
+          </div>
+
+          <div id="it-clear-all-error" style="display:none; margin-top:0.75rem; background:#FEF2F2; border:1px solid #FCA5A5; color:#991B1B; padding:0.7rem 0.85rem; border-radius:8px; font-size:0.84rem; font-weight:700;"></div>
+          <div id="it-clear-all-result" style="display:none; margin-top:0.75rem; background:#F0FDF4; border:1px solid #86EFAC; color:#166534; padding:0.85rem 1rem; border-radius:10px; font-size:0.85rem;"></div>
+        </div>
+        <div class="it-modal-footer">
+          <button type="button" id="it-clear-all-cancel" class="it-btn-secondary">إلغاء وإغلاق</button>
+          <button type="button" id="it-clear-all-confirm-btn" class="it-btn-primary" disabled style="background:#B91C1C; opacity:0.55;">🗑️ تأكيد مسح جميع البيانات</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pre-Clear Backups Modal (IT Admin Only) -->
+    <div class="it-modal-backdrop" id="it-backups-modal" role="dialog" aria-modal="true">
+      <div class="it-modal-dialog" style="max-width:600px;">
+        <div class="it-modal-header">
+          <h3 style="margin:0; font-weight:800; color:#0F172A;">📦 النسخ الاحتياطية التشغيلية</h3>
+          <button type="button" id="it-backups-close" class="it-btn-secondary" style="padding:4px 10px;">✕</button>
+        </div>
+        <div class="it-modal-body" id="it-backups-list-body" style="max-height:60vh; overflow-y:auto;">
+          <div style="text-align:center; padding:1.5rem; color:#64748B;">جاري التحميل...</div>
+        </div>
+        <div class="it-modal-footer">
+          <button type="button" id="it-backups-ok" class="it-btn-secondary">إغلاق</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Individual Transaction Delete Confirmation Modal (IT Admin Only) -->
+    <div class="it-modal-backdrop" id="it-tx-delete-modal" role="dialog" aria-modal="true" style="z-index:2600;">
+      <div class="it-modal-dialog" style="max-width:540px;">
+        <div class="it-modal-header" style="background:linear-gradient(135deg,#7F1D1D 0%,#B91C1C 100%); color:#fff;">
+          <h3 style="margin:0; font-weight:900; color:#fff;">🗑️ تأكيد حذف العملية</h3>
+          <button type="button" id="it-tx-delete-close" class="it-btn-secondary" style="background:rgba(255,255,255,0.16); color:#fff; border-color:rgba(255,255,255,0.35); padding:4px 10px;">✕</button>
+        </div>
+        <div class="it-modal-body">
+          <div id="it-tx-delete-loading" style="text-align:center; padding:1.5rem; color:#64748B;">جاري فحص السجلات المرتبطة بهذه العملية...</div>
+          <div id="it-tx-delete-content" style="display:none;">
+            <div id="it-tx-delete-summary" style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:10px; padding:0.85rem; margin-bottom:0.85rem; font-size:0.84rem; line-height:1.7;"></div>
+            <div id="it-tx-delete-blocked" style="display:none; background:#FEF2F2; border:1.5px solid #FCA5A5; color:#991B1B; border-radius:10px; padding:0.85rem; margin-bottom:0.85rem; font-size:0.84rem; font-weight:700;"></div>
+            <div id="it-tx-delete-affected-wrap" style="margin-bottom:0.85rem;">
+              <div style="font-size:0.82rem; font-weight:800; color:#334155; margin-bottom:0.35rem;">السجلات التي ستتأثر / تُحذف مع هذه العملية:</div>
+              <div id="it-tx-delete-affected-list" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
+            </div>
+            <div id="it-tx-delete-warnings" style="display:none; background:#FFFBEB; border:1px solid #FCD34D; color:#78350F; border-radius:9px; padding:0.7rem 0.85rem; margin-bottom:0.85rem; font-size:0.8rem;"></div>
+            <div id="it-tx-delete-confirm-area">
+              <div class="it-form-field">
+                <label for="it-tx-delete-reason">سبب الحذف (اختياري — يُسجل في سجل التدقيق)</label>
+                <input type="text" id="it-tx-delete-reason" class="it-input" placeholder="مثال: عملية مكررة أو مدخلة بالخطأ" />
+              </div>
+              <label style="display:flex; align-items:center; gap:8px; font-size:0.84rem; font-weight:800; color:#7F1D1D; cursor:pointer;">
+                <input type="checkbox" id="it-tx-delete-confirm-chk" />
+                <span>أؤكد حذف هذه العملية وسجلاتها التابعة الموضحة أعلاه نهائياً.</span>
+              </label>
+            </div>
+          </div>
+          <div id="it-tx-delete-error" style="display:none; margin-top:0.75rem; background:#FEF2F2; border:1px solid #FCA5A5; color:#991B1B; padding:0.65rem 0.85rem; border-radius:8px; font-size:0.83rem; font-weight:700;"></div>
+        </div>
+        <div class="it-modal-footer">
+          <button type="button" id="it-tx-delete-cancel" class="it-btn-secondary">إلغاء</button>
+          <button type="button" id="it-tx-delete-confirm-btn" class="it-btn-primary" disabled style="background:#DC2626; opacity:0.55;">🗑️ حذف العملية نهائياً</button>
         </div>
       </div>
     </div>
@@ -12726,7 +12878,7 @@
 
   <!-- Real-Time Client Libraries & Application Modules -->
   <script src="/js/signalr.min.js?v=20260927_management"></script>
-  <script src="/js/api.js?v=20261229_motors_v1"></script>
+  <script src="/js/api.js?v=20261231_itdel_v1"></script>
   <script src="/js/map.js?v=20260927_management"></script>
   <script src="/js/realtime.js?v=20261227_qoc_v1"></script>
   <script src="/js/chat-state.js?v=20260927_management"></script>
@@ -12742,8 +12894,8 @@
   <script src="/js/finance.js?v=20261005_redesign"></script>
   <script src="/js/control-monitoring.js?v=20261007_v4"></script>
   <script src="/js/attendance.js?v=20261116_fix"></script>
-  <script src="/js/coordination.js?v=20261122_v1"></script>
-  <script src="/js/it-admin.js?v=20261227_it_tx_v1"></script>
+  <script src="/js/coordination.js?v=20261231_auditfix_v1"></script>
+  <script src="/js/it-admin.js?v=20261231_itdel_v2"></script>
   <script src="/js/mobile-app.js?v=20261217_pwa_v1"></script>
   <script src="/js/christmas-theme.js?v=20261229_xmas_v2"></script>
 </body>

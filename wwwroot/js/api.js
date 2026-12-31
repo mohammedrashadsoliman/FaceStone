@@ -628,6 +628,32 @@ class ChatApi {
     return await this.request(`/api/it-admin/transactions/${encodeURIComponent(key)}`, { method: 'GET' });
   }
 
+  static async getItClearDataPreview() {
+    return await this.request('/api/it-admin/data/clear-all/preview', { method: 'GET' });
+  }
+
+  static async clearAllItOperationalData(payload) {
+    return await this.request('/api/it-admin/data/clear-all', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
+  }
+
+  static async getItDataBackups() {
+    return await this.request('/api/it-admin/data/backups', { method: 'GET' });
+  }
+
+  static async getItTransactionDeletePreview(key) {
+    return await this.request(`/api/it-admin/transactions/${encodeURIComponent(key)}/delete-preview`, { method: 'GET' });
+  }
+
+  static async deleteItTransaction(key, payload = { confirmed: true }) {
+    return await this.request(`/api/it-admin/transactions/${encodeURIComponent(key)}`, {
+      method: 'DELETE',
+      body: JSON.stringify(payload)
+    });
+  }
+
   static async getCompanyAttachments(filters = {}) {
     const params = new URLSearchParams();
     if (filters.search) params.append('search', filters.search);

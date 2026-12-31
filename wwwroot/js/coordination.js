@@ -28,6 +28,20 @@ class CoordinationApp {
     this.loadTasks();
   }
 
+  static updateUserBadge(user) {
+    if (!user) return;
+    const nameEl = document.getElementById('coordination-user-name');
+    const roleEl = document.getElementById('coordination-user-role');
+    const avatarEl = document.getElementById('coordination-user-avatar');
+    const displayName = user.fullName || user.username || 'المنسق';
+    if (nameEl) nameEl.textContent = displayName;
+    if (roleEl) roleEl.textContent = user.department || user.role || 'منسق النظام';
+    if (avatarEl) {
+      const initials = displayName.trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase();
+      avatarEl.textContent = initials || 'FS';
+    }
+  }
+
   static bindEvents() {
     // Search input with debounce
     const searchInput = document.getElementById('coord-filter-search');
