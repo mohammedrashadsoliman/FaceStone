@@ -1,0 +1,697 @@
+/* ==========================================================================
+   FACESTONE RAMADAN THEME — EXECUTIVE FESTIVE EDITION (رمضان كريم 🌙)
+   Coordinated Ramadan palette layered cleanly over facestone-theme.css:
+     • Deep Midnight Blue   (#071326 / #0B1B3A / #122952 / #1A3A6E)
+     • Emerald Green        (#063B2F / #0B4F3F / #106954 / #168268)
+     • Metallic Gold        (#FEF08A / #FACC15 / #F5C400 / #D4A100 / #9E7300)
+     • Warm Cream Canvas    (#FAF6EE / #F2ECE0 / #FFFFFF)
+     • Soft Silver          (#CBD5E1 / #DDE4ED / #E8EDF4)
+   100% non-blocking (pointer-events: none on all decorations), RTL-safe,
+   mobile/PWA responsive, reduced-motion friendly, and hidden in @media print.
+   ========================================================================== */
+
+:root {
+  /* Core Theme Tokens Mapped to Ramadan Palette */
+  --fs-charcoal-950: #061224;
+  --fs-charcoal-900: #0B1B3A;
+  --fs-charcoal-800: #11264D;
+  --fs-charcoal-700: #193666;
+  --fs-charcoal-600: #284B80;
+
+  --fs-ramadan-navy-950: #061224;
+  --fs-ramadan-navy-900: #0B1B3A;
+  --fs-ramadan-navy-800: #11264D;
+  --fs-ramadan-navy-700: #193666;
+
+  --fs-ramadan-emerald-950: #042920;
+  --fs-ramadan-emerald-900: #073D30;
+  --fs-ramadan-emerald-800: #0B4F3F;
+  --fs-ramadan-emerald-700: #106954;
+  --fs-ramadan-emerald-soft: rgba(11, 79, 63, 0.08);
+
+  --fs-ramadan-cream: #FAF6EE;
+  --fs-ramadan-cream-deep: #F1E9D9;
+  --fs-ramadan-silver: #CBD5E1;
+  --fs-ramadan-silver-light: #E8EDF4;
+
+  --fs-gold-300: #FEF08A;
+  --fs-gold-400: #FACC15;
+  --fs-gold-500: #F5C400;
+  --fs-gold-600: #D4A100;
+  --fs-gold-700: #9E7300;
+  --fs-gold-soft: rgba(245, 196, 0, 0.16);
+  --fs-gold-border: rgba(212, 161, 0, 0.52);
+
+  /* Warm Readable Canvas */
+  --fs-bg: #FAF6EE;
+  --fs-bg-deep: #F0E8D8;
+  --fs-surface: #FFFFFF;
+  --fs-surface-muted: #FCF9F2;
+  --fs-border: #E4DCCB;
+  --fs-border-strong: #CEC3AD;
+
+  /* Ramadan Decorative Gradients */
+  --fs-ramadan-ribbon: linear-gradient(90deg, #0B1B3A 0%, #0B1B3A 35%, #0B4F3F 35%, #0B4F3F 68%, #D4A100 68%, #FACC15 100%);
+  --fs-ramadan-sky: radial-gradient(circle at 18% 15%, rgba(250, 204, 21, 0.16), transparent 42%),
+                    radial-gradient(circle at 82% 8%, rgba(16, 105, 84, 0.34), transparent 48%),
+                    linear-gradient(135deg, #071326 0%, #0B1B3A 52%, #073D30 100%);
+  --fs-ramadan-gold-border: linear-gradient(90deg, #9E7300 0%, #FACC15 35%, #FEF08A 50%, #F5C400 70%, #9E7300 100%);
+  --fs-stripe-gradient: var(--fs-ramadan-ribbon);
+  --fs-shadow-ramadan-gold: 0 10px 28px rgba(212, 161, 0, 0.24);
+  --fs-shadow-ramadan-navy: 0 14px 36px rgba(7, 19, 38, 0.22);
+
+  /* Subtle Islamic Geometric Pattern Data URI (tiny lightweight SVG tile) */
+  --fs-ramadan-pattern: url("data:image/svg+xml,%3Csvg width='72' height='72' viewBox='0 0 72 72' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%23D4A100' stroke-width='0.75' opacity='0.14'%3E%3Cpath d='M36 4 L44 28 L68 36 L44 44 L36 68 L28 44 L4 36 L28 28 Z'/%3E%3Ccircle cx='36' cy='36' r='10'/%3E%3Cpath d='M18 18 L54 54 M54 18 L18 54' opacity='0.5'/%3E%3C/g%3E%3C/svg%3E");
+  --fs-ramadan-pattern-dark: url("data:image/svg+xml,%3Csvg width='68' height='68' viewBox='0 0 68 68' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%23FACC15' stroke-width='0.7' opacity='0.11'%3E%3Cpath d='M34 4 L41 27 L64 34 L41 41 L34 64 L27 41 L4 34 L27 27 Z'/%3E%3Ccircle cx='34' cy='34' r='9'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* ==========================================================================
+   1. WARM CREAM NIGHT-GLOW CANVAS & SUBTLE TWINKLING STARS
+   ========================================================================== */
+html, body {
+  background-color: var(--fs-bg) !important;
+  background-image:
+    radial-gradient(circle at 12% 0%, rgba(11, 27, 58, 0.055), transparent 36%),
+    radial-gradient(circle at 88% 4%, rgba(11, 79, 63, 0.065), transparent 40%),
+    radial-gradient(circle at 50% 100%, rgba(212, 161, 0, 0.055), transparent 45%),
+    var(--fs-ramadan-pattern) !important;
+  background-attachment: fixed;
+  overflow-x: clip;
+}
+
+/* Fixed Hanging Lantern & Crescent Garland (Strictly pointer-events: none) */
+.fs-ram-garland-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 58px;
+  pointer-events: none;
+  z-index: 250;
+  overflow: hidden;
+  user-select: none;
+}
+
+.fs-ram-garland-svg {
+  width: 100%;
+  height: 58px;
+  display: block;
+}
+
+@keyframes fsLanternSwing {
+  0%, 100% { transform: rotate(-3.2deg); }
+  50%      { transform: rotate(3.2deg); }
+}
+
+@keyframes fsLanternGlow {
+  0%, 100% { opacity: 0.72; }
+  50%      { opacity: 1; }
+}
+
+@keyframes fsStarTwinkle {
+  0%, 100% { opacity: 0.35; transform: scale(0.9); }
+  50%      { opacity: 1; transform: scale(1.12); }
+}
+
+@keyframes fsCrescentFloat {
+  0%, 100% { transform: translateY(0px); }
+  50%      { transform: translateY(-4px); }
+}
+
+.fs-ram-lantern-item {
+  transform-box: fill-box;
+  transform-origin: top center;
+  animation: fsLanternSwing 4.6s ease-in-out infinite;
+}
+
+.fs-ram-lantern-item:nth-child(2n) { animation-duration: 5.4s; animation-delay: -1.4s; }
+.fs-ram-lantern-item:nth-child(3n) { animation-duration: 6.1s; animation-delay: -2.8s; }
+
+.fs-ram-lantern-glow {
+  animation: fsLanternGlow 3.2s ease-in-out infinite;
+}
+
+.fs-ram-star-dot {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: fsStarTwinkle 3.8s ease-in-out infinite;
+}
+.fs-ram-star-dot:nth-child(2n) { animation-delay: -1.3s; }
+.fs-ram-star-dot:nth-child(3n) { animation-delay: -2.4s; }
+
+/* Ambient Floating Crescent & Stars Layer */
+.fs-ram-ambient-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+  overflow: hidden;
+  user-select: none;
+}
+
+body.fs-ram-decor-paused .fs-ram-ambient-layer,
+body.fs-ram-decor-paused .fs-ram-garland-bar {
+  display: none !important;
+}
+
+.fs-ram-ambient-star {
+  position: absolute;
+  color: #D4A100;
+  opacity: var(--star-opacity, 0.32);
+  animation: fsStarTwinkle var(--star-dur, 4.5s) ease-in-out infinite;
+  animation-delay: var(--star-delay, 0s);
+  will-change: transform, opacity;
+  text-shadow: 0 0 8px rgba(250, 204, 21, 0.55);
+}
+
+.fs-ram-ambient-star.is-silver {
+  color: #94A3B8;
+  text-shadow: 0 0 6px rgba(203, 213, 225, 0.5);
+}
+
+.fs-ram-ambient-star.is-emerald {
+  color: #106954;
+  text-shadow: none;
+}
+
+/* ==========================================================================
+   2. HEADERS, NAVIGATION & TOP BARS
+   ========================================================================== */
+.departments-header,
+.storage-page-header,
+.finance-mgmt-header,
+.qoc-header,
+.lab-header,
+.prd-header,
+.trans-header,
+.mgmt-header,
+.cm-header,
+.att-header,
+.it-header {
+  background:
+    var(--fs-ramadan-pattern-dark),
+    linear-gradient(135deg, #071326 0%, #0B1B3A 56%, #073D30 100%) !important;
+  border-bottom: 3px solid transparent !important;
+  border-image: var(--fs-ramadan-gold-border) 1 !important;
+  box-shadow: 0 8px 26px rgba(7, 19, 38, 0.24) !important;
+}
+
+.departments-header .dept-brand-title,
+.storage-page-header .storage-title,
+.finance-mgmt-header .finance-hub-title,
+.qoc-header .qoc-brand-title {
+  color: #FEF08A !important;
+}
+
+.departments-header .dept-brand-sub,
+.storage-page-header .storage-tag,
+.finance-mgmt-header .finance-hub-subtitle {
+  color: #E2E8F0 !important;
+}
+
+/* User pill inside top bars */
+.user-info-pill,
+.storage-user-pill,
+.finance-hub-user-pill {
+  background: rgba(255, 255, 255, 0.1) !important;
+  border: 1px solid rgba(250, 204, 21, 0.36) !important;
+  backdrop-filter: blur(6px);
+}
+
+.user-avatar-circle,
+.storage-user-avatar,
+.finance-hub-user-avatar {
+  background: linear-gradient(135deg, #FACC15 0%, #D4A100 100%) !important;
+  color: #071326 !important;
+  border: 1.5px solid #FEF08A !important;
+}
+
+.btn-back-departments,
+.finance-btn-nav-primary {
+  background: rgba(255, 255, 255, 0.11) !important;
+  border: 1px solid rgba(250, 204, 21, 0.45) !important;
+  color: #FEF9C3 !important;
+}
+
+.btn-back-departments:hover,
+.finance-btn-nav-primary:hover {
+  background: rgba(250, 204, 21, 0.2) !important;
+  color: #FFFFFF !important;
+}
+
+/* ==========================================================================
+   3. RAMADAN WELCOME HERO BANNER (Main Dashboard)
+   ========================================================================== */
+.fs-hub-hero {
+  position: relative !important;
+  overflow: hidden !important;
+  background:
+    var(--fs-ramadan-pattern-dark),
+    var(--fs-ramadan-sky) !important;
+  border: 1.5px solid rgba(250, 204, 21, 0.42) !important;
+  box-shadow: var(--fs-shadow-ramadan-navy) !important;
+}
+
+.fs-hub-hero::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 4px;
+  background: var(--fs-ramadan-gold-border);
+  pointer-events: none;
+}
+
+.fs-ram-hero-decor {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 0;
+}
+
+.fs-hub-hero > *:not(.fs-ram-hero-decor) {
+  position: relative;
+  z-index: 2;
+}
+
+.fs-ram-hero-crescent {
+  position: absolute;
+  top: 12px;
+  left: 26px;
+  width: 96px;
+  height: 96px;
+  opacity: 0.92;
+  animation: fsCrescentFloat 5.5s ease-in-out infinite;
+  filter: drop-shadow(0 0 18px rgba(250, 204, 21, 0.45));
+}
+
+.fs-ram-hero-character {
+  position: absolute;
+  bottom: -6px;
+  left: 118px;
+  width: 120px;
+  height: 132px;
+  opacity: 0.95;
+  filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.36));
+}
+
+.fs-ram-hero-lanterns-right {
+  position: absolute;
+  top: -2px;
+  right: 18px;
+  width: 130px;
+  height: 110px;
+  opacity: 0.92;
+}
+
+.fs-ram-greeting-box {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 4px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(250, 204, 21, 0.42);
+  border-radius: 14px;
+  padding: 0.65rem 1rem;
+  margin-bottom: 0.75rem;
+  backdrop-filter: blur(6px);
+  max-width: 560px;
+}
+
+.fs-ram-greeting-title {
+  font-size: 1.25rem;
+  font-weight: 900;
+  color: #FEF08A;
+  text-shadow: 0 2px 10px rgba(250, 204, 21, 0.3);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.fs-ram-greeting-sub {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #F1F5F9;
+  line-height: 1.5;
+}
+
+.fs-ram-decor-toggle {
+  background: rgba(250, 204, 21, 0.16);
+  color: #FEF08A;
+  border: 1px solid rgba(250, 204, 21, 0.5);
+  border-radius: 9999px;
+  padding: 5px 12px;
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 0.18s ease, transform 0.15s ease;
+}
+
+.fs-ram-decor-toggle:hover {
+  background: rgba(250, 204, 21, 0.28);
+  transform: translateY(-1px);
+}
+
+/* ==========================================================================
+   4. ALL DEPARTMENT CARDS (Unified Midnight Blue + Emerald + Gold)
+   ========================================================================== */
+#dept-cards-grid .dept-card {
+  position: relative !important;
+  background: linear-gradient(180deg, #FFFFFF 0%, #FCF9F2 100%) !important;
+  border: 1.5px solid #DFD5BF !important;
+  border-top: 4px solid #0B4F3F !important;
+  box-shadow: 0 8px 22px rgba(7, 19, 38, 0.07) !important;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.22s ease !important;
+  overflow: hidden !important;
+}
+
+#dept-cards-grid .dept-card::before {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 4px;
+  background: var(--fs-ramadan-ribbon);
+  pointer-events: none;
+}
+
+#dept-cards-grid .dept-card:hover {
+  transform: translateY(-5px) !important;
+  border-color: #D4A100 !important;
+  box-shadow: 0 18px 36px rgba(7, 19, 38, 0.14), 0 0 0 1px rgba(245, 196, 0, 0.35) !important;
+}
+
+#dept-cards-grid .dept-card-icon,
+#dept-cards-grid .dept-icon-box {
+  background: linear-gradient(135deg, #0B1B3A 0%, #0B4F3F 100%) !important;
+  color: #FEF08A !important;
+  border: 1px solid rgba(250, 204, 21, 0.45) !important;
+  box-shadow: 0 6px 14px rgba(7, 19, 38, 0.18) !important;
+}
+
+#dept-cards-grid .dept-card-title {
+  color: #0B1B3A !important;
+}
+
+#dept-cards-grid .btn-enter-dept {
+  background: linear-gradient(135deg, #0B1B3A 0%, #0B4F3F 100%) !important;
+  color: #FEF08A !important;
+  border: 1px solid rgba(250, 204, 21, 0.45) !important;
+}
+
+#dept-cards-grid .btn-enter-dept:hover {
+  background: linear-gradient(135deg, #D4A100 0%, #FACC15 100%) !important;
+  color: #071326 !important;
+  box-shadow: var(--fs-shadow-ramadan-gold) !important;
+}
+
+.fs-ram-card-ornament {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  width: 34px;
+  height: 34px;
+  opacity: 0.72;
+  pointer-events: none;
+}
+
+/* ==========================================================================
+   5. LOGIN PAGE — RAMADAN WELCOME EXPERIENCE
+   ========================================================================== */
+.auth-modal-backdrop {
+  background:
+    var(--fs-ramadan-pattern-dark),
+    radial-gradient(circle at 20% 20%, rgba(250, 204, 21, 0.12), transparent 40%),
+    radial-gradient(circle at 80% 10%, rgba(16, 105, 84, 0.35), transparent 45%),
+    linear-gradient(145deg, #050F1F 0%, #0B1B3A 55%, #073D30 100%) !important;
+}
+
+.auth-modal-card {
+  background: #FCF9F2 !important;
+  border: 1.5px solid rgba(212, 161, 0, 0.55) !important;
+  box-shadow: 0 28px 65px rgba(0, 0, 0, 0.45) !important;
+}
+
+.auth-modal-header {
+  position: relative !important;
+  overflow: hidden !important;
+  background:
+    var(--fs-ramadan-pattern-dark),
+    var(--fs-ramadan-sky) !important;
+  border-bottom: 3.5px solid transparent !important;
+  border-image: var(--fs-ramadan-gold-border) 1 !important;
+  color: #FFFFFF !important;
+}
+
+.auth-ram-character-wrap {
+  position: absolute;
+  bottom: -6px;
+  left: 12px;
+  width: 78px;
+  height: 86px;
+  pointer-events: none;
+  opacity: 0.94;
+}
+
+.auth-ram-lanterns-wrap {
+  position: absolute;
+  top: -2px;
+  right: 12px;
+  width: 82px;
+  height: 76px;
+  pointer-events: none;
+  opacity: 0.92;
+}
+
+.auth-ram-greeting-pill {
+  position: relative;
+  z-index: 2;
+  margin-top: 10px;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  background: rgba(250, 204, 21, 0.14);
+  border: 1px solid rgba(250, 204, 21, 0.48);
+  color: #FEF08A;
+  border-radius: 12px;
+  padding: 6px 14px;
+  font-size: 0.88rem;
+  font-weight: 900;
+  text-align: center;
+}
+
+.auth-ram-greeting-pill small {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #F1F5F9;
+}
+
+.auth-modal-card .btn-auth-submit,
+.auth-modal-card button[type="submit"] {
+  background: linear-gradient(135deg, #0B1B3A 0%, #0B4F3F 100%) !important;
+  color: #FEF08A !important;
+  border: 1.5px solid rgba(250, 204, 21, 0.55) !important;
+}
+
+.auth-modal-card .btn-auth-submit:hover,
+.auth-modal-card button[type="submit"]:hover {
+  background: linear-gradient(135deg, #D4A100 0%, #FACC15 100%) !important;
+  color: #071326 !important;
+}
+
+/* ==========================================================================
+   6. INTERNAL DEPARTMENT BANNERS, TABLES, MODALS & DRAWERS
+   ========================================================================== */
+.qoc-shipment-banner,
+.finance-mgmt-title-card,
+.storage-hero-banner,
+.coord-hero-card {
+  background:
+    var(--fs-ramadan-pattern-dark),
+    var(--fs-ramadan-sky) !important;
+  border: 1.5px solid rgba(250, 204, 21, 0.35) !important;
+  position: relative;
+  overflow: hidden;
+}
+
+.finance-mgmt-title-card h1,
+.finance-mgmt-title-card .finance-mgmt-title-content h1 {
+  color: #FEF08A !important;
+}
+
+.finance-mgmt-title-card p,
+.finance-mgmt-title-card .finance-mgmt-title-content p {
+  color: #E2E8F0 !important;
+}
+
+.fs-ram-banner-ornament {
+  position: absolute;
+  top: -2px;
+  left: 16px;
+  width: 90px;
+  height: 76px;
+  pointer-events: none;
+  opacity: 0.72;
+  z-index: 0;
+}
+
+.qoc-shipment-number-pill {
+  background: linear-gradient(135deg, #FACC15 0%, #D4A100 100%) !important;
+  color: #071326 !important;
+}
+
+/* Modals & Drawers — Unified Midnight Blue + Emerald + Gold */
+.it-modal-header,
+.qoc-modal-head,
+.finance-modal-header,
+.storage-modal-header,
+.prd-modal-header,
+.coord-modal-head,
+.it-drawer-head,
+.coord-drawer-head,
+.store-issue-drawer-header,
+.storage-drawer-header {
+  background:
+    var(--fs-ramadan-pattern-dark),
+    linear-gradient(135deg, #071326 0%, #0B1B3A 56%, #073D30 100%) !important;
+  border-bottom: 3px solid transparent !important;
+  border-image: var(--fs-ramadan-gold-border) 1 !important;
+  color: #FFFFFF !important;
+}
+
+/* Table headers across departments */
+.qoc-table thead th,
+.coord-sup-table thead th,
+.it-table thead th {
+  background: linear-gradient(135deg, #0B1B3A 0%, #073D30 100%) !important;
+  color: #FEF9C3 !important;
+}
+
+/* Keep ALL destructive IT delete buttons unmistakably ruby red! */
+.it-btn-danger,
+#btn-it-open-clear-all,
+#it-clear-all-confirm-btn,
+#it-tx-drawer-delete-btn,
+#it-tx-delete-confirm-btn {
+  background: linear-gradient(135deg, #991B1B 0%, #DC2626 100%) !important;
+  border: 1.5px solid #FCA5A5 !important;
+  color: #FFFFFF !important;
+}
+
+.it-btn-danger:hover:not(:disabled),
+#btn-it-open-clear-all:hover:not(:disabled),
+#it-clear-all-confirm-btn:hover:not(:disabled),
+#it-tx-drawer-delete-btn:hover:not(:disabled),
+#it-tx-delete-confirm-btn:hover:not(:disabled) {
+  background: linear-gradient(135deg, #7F1D1D 0%, #B91C1C 100%) !important;
+}
+
+#card-it-all-transactions,
+#card-it-all-attachments {
+  border-top: 4px solid #D4A100 !important;
+  background: linear-gradient(135deg, #FFFFFF 0%, #FCF9F2 70%, rgba(11, 79, 63, 0.06) 100%) !important;
+}
+
+/* Primary Buttons across Coordination & Storage */
+.coord-main-card::before,
+.coord-root-card::before {
+  background: var(--fs-ramadan-ribbon) !important;
+}
+
+/* Floating Chat FAB, PWA Install Banner & Mobile Bottom Nav */
+.fs-floating-chat-btn {
+  background: linear-gradient(135deg, #0B1B3A 0%, #0B4F3F 100%) !important;
+  border: 2px solid #FACC15 !important;
+  color: #FEF08A !important;
+  box-shadow: 0 12px 28px rgba(7, 19, 38, 0.42), 0 0 16px rgba(250, 204, 21, 0.28) !important;
+}
+
+.fs-pwa-install-banner {
+  background:
+    var(--fs-ramadan-pattern-dark),
+    linear-gradient(135deg, #071326 0%, #073D30 100%) !important;
+  border: 1.5px solid rgba(250, 204, 21, 0.55) !important;
+}
+
+.fs-mobile-bottom-nav,
+.fs-mobile-appbar {
+  background: linear-gradient(135deg, #071326 0%, #0B1B3A 60%, #073D30 100%) !important;
+  border-top: 2px solid rgba(250, 204, 21, 0.45) !important;
+}
+
+/* ==========================================================================
+   7. MOBILE, PWA, PRINT & REDUCED MOTION
+   ========================================================================== */
+@media (max-width: 768px) {
+  .fs-ram-garland-bar {
+    height: 44px;
+  }
+  .fs-ram-garland-svg {
+    height: 44px;
+  }
+  .fs-ram-hero-crescent {
+    width: 64px;
+    height: 64px;
+    top: 8px;
+    left: 10px;
+    opacity: 0.72;
+  }
+  .fs-ram-hero-character {
+    display: none;
+  }
+  .fs-ram-hero-lanterns-right {
+    width: 82px;
+    height: 70px;
+    opacity: 0.65;
+  }
+  .fs-ram-greeting-box {
+    max-width: 100%;
+    padding: 0.55rem 0.85rem;
+  }
+  .fs-ram-greeting-title {
+    font-size: 1.05rem;
+  }
+  .fs-ram-greeting-sub {
+    font-size: 0.8rem;
+  }
+  .auth-ram-character-wrap {
+    width: 58px;
+    height: 64px;
+    left: 6px;
+  }
+  .auth-ram-lanterns-wrap {
+    width: 62px;
+    height: 58px;
+    right: 6px;
+  }
+  .fs-ram-banner-ornament {
+    width: 60px;
+    height: 52px;
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fs-ram-lantern-item,
+  .fs-ram-lantern-glow,
+  .fs-ram-star-dot,
+  .fs-ram-hero-crescent,
+  .fs-ram-ambient-star {
+    animation: none !important;
+  }
+}
+
+@media print {
+  .fs-ram-garland-bar,
+  .fs-ram-ambient-layer,
+  .fs-ram-hero-decor,
+  .fs-ram-card-ornament,
+  .fs-ram-banner-ornament,
+  .auth-ram-character-wrap,
+  .auth-ram-lanterns-wrap,
+  .fs-ram-decor-toggle {
+    display: none !important;
+  }
+}
