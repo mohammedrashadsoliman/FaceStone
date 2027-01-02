@@ -14,6 +14,10 @@ public class CoordinationNotification
 
     public int? TaskId { get; set; }
 
+    public int? CoordinatorTaskId { get; set; }
+
+    public string? NotificationType { get; set; }
+
     public string Title { get; set; } = string.Empty;
 
     public string MessagePreview { get; set; } = string.Empty;

@@ -233,7 +233,10 @@ builder.Services.AddAuthentication(options =>
                  path.StartsWithSegments("/api/storage/attachments", StringComparison.OrdinalIgnoreCase) ||
                  path.StartsWithSegments("/api/laboratory/attachments", StringComparison.OrdinalIgnoreCase) ||
                  path.StartsWithSegments("/api/qoc/attachments", StringComparison.OrdinalIgnoreCase) ||
-                 path.StartsWithSegments("/api/it-admin/attachments", StringComparison.OrdinalIgnoreCase)))
+                 path.StartsWithSegments("/api/it-admin/attachments", StringComparison.OrdinalIgnoreCase) ||
+                 (path.StartsWithSegments("/api/coordination/hub/tasks", StringComparison.OrdinalIgnoreCase) &&
+                  path.Value != null &&
+                  path.Value.Contains("/attachments/", StringComparison.OrdinalIgnoreCase))))
             {
                 context.Token = accessToken;
             }
@@ -456,6 +459,13 @@ builder.Services.AddScoped<IWarehouseInventoryService, WarehouseInventoryService
 builder.Services.AddScoped<ICompanyAttachmentsService, CompanyAttachmentsService>();
 builder.Services.AddScoped<IItTransactionHistoryService, ItTransactionHistoryService>();
 builder.Services.AddScoped<IItDataManagementService, ItDataManagementService>();
+builder.Services.AddHostedService<CoordinatorDeadlineMonitorService>();
+
+// Allow Coordinator task video/evidence uploads up to 105 MB
+builder.Services.Configure<Microsoft.AspNetCore.Http.Features.FormOptions>(options =>
+{
+    options.MultipartBodyLengthLimit = 105L * 1024L * 1024L;
+});
 
 var app = builder.Build();
 

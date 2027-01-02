@@ -44,7 +44,7 @@
   <!-- Production Department Stylesheet (Orders, In-Process QC, Output & Traceability) -->
   <link rel="stylesheet" href="/css/production.css?v=20261025_v1">
   <!-- Centralized Coordinator Hub Stylesheet -->
-  <link rel="stylesheet" href="/css/coordination.css?v=20270102_coordsup_v1">
+  <link rel="stylesheet" href="/css/coordination.css?v=20270102_tasktrack_v1">
   <!-- Unified FaceStone Industrial Enterprise Theme (Loaded LAST) -->
   <link rel="stylesheet" href="/css/facestone-theme.css?v=20261228_v3">
   <!-- Seasonal Ramadan Festive Layer (رمضان كريم 🌙) -->
@@ -11373,6 +11373,40 @@
         <div class="coord-main-grid" id="coord-main-cards-grid">
           <div style="grid-column: 1 / -1; text-align: center; padding: 2.5rem; color: #64748B;">جاري تحميل أقسام التنسيق...</div>
         </div>
+
+        <!-- Deadline Alerts & Global Tasks Tracking Board -->
+        <div class="coord-surface-card" style="margin-top: 1.25rem;" id="coord-global-tasks-board">
+          <div class="coord-section-header">
+            <div>
+              <h2 class="coord-section-title">📊 متابعة جميع المهام والمواعيد النهائية</h2>
+              <p class="coord-section-desc">تصفية وفرز المهام عبر الشركة والمصنع والموردين والمدير التنفيذي والعملاء مع تنبيهات المواعيد</p>
+            </div>
+            <div class="coord-alert-strip" id="coord-hub-alerts-strip" style="margin: 0;"></div>
+          </div>
+
+          <div class="coord-toolbar">
+            <div class="coord-filter-pills" id="coord-hub-status-filters">
+              <button type="button" class="coord-filter-pill active" data-status="ALL">الكل</button>
+              <button type="button" class="coord-filter-pill st-suspended" data-status="NOT_STARTED">⏸️ لم تبدأ (0%)</button>
+              <button type="button" class="coord-filter-pill st-processing" data-status="IN_PROGRESS">⚙️ جاري التنفيذ</button>
+              <button type="button" class="coord-filter-pill st-completed" data-status="COMPLETED">✅ مكتملة (100%)</button>
+              <button type="button" class="coord-filter-pill st-approaching" data-status="APPROACHING">⏰ قريب الانتهاء</button>
+              <button type="button" class="coord-filter-pill st-expired" data-status="EXPIRED">🚨 متأخرة / منتهية</button>
+            </div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+              <select class="coord-sort-select" id="coord-hub-tasks-sort" aria-label="ترتيب المهام">
+                <option value="CREATED">ترتيب: الأحدث إنشاءً</option>
+                <option value="DEADLINE">ترتيب: الموعد النهائي</option>
+                <option value="PROGRESS">ترتيب: الأقل إنجازاً</option>
+                <option value="PROGRESS_DESC">ترتيب: الأعلى إنجازاً</option>
+                <option value="EMPLOYEE">ترتيب: الموظف / الجهة</option>
+              </select>
+              <input type="text" class="coord-search-input" id="coord-hub-tasks-search" placeholder="🔍 بحث في كل المهام..." style="min-width: 180px;">
+            </div>
+          </div>
+
+          <div id="coord-hub-all-tasks-list" class="coord-tasks-list"></div>
+        </div>
       </section>
 
       <!-- ================================================================
@@ -11627,11 +11661,21 @@
           <div class="coord-toolbar">
             <div class="coord-filter-pills" id="coord-entity-status-filters">
               <button type="button" class="coord-filter-pill active" data-status="ALL">الكل</button>
-              <button type="button" class="coord-filter-pill st-suspended" data-status="SUSPENDED">⏸️ معلقة</button>
-              <button type="button" class="coord-filter-pill st-processing" data-status="PROCESSING">⚙️ جاري التنفيذ</button>
+              <button type="button" class="coord-filter-pill st-suspended" data-status="NOT_STARTED">⏸️ لم تبدأ (0%)</button>
+              <button type="button" class="coord-filter-pill st-processing" data-status="IN_PROGRESS">⚙️ جاري التنفيذ</button>
               <button type="button" class="coord-filter-pill st-completed" data-status="COMPLETED">✅ مكتملة</button>
+              <button type="button" class="coord-filter-pill st-approaching" data-status="APPROACHING">⏰ قريب الانتهاء</button>
+              <button type="button" class="coord-filter-pill st-expired" data-status="EXPIRED">🚨 متأخرة</button>
             </div>
-            <input type="text" class="coord-search-input" id="coord-entity-tasks-search" placeholder="🔍 بحث في مهام السجل...">
+            <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+              <select class="coord-sort-select" id="coord-entity-tasks-sort" aria-label="ترتيب المهام">
+                <option value="CREATED">الأحدث إنشاءً</option>
+                <option value="DEADLINE">الموعد النهائي</option>
+                <option value="PROGRESS">الأقل إنجازاً</option>
+                <option value="PROGRESS_DESC">الأعلى إنجازاً</option>
+              </select>
+              <input type="text" class="coord-search-input" id="coord-entity-tasks-search" placeholder="🔍 بحث في مهام السجل...">
+            </div>
           </div>
 
           <div id="coord-entity-tasks-list" class="coord-tasks-list"></div>
@@ -11694,11 +11738,21 @@
           <div class="coord-toolbar">
             <div class="coord-filter-pills" id="coord-ceo-status-filters">
               <button type="button" class="coord-filter-pill active" data-status="ALL">الكل</button>
-              <button type="button" class="coord-filter-pill st-suspended" data-status="SUSPENDED">⏸️ معلقة</button>
-              <button type="button" class="coord-filter-pill st-processing" data-status="PROCESSING">⚙️ جاري التنفيذ</button>
+              <button type="button" class="coord-filter-pill st-suspended" data-status="NOT_STARTED">⏸️ لم تبدأ</button>
+              <button type="button" class="coord-filter-pill st-processing" data-status="IN_PROGRESS">⚙️ جاري التنفيذ</button>
               <button type="button" class="coord-filter-pill st-completed" data-status="COMPLETED">✅ مكتملة</button>
+              <button type="button" class="coord-filter-pill st-approaching" data-status="APPROACHING">⏰ قريب الانتهاء</button>
+              <button type="button" class="coord-filter-pill st-expired" data-status="EXPIRED">🚨 متأخرة</button>
             </div>
-            <input type="text" class="coord-search-input" id="coord-ceo-tasks-search" placeholder="🔍 بحث في المهام المنفصلة...">
+            <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+              <select class="coord-sort-select" id="coord-ceo-tasks-sort" aria-label="ترتيب المهام">
+                <option value="CREATED">الأحدث إنشاءً</option>
+                <option value="DEADLINE">الموعد النهائي</option>
+                <option value="PROGRESS">الأقل إنجازاً</option>
+                <option value="PROGRESS_DESC">الأعلى إنجازاً</option>
+              </select>
+              <input type="text" class="coord-search-input" id="coord-ceo-tasks-search" placeholder="🔍 بحث في المهام المنفصلة...">
+            </div>
           </div>
 
           <div id="coord-ceo-separate-tasks-list" class="coord-tasks-list"></div>
@@ -11745,11 +11799,21 @@
           <div class="coord-toolbar">
             <div class="coord-filter-pills" id="coord-folder-status-filters">
               <button type="button" class="coord-filter-pill active" data-status="ALL">الكل</button>
-              <button type="button" class="coord-filter-pill st-suspended" data-status="SUSPENDED">⏸️ معلقة</button>
-              <button type="button" class="coord-filter-pill st-processing" data-status="PROCESSING">⚙️ جاري التنفيذ</button>
+              <button type="button" class="coord-filter-pill st-suspended" data-status="NOT_STARTED">⏸️ لم تبدأ</button>
+              <button type="button" class="coord-filter-pill st-processing" data-status="IN_PROGRESS">⚙️ جاري التنفيذ</button>
               <button type="button" class="coord-filter-pill st-completed" data-status="COMPLETED">✅ مكتملة</button>
+              <button type="button" class="coord-filter-pill st-approaching" data-status="APPROACHING">⏰ قريب الانتهاء</button>
+              <button type="button" class="coord-filter-pill st-expired" data-status="EXPIRED">🚨 متأخرة</button>
             </div>
-            <input type="text" class="coord-search-input" id="coord-folder-tasks-search" placeholder="🔍 بحث داخل مهام الملف...">
+            <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+              <select class="coord-sort-select" id="coord-folder-tasks-sort" aria-label="ترتيب المهام">
+                <option value="CREATED">الأحدث إنشاءً</option>
+                <option value="DEADLINE">الموعد النهائي</option>
+                <option value="PROGRESS">الأقل إنجازاً</option>
+                <option value="PROGRESS_DESC">الأعلى إنجازاً</option>
+              </select>
+              <input type="text" class="coord-search-input" id="coord-folder-tasks-search" placeholder="🔍 بحث داخل مهام الملف...">
+            </div>
           </div>
 
           <div id="coord-folder-tasks-list" class="coord-tasks-list"></div>
@@ -11861,13 +11925,24 @@
               <textarea id="coord-task-desc" class="coord-form-textarea" rows="3" placeholder="تفاصيل المهمة والمطلوب تنفيذها..."></textarea>
             </div>
 
-            <div class="coord-form-group">
-              <label class="coord-form-label">الحالة الابتدائية</label>
-              <div class="coord-status-selector" id="coord-create-status-selector">
-                <button type="button" class="coord-status-option selected st-SUSPENDED" data-status="SUSPENDED">⏸️ معلقة</button>
-                <button type="button" class="coord-status-option st-PROCESSING" data-status="PROCESSING">⚙️ جاري التنفيذ</button>
-                <button type="button" class="coord-status-option st-COMPLETED" data-status="COMPLETED">✅ مكتملة</button>
+            <div class="coord-form-group" style="background: #F1F5F9; border: 1px solid #CBD5E1; border-radius: 10px; padding: 0.65rem 0.85rem; font-size: 0.84rem; font-weight: 800; color: #334155;">
+              ⏸️ تبدأ كل مهمة جديدة بنسبة إنجاز <b>0% (معلقة)</b> تلقائياً، ويمكنك تحديث النسبة لاحقاً من شريط التقدم داخل تفاصيل المهمة.
+            </div>
+
+            <div class="coord-form-row">
+              <div class="coord-form-group">
+                <label class="coord-form-label" for="coord-task-start-date">تاريخ البدء</label>
+                <input type="date" id="coord-task-start-date" class="coord-form-input">
               </div>
+              <div class="coord-form-group">
+                <label class="coord-form-label" for="coord-task-deadline-date">الموعد النهائي (Deadline) *</label>
+                <input type="date" id="coord-task-deadline-date" class="coord-form-input" required>
+              </div>
+            </div>
+
+            <div class="coord-form-group">
+              <label class="coord-form-label" for="coord-task-deadline-time">وقت الموعد النهائي (اختياري — الافتراضي 23:59)</label>
+              <input type="time" id="coord-task-deadline-time" class="coord-form-input">
             </div>
 
             <div class="coord-form-group">
@@ -13481,7 +13556,7 @@
 
   <!-- Real-Time Client Libraries & Application Modules -->
   <script src="/js/signalr.min.js?v=20260927_management"></script>
-  <script src="/js/api.js?v=20270102_coordsup_v1"></script>
+  <script src="/js/api.js?v=20270102_tasktrack_v1"></script>
   <script src="/js/map.js?v=20260927_management"></script>
   <script src="/js/realtime.js?v=20261227_qoc_v1"></script>
   <script src="/js/chat-state.js?v=20260927_management"></script>
@@ -13497,7 +13572,7 @@
   <script src="/js/finance.js?v=20261005_redesign"></script>
   <script src="/js/control-monitoring.js?v=20261007_v4"></script>
   <script src="/js/attendance.js?v=20261116_fix"></script>
-  <script src="/js/coordination.js?v=20270102_coordsup_v1"></script>
+  <script src="/js/coordination.js?v=20270102_tasktrack_v1"></script>
   <script src="/js/it-admin.js?v=20261231_itdel_v2"></script>
   <script src="/js/mobile-app.js?v=20261217_pwa_v1"></script>
   <script src="/js/ramadan-theme.js?v=20270102_ramadan_v2"></script>

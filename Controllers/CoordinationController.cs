@@ -606,6 +606,8 @@ public class CoordinationController : ControllerBase
                 SenderName = n.SenderName,
                 SenderDepartment = n.SenderDepartment,
                 TaskId = n.TaskId,
+                CoordinatorTaskId = n.CoordinatorTaskId,
+                NotificationType = n.NotificationType,
                 Title = n.Title,
                 MessagePreview = n.MessagePreview,
                 IsRead = n.IsRead,

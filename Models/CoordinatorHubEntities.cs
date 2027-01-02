@@ -223,10 +223,43 @@ public class CoordinatorTask
 
     /// <summary>
     /// Exact statuses: SUSPENDED (معلقة), PROCESSING (جاري التنفيذ), COMPLETED (مكتملة).
+    /// Always synchronized with ProgressPercent (0% = SUSPENDED, 1-99% = PROCESSING, 100% = COMPLETED).
     /// </summary>
     [Required]
     [MaxLength(30)]
     public string Status { get; set; } = CoordinatorTaskStatuses.Suspended;
+
+    /// <summary>
+    /// Completion progress percentage (0 to 100). New tasks always start at 0%.
+    /// </summary>
+    public int ProgressPercent { get; set; } = 0;
+
+    /// <summary>
+    /// Task start date (optional/defaults to creation date).
+    /// </summary>
+    public DateTime? StartDate { get; set; }
+
+    /// <summary>
+    /// Selected deadline calendar date (mandatory for newly created tasks; nullable for historical tasks).
+    /// </summary>
+    public DateTime? DeadlineDate { get; set; }
+
+    /// <summary>
+    /// Optional deadline clock time in HH:mm format (e.g. "17:00").
+    /// </summary>
+    [MaxLength(10)]
+    public string? DeadlineTime { get; set; }
+
+    /// <summary>
+    /// Computed UTC deadline timestamp derived from DeadlineDate + DeadlineTime (or 23:59 local if time omitted).
+    /// </summary>
+    public DateTime? DeadlineAt { get; set; }
+
+    public DateTime? ApproachingNotifiedAt { get; set; }
+
+    public DateTime? ExpiredNotifiedAt { get; set; }
+
+    public DateTime? LastOverdueNotifyDate { get; set; }
 
     public Guid? CreatedByUserId { get; set; }
 
@@ -240,6 +273,92 @@ public class CoordinatorTask
     public DateTime? CompletedAt { get; set; }
 
     public virtual ICollection<CoordinatorTaskFollowUp> FollowUps { get; set; } = new List<CoordinatorTaskFollowUp>();
+
+    public virtual ICollection<CoordinatorTaskAttachment> Attachments { get; set; } = new List<CoordinatorTaskAttachment>();
+}
+
+/// <summary>
+/// Attachment kinds for Coordinator tasks.
+/// </summary>
+public static class CoordinatorAttachmentKinds
+{
+    public const string TaskAttachment = "TASK_ATTACHMENT";
+    public const string CompletionEvidence = "COMPLETION_EVIDENCE";
+
+    public static string Normalize(string? kind)
+    {
+        var k = (kind ?? string.Empty).Trim().ToUpperInvariant();
+        return k == CompletionEvidence ? CompletionEvidence : TaskAttachment;
+    }
+
+    public static string GetArabicLabel(string? kind) =>
+        Normalize(kind) == CompletionEvidence ? "إثبات إنجاز" : "مرفق مهمة";
+}
+
+/// <summary>
+/// Persistent file attachment or completion evidence linked to a CoordinatorTask (and optionally a follow-up entry).
+/// Files are stored safely under App_Data/coordinator_attachments/{TaskId}/ (never public static URLs).
+/// </summary>
+public class CoordinatorTaskAttachment
+{
+    [Key]
+    public int Id { get; set; }
+
+    public int TaskId { get; set; }
+
+    [ForeignKey(nameof(TaskId))]
+    public virtual CoordinatorTask? Task { get; set; }
+
+    public int? FollowUpId { get; set; }
+
+    [ForeignKey(nameof(FollowUpId))]
+    public virtual CoordinatorTaskFollowUp? FollowUp { get; set; }
+
+    /// <summary>
+    /// TASK_ATTACHMENT | COMPLETION_EVIDENCE
+    /// </summary>
+    [Required]
+    [MaxLength(30)]
+    public string AttachmentKind { get; set; } = CoordinatorAttachmentKinds.TaskAttachment;
+
+    [Required]
+    [MaxLength(260)]
+    public string OriginalFileName { get; set; } = string.Empty;
+
+    [Required]
+    [MaxLength(260)]
+    public string StoredFileName { get; set; } = string.Empty;
+
+    [Required]
+    [MaxLength(500)]
+    public string RelativePath { get; set; } = string.Empty;
+
+    [Required]
+    [MaxLength(150)]
+    public string ContentType { get; set; } = "application/octet-stream";
+
+    /// <summary>
+    /// IMAGE | PDF | VIDEO
+    /// </summary>
+    [Required]
+    [MaxLength(20)]
+    public string FileCategory { get; set; } = "PDF";
+
+    [Required]
+    [MaxLength(20)]
+    public string FileExtension { get; set; } = string.Empty;
+
+    public long FileSizeBytes { get; set; }
+
+    public Guid? UploadedByUserId { get; set; }
+
+    [MaxLength(150)]
+    public string? UploadedByName { get; set; }
+
+    [MaxLength(50)]
+    public string? UploadedByRole { get; set; }
+
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }
 
 /// <summary>
@@ -270,6 +389,10 @@ public class CoordinatorTaskFollowUp
     [MaxLength(30)]
     public string NewStatus { get; set; } = CoordinatorTaskStatuses.Suspended;
 
+    public int? PreviousProgressPercent { get; set; }
+
+    public int ProgressPercent { get; set; } = 0;
+
     public string? Note { get; set; }
 
     public Guid? UpdatedByUserId { get; set; }
@@ -278,4 +401,6 @@ public class CoordinatorTaskFollowUp
     public string? UpdatedByName { get; set; }
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+    public virtual ICollection<CoordinatorTaskAttachment> Attachments { get; set; } = new List<CoordinatorTaskAttachment>();
 }

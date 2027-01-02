@@ -26,11 +26,18 @@ class CoordinationApp {
 
   static entityStatusFilter = 'ALL';
   static entityTasksSearch = '';
+  static entitySort = 'CREATED';
   static entitiesSearch = '';
+  static hubStatusFilter = 'ALL';
+  static hubTasksSearch = '';
+  static hubSort = 'CREATED';
   static ceoStatusFilter = 'ALL';
   static ceoSearch = '';
+  static ceoSort = 'CREATED';
   static folderStatusFilter = 'ALL';
   static folderSearch = '';
+  static folderSort = 'CREATED';
+  static followUpProgressPercent = 0;
 
   static editingEntityId = null;
   static editingFolderId = null;
@@ -206,6 +213,31 @@ class CoordinationApp {
       }, 280);
       entTaskSearch.addEventListener('input', (e) => deb(e.target.value.trim()));
     }
+    document.getElementById('coord-entity-tasks-sort')?.addEventListener('change', (e) => {
+      this.entitySort = e.target.value || 'CREATED';
+      if (this.currentEntity) this.loadEntityTasks(this.currentEntity.id);
+    });
+
+    // Global Hub Tasks Board filters & sorting
+    document.querySelectorAll('#coord-hub-status-filters .coord-filter-pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        this.hubStatusFilter = btn.dataset.status || 'ALL';
+        this.updateFilterPillState('#coord-hub-status-filters', this.hubStatusFilter);
+        this.loadHubAllTasks();
+      });
+    });
+    document.getElementById('coord-hub-tasks-sort')?.addEventListener('change', (e) => {
+      this.hubSort = e.target.value || 'CREATED';
+      this.loadHubAllTasks();
+    });
+    const hubTaskSearch = document.getElementById('coord-hub-tasks-search');
+    if (hubTaskSearch) {
+      const deb = this.debounce((val) => {
+        this.hubTasksSearch = val;
+        this.loadHubAllTasks();
+      }, 280);
+      hubTaskSearch.addEventListener('input', (e) => deb(e.target.value.trim()));
+    }
 
     // CEO view controls
     document.getElementById('coord-ceo-btn-new-folder')?.addEventListener('click', () => this.openCreateFolderModal());
@@ -234,6 +266,10 @@ class CoordinationApp {
       }, 280);
       ceoSearch.addEventListener('input', (e) => deb(e.target.value.trim()));
     }
+    document.getElementById('coord-ceo-tasks-sort')?.addEventListener('change', (e) => {
+      this.ceoSort = e.target.value || 'CREATED';
+      this.loadCeoOverview();
+    });
 
     // CEO Folder details view controls
     document.getElementById('coord-folder-edit-btn')?.addEventListener('click', () => {
@@ -265,15 +301,9 @@ class CoordinationApp {
       }, 280);
       fldSearch.addEventListener('input', (e) => deb(e.target.value.trim()));
     }
-
-    // Create task modal initial status buttons
-    document.querySelectorAll('#coord-create-status-selector .coord-status-option').forEach(btn => {
-      btn.addEventListener('click', () => {
-        this.createTaskStatus = btn.dataset.status || 'SUSPENDED';
-        document.querySelectorAll('#coord-create-status-selector .coord-status-option').forEach(b => {
-          b.classList.toggle('selected', b.dataset.status === this.createTaskStatus);
-        });
-      });
+    document.getElementById('coord-folder-tasks-sort')?.addEventListener('change', (e) => {
+      this.folderSort = e.target.value || 'CREATED';
+      if (this.currentFolder) this.loadFolderDetail(this.currentFolder.id);
     });
 
     // Forms
@@ -579,9 +609,57 @@ class CoordinationApp {
           </button>
         `;
       }).join('');
+
+      // Deadline Alert Chips
+      const alertStrip = document.getElementById('coord-hub-alerts-strip');
+      if (alertStrip) {
+        const chips = [];
+        if ((d.expiredTasks || 0) > 0) {
+          chips.push(`<button type="button" class="coord-alert-chip expired" onclick="CoordinationApp.jumpToHubFilter('EXPIRED')">🚨 مهام متأخرة / منتهية (${d.expiredTasks})</button>`);
+        }
+        if ((d.approachingTasks || 0) > 0) {
+          chips.push(`<button type="button" class="coord-alert-chip approaching" onclick="CoordinationApp.jumpToHubFilter('APPROACHING')">⏰ مهام قريبة الانتهاء (${d.approachingTasks})</button>`);
+        }
+        alertStrip.innerHTML = chips.join('');
+      }
+
+      await this.loadHubAllTasks();
     } catch (err) {
       console.error('loadHubSummary error:', err);
       if (grid) grid.innerHTML = `<div class="coord-empty-state" style="grid-column:1/-1;"><div class="coord-empty-title">تعذر الاتصال بالخادم.</div></div>`;
+    }
+  }
+
+  static jumpToHubFilter(status) {
+    this.hubStatusFilter = status;
+    this.updateFilterPillState('#coord-hub-status-filters', status);
+    this.loadHubAllTasks();
+    document.getElementById('coord-global-tasks-board')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  static async loadHubAllTasks() {
+    const listEl = document.getElementById('coord-hub-all-tasks-list');
+    if (!listEl) return;
+    listEl.innerHTML = '<div style="text-align:center; padding:1.5rem; color:#64748B;">جاري تحميل المهام...</div>';
+    try {
+      const res = await ChatApi.getCoordinatorHubTasks({
+        status: this.hubStatusFilter,
+        search: this.hubTasksSearch,
+        sort: this.hubSort
+      });
+      const items = res?.data || [];
+      if (items.length === 0) {
+        listEl.innerHTML = `
+          <div class="coord-empty-state">
+            <div class="coord-empty-icon">📭</div>
+            <div class="coord-empty-title">لا توجد مهام مطابقة للتصفية الحالية</div>
+            <div class="coord-empty-sub">اختر أحد الأقسام الخمسة بالأعلى لإنشاء مهمة جديدة أو غيّر خيار التصفية.</div>
+          </div>`;
+        return;
+      }
+      listEl.innerHTML = items.map(t => this.renderTaskCard(t)).join('');
+    } catch {
+      listEl.innerHTML = '<div class="coord-empty-state"><div class="coord-empty-title">تعذر تحميل قائمة المهام.</div></div>';
     }
   }
 
@@ -665,7 +743,8 @@ class CoordinationApp {
     try {
       const res = await ChatApi.getCoordinatorEntityById(entityId, {
         status: this.entityStatusFilter,
-        search: this.entityTasksSearch
+        search: this.entityTasksSearch,
+        sort: this.entitySort
       });
 
       if (!res || !res.success || !res.data) {
@@ -753,7 +832,8 @@ class CoordinationApp {
     try {
       const res = await ChatApi.getCoordinatorCeoOverview({
         status: this.ceoStatusFilter,
-        search: this.ceoSearch
+        search: this.ceoSearch,
+        sort: this.ceoSort
       });
       if (!res || !res.success || !res.data) {
         if (foldersGrid) foldersGrid.innerHTML = `<div class="coord-empty-state" style="grid-column:1/-1;"><div class="coord-empty-title">${this.esc(res?.message || 'تعذر التحميل.')}</div></div>`;
@@ -841,7 +921,8 @@ class CoordinationApp {
     try {
       const res = await ChatApi.getCoordinatorCeoFolder(folderId, {
         status: this.folderStatusFilter,
-        search: this.folderSearch
+        search: this.folderSearch,
+        sort: this.folderSort
       });
       if (!res || !res.success || !res.data) {
         if (listEl) listEl.innerHTML = `<div class="coord-empty-state"><div class="coord-empty-title">${this.esc(res?.message || 'تعذر تحميل الملف.')}</div></div>`;
@@ -903,21 +984,57 @@ class CoordinationApp {
   }
 
   /* ------------------------------------------------------------------------
-     Shared Task Card Renderer
+     Shared Task Card Renderer (Progress Bar, Deadline Warnings, Counts)
      ------------------------------------------------------------------------ */
+  static getDeadlineBannerHtml(t) {
+    if (!t.deadlineAt && !t.deadlineDate) return '';
+    const dlDateStr = t.deadlineDate ? this.formatDateShort(t.deadlineDate) : this.formatDateShort(t.deadlineAt);
+    const timePart = t.deadlineTime ? ` (${this.esc(t.deadlineTime)})` : '';
+    let cls = 'on-track';
+    let icon = '📅';
+    if (t.deadlineState === 'EXPIRED') { cls = 'expired'; icon = '🚨'; }
+    else if (t.deadlineState === 'APPROACHING') { cls = 'approaching'; icon = '⏰'; }
+    else if (t.deadlineState === 'COMPLETED_ON_TIME') { cls = 'done-ok'; icon = '✅'; }
+    else if (t.deadlineState === 'COMPLETED_LATE') { cls = 'done-late'; icon = '⚠️'; }
+    return `<span class="coord-deadline-banner ${cls}">${icon} ${dlDateStr}${timePart}${t.deadlineMessage ? ` · ${this.esc(t.deadlineMessage)}` : ''}</span>`;
+  }
+
+  static getProgressTone(pct) {
+    if (pct >= 100) return { cls: 'pct-100', color: '#059669' };
+    if (pct > 0) return { cls: 'pct-mid', color: '#0284C7' };
+    return { cls: 'pct-0', color: '#64748B' };
+  }
+
   static renderTaskCard(t) {
+    const pct = Math.max(0, Math.min(100, Number(t.progressPercent || 0)));
     const st = this.getHubStatusMeta(t.status);
+    const tone = this.getProgressTone(pct);
+    const stateCls = t.isExpired ? 'is-expired' : (t.isApproaching ? 'is-approaching' : '');
+    const assigned = t.entityName
+      ? `${this.esc(t.categoryLabel)} — ${this.esc(t.entityName)}`
+      : t.folderName
+        ? `المدير التنفيذي · ملف: ${this.esc(t.folderName)}`
+        : 'محمد علي ضحا (CEO) · مهمة منفصلة';
+
     return `
-      <div class="coord-task-card st-${this.esc(t.status)}">
+      <div class="coord-task-card st-${this.esc(t.status)} ${stateCls}">
         <div class="coord-task-top">
           <div style="min-width:0; flex:1;">
             <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
               <span class="coord-task-num">${this.esc(t.taskNumber)}</span>
-              ${t.completedAt ? `<span class="coord-mini-pill completed">تم الإكمال: ${this.formatDateShort(t.completedAt)}</span>` : ''}
+              <span class="coord-mini-pill neutral">👤 ${assigned}</span>
+              ${this.getDeadlineBannerHtml(t)}
             </div>
             <h4 class="coord-task-title">${this.esc(t.title)}</h4>
           </div>
           <span class="coord-status-badge st-${this.esc(t.status)}">${st.icon} ${st.label}</span>
+        </div>
+
+        <div class="coord-card-progress-row">
+          <div class="coord-card-progress-track">
+            <div class="coord-card-progress-fill ${tone.cls}" style="width:${pct}%;"></div>
+          </div>
+          <span class="coord-card-progress-label" style="color:${tone.color};">${pct}%</span>
         </div>
 
         ${t.description ? `<p class="coord-task-desc">${this.esc(t.description)}</p>` : ''}
@@ -929,9 +1046,11 @@ class CoordinationApp {
 
         <div class="coord-task-meta-row">
           <div style="display:flex; gap:12px; flex-wrap:wrap;">
-            <span>📅 الإنشاء: ${this.formatDate(t.createdAt)}</span>
+            <span>📅 الإنشاء: ${this.formatDateShort(t.createdAt)}</span>
             <span>🔄 آخر تحديث: ${this.formatDate(t.updatedAt)}</span>
-            <span>📜 التحديثات: <b>${t.followUpsCount}</b></span>
+            <span>📜 التحديثات: <b>${t.followUpsCount || 0}</b></span>
+            <span>📎 المرفقات: <b>${(t.attachmentsCount || 0)}</b></span>
+            ${(t.evidenceCount || 0) > 0 ? `<span style="color:#047857; font-weight:800;">✅ إثبات إنجاز: <b>${t.evidenceCount}</b></span>` : ''}
           </div>
           <button type="button" class="coord-btn coord-btn-primary" style="padding:0.42rem 0.9rem; font-size:0.8rem;" onclick="CoordinationApp.openHubTaskDetail(${t.id})">
             📝 متابعة وتفاصيل
@@ -1062,11 +1181,17 @@ class CoordinationApp {
      ------------------------------------------------------------------------ */
   static openCreateTaskModal(ctx) {
     this.createTaskContext = ctx;
-    this.createTaskStatus = 'SUSPENDED';
     document.getElementById('coord-form-create-task')?.reset();
-    document.querySelectorAll('#coord-create-status-selector .coord-status-option').forEach(b => {
-      b.classList.toggle('selected', b.dataset.status === 'SUSPENDED');
-    });
+    const today = new Date();
+    const pad = n => String(n).padStart(2, '0');
+    const todayIso = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
+    const startEl = document.getElementById('coord-task-start-date');
+    if (startEl) startEl.value = todayIso;
+    const dlEl = document.getElementById('coord-task-deadline-date');
+    if (dlEl) {
+      dlEl.min = todayIso;
+      dlEl.value = '';
+    }
     const banner = document.getElementById('coord-create-task-context');
     if (banner) banner.innerHTML = `<span>📌</span><span>الجهة / التصنيف: <b>${this.esc(ctx.label || '')}</b></span>`;
     this.openModal('coord-modal-create-task');
@@ -1075,6 +1200,12 @@ class CoordinationApp {
   static async handleCreateTaskSubmit(e) {
     e.preventDefault();
     if (!this.createTaskContext) return;
+
+    const dlDate = document.getElementById('coord-task-deadline-date')?.value || '';
+    if (!dlDate) {
+      this.toast('يرجى تحديد تاريخ الموعد النهائي للمهمة.', 'error');
+      return;
+    }
 
     const btn = document.getElementById('coord-create-task-submit-btn');
     if (btn) { btn.disabled = true; btn.textContent = '⏳ جاري الحفظ...'; }
@@ -1086,14 +1217,16 @@ class CoordinationApp {
       title: document.getElementById('coord-task-title').value.trim(),
       description: document.getElementById('coord-task-desc').value.trim() || null,
       notes: document.getElementById('coord-task-notes').value.trim() || null,
-      status: this.createTaskStatus
+      startDate: document.getElementById('coord-task-start-date')?.value || null,
+      deadlineDate: dlDate,
+      deadlineTime: document.getElementById('coord-task-deadline-time')?.value || null
     };
 
     try {
       const res = await ChatApi.createCoordinatorHubTask(payload);
       if (res && res.success) {
         this.closeModal('coord-modal-create-task');
-        this.toast(res.message || 'تم إنشاء المهمة بنجاح.', 'success');
+        this.toast(res.message || 'تم إنشاء المهمة بنجاح (0% — معلقة).', 'success');
         await this.refreshCurrentView();
       } else {
         this.toast(res?.message || 'تعذر إنشاء المهمة.', 'error');
@@ -1126,11 +1259,40 @@ class CoordinationApp {
     }
   }
 
+  static renderAttachmentTile(att, listVarKey) {
+    const isImg = att.fileCategory === 'IMAGE';
+    const isVid = att.fileCategory === 'VIDEO';
+    const icon = isImg ? '🖼️' : (isVid ? '🎬' : '📄');
+    const typeLabel = att.fileCategory === 'IMAGE' ? 'صورة' : (att.fileCategory === 'VIDEO' ? 'فيديو' : 'PDF');
+    return `
+      <div class="coord-att-tile">
+        <div class="coord-att-thumb" onclick="CoordinationApp.previewTaskAttachment(${att.taskId}, ${att.id}, '${this.esc(att.fileCategory)}', '${this.esc(att.originalFileName)}', '${this.esc(att.viewUrl)}', '${this.esc(att.downloadUrl)}')">
+          <span>${icon}</span>
+        </div>
+        <div style="min-width:0;">
+          <div style="font-size:0.82rem; font-weight:800; color:#0F172A; word-break:break-word;">${this.esc(att.originalFileName)}</div>
+          <div style="font-size:0.72rem; color:#64748B; margin-top:2px;">
+            ${typeLabel} · ${this.formatFileSize(att.fileSizeBytes)}<br>
+            ${this.esc(att.uploadedByName || '—')} · ${this.formatDateShort(att.createdAt)}
+          </div>
+        </div>
+        <div style="display:flex; gap:6px;">
+          <button type="button" class="coord-btn coord-btn-info" style="flex:1; padding:0.35rem 0.5rem; font-size:0.74rem;" onclick="CoordinationApp.previewTaskAttachment(${att.taskId}, ${att.id}, '${this.esc(att.fileCategory)}', '${this.esc(att.originalFileName)}', '${this.esc(att.viewUrl)}', '${this.esc(att.downloadUrl)}')">${isVid ? '▶️ تشغيل' : '👁️ عرض'}</button>
+          <button type="button" class="coord-btn coord-btn-outline" style="flex:1; padding:0.35rem 0.5rem; font-size:0.74rem;" onclick="CoordinationApp.downloadTaskAttachment('${this.esc(att.downloadUrl)}', '${this.esc(att.originalFileName)}')">⬇️ تحميل</button>
+        </div>
+      </div>
+    `;
+  }
+
   static renderHubTaskDetail(data) {
     const t = data.task;
     const followUps = data.followUps || [];
+    const attachments = data.attachments || [];
+    const evidence = data.completionEvidence || [];
+    const pct = Math.max(0, Math.min(100, Number(t.progressPercent || 0)));
     const st = this.getHubStatusMeta(t.status);
-    this.followUpSelectedStatus = t.status;
+    const tone = this.getProgressTone(pct);
+    this.followUpProgressPercent = pct;
 
     this.setText('coord-modal-hub-task-title', `تفاصيل ومتابعة المهمة: ${t.taskNumber}`);
 
@@ -1143,64 +1305,150 @@ class CoordinationApp {
         ? `محمد علي ضحا (CEO) — ملف: ${this.esc(t.folderName)}`
         : 'محمد علي ضحا (CEO) — مهمة منفصلة';
 
+    const startVal = t.startDate ? String(t.startDate).slice(0, 10) : '';
+    const dlVal = t.deadlineDate ? String(t.deadlineDate).slice(0, 10) : '';
+    const timeVal = t.deadlineTime || '';
+    const presets = [
+      { v: 0, label: '0% · لم تبدأ' },
+      { v: 20, label: '20% · بداية' },
+      { v: 40, label: '40% · جاري' },
+      { v: 60, label: '60% · أكثر من النصف' },
+      { v: 80, label: '80% · قرب الانتهاء' },
+      { v: 100, label: '100% · مكتملة' }
+    ];
+
     body.innerHTML = `
       <div style="display:flex; flex-direction:column; gap:1rem;">
-        <!-- Header Summary -->
-        <div style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:12px; padding:1rem;">
+        <!-- 1 & 2. Task Information + Assigned Employee -->
+        <div class="coord-detail-section" style="margin-bottom:0;">
           <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
             <div>
               <span class="coord-task-num">${this.esc(t.taskNumber)}</span>
-              <h4 style="margin:6px 0 0; font-size:1.1rem; font-weight:900; color:#111827;">${this.esc(t.title)}</h4>
+              <h4 style="margin:6px 0 0; font-size:1.12rem; font-weight:900; color:#111827;">${this.esc(t.title)}</h4>
             </div>
-            <span class="coord-status-badge st-${this.esc(t.status)}">${st.icon} ${st.label}</span>
+            <span class="coord-status-badge st-${this.esc(t.status)}" id="coord-detail-live-status">${st.icon} ${st.label}</span>
           </div>
           <div style="font-size:0.84rem; color:#475569; display:flex; flex-wrap:wrap; gap:12px; margin-top:6px;">
-            <span>🏷️ ${assignedInfo}</span>
-            <span>📅 الإنشاء: ${this.formatDate(t.createdAt)}</span>
-            <span>🔄 آخر تحديث: ${this.formatDate(t.updatedAt)}</span>
+            <span>👤 المسند إليه: <b>${assignedInfo}</b></span>
+            <span>📅 الإنشاء: <b>${this.formatDate(t.createdAt)}</b></span>
+            <span>🔄 آخر تحديث: <b>${this.formatDate(t.updatedAt)}</b></span>
             ${t.completedAt ? `<span style="color:#047857; font-weight:800;">✅ تاريخ الإكمال: ${this.formatDate(t.completedAt)}</span>` : ''}
           </div>
           ${t.description ? `<div style="margin-top:10px; padding:10px; background:#FFFFFF; border:1px solid #E2E8F0; border-radius:8px; font-size:0.88rem; color:#1E293B; white-space:pre-wrap;"><b>الوصف:</b><br>${this.esc(t.description)}</div>` : ''}
         </div>
 
-        <!-- Add Follow-Up Update Form (Never overwrites previous updates) -->
-        <div style="background:#FFFFFF; border:1.5px solid #E2E8F0; border-radius:12px; padding:1rem;">
-          <h4 style="margin:0 0 0.65rem; font-size:0.95rem; font-weight:900; color:#111827;">➕ إضافة تحديث متابعة أو تغيير الحالة</h4>
-          <div class="coord-form-group">
-            <label class="coord-form-label">الحالة الحالية / الجديدة</label>
-            <div class="coord-status-selector" id="coord-followup-status-selector">
-              <button type="button" class="coord-status-option st-SUSPENDED ${t.status === 'SUSPENDED' ? 'selected' : ''}" data-status="SUSPENDED">⏸️ معلقة</button>
-              <button type="button" class="coord-status-option st-PROCESSING ${t.status === 'PROCESSING' ? 'selected' : ''}" data-status="PROCESSING">⚙️ جاري التنفيذ</button>
-              <button type="button" class="coord-status-option st-COMPLETED ${t.status === 'COMPLETED' ? 'selected' : ''}" data-status="COMPLETED">✅ مكتملة</button>
+        <!-- 5 & 6. Start Date, Deadline & Remaining/Expired Warning -->
+        <div class="coord-detail-section" style="margin-bottom:0; ${t.isExpired ? 'background:#FEF2F2; border-color:#FCA5A5;' : t.isApproaching ? 'background:#FFF7ED; border-color:#FDBA74;' : ''}">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+            <h4 style="margin:0;">📅 مواعيد المهمة والتنبيهات</h4>
+            ${this.getDeadlineBannerHtml(t) || '<span class="coord-mini-pill neutral">لا يوجد موعد نهائي محدد</span>'}
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:flex-end;">
+            <div style="flex:1 1 130px;">
+              <label style="display:block; font-size:0.74rem; font-weight:800; color:#475569; margin-bottom:2px;">تاريخ البدء</label>
+              <input type="date" id="coord-detail-start-date" class="coord-form-input" value="${this.esc(startVal)}" style="padding:0.45rem 0.65rem;">
             </div>
-          </div>
-          <div class="coord-form-group">
-            <label class="coord-form-label" for="coord-followup-note-input">ملاحظة المتابعة والتقدم</label>
-            <textarea id="coord-followup-note-input" class="coord-form-textarea" rows="3" placeholder="اكتب ما تم إنجازه أو آخر مستجدات المتابعة... (سيتم حفظها ضمن السجل التاريخي دون حذف الملاحظات السابقة)"></textarea>
-          </div>
-          <div style="display:flex; justify-content:flex-end;">
-            <button type="button" class="coord-btn coord-btn-gold" id="coord-followup-submit-btn">💾 حفظ التحديث في السجل</button>
+            <div style="flex:1 1 140px;">
+              <label style="display:block; font-size:0.74rem; font-weight:800; color:#475569; margin-bottom:2px;">الموعد النهائي *</label>
+              <input type="date" id="coord-detail-deadline-date" class="coord-form-input" value="${this.esc(dlVal)}" style="padding:0.45rem 0.65rem;">
+            </div>
+            <div style="flex:0 1 120px;">
+              <label style="display:block; font-size:0.74rem; font-weight:800; color:#475569; margin-bottom:2px;">الوقت (اختياري)</label>
+              <input type="time" id="coord-detail-deadline-time" class="coord-form-input" value="${this.esc(timeVal)}" style="padding:0.45rem 0.65rem;">
+            </div>
+            <button type="button" class="coord-btn coord-btn-outline" id="coord-detail-save-deadline-btn" style="padding:0.48rem 0.9rem; font-size:0.8rem;">حفظ الموعد</button>
           </div>
         </div>
 
-        <!-- Chronological Follow-Up History -->
-        <div style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:12px; padding:1rem;">
-          <h4 style="margin:0 0 0.75rem; font-size:0.95rem; font-weight:900; color:#111827;">📜 سجل المتابعة والتحديثات (${followUps.length})</h4>
+        <!-- 3 & 4. Progress Percentage Slider + Follow-Up Update Form -->
+        <div class="coord-slider-box">
+          <div class="coord-slider-header">
+            <h4 style="margin:0; font-size:0.96rem; font-weight:900; color:#111827;">📈 نسبة إنجاز المهمة وإضافة متابعة</h4>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span id="coord-slider-auto-status" class="coord-status-badge st-${this.esc(t.status)}">${st.icon} ${st.label}</span>
+              <span id="coord-slider-pct-badge" class="coord-slider-pct-badge ${tone.cls}">${pct}%</span>
+            </div>
+          </div>
+
+          <input type="range" id="coord-progress-range" class="coord-progress-range" min="0" max="100" step="1" value="${pct}">
+          <div class="coord-card-progress-track" style="height:10px; margin-top:2px;">
+            <div id="coord-slider-live-bar" class="coord-card-progress-fill ${tone.cls}" style="width:${pct}%;"></div>
+          </div>
+
+          <div class="coord-progress-presets">
+            ${presets.map(p => `<button type="button" class="coord-preset-btn ${p.v === 100 ? 'p100' : ''} ${pct === p.v ? 'active' : ''}" data-preset="${p.v}">${p.label}</button>`).join('')}
+          </div>
+
+          <div style="font-size:0.74rem; color:#64748B; margin:8px 0 12px; font-weight:700;">
+            * الحالة تتغير تلقائياً: 0% = معلقة · 1–99% = جاري التنفيذ · 100% = مكتملة (لا يمكن الإغلاق قبل 100%).
+          </div>
+
+          <div class="coord-form-group" style="margin-bottom:0.65rem;">
+            <label class="coord-form-label" for="coord-followup-note-input">ملاحظة المتابعة والتقدم</label>
+            <textarea id="coord-followup-note-input" class="coord-form-textarea" rows="3" placeholder="اكتب ما تم إنجازه أو آخر مستجدات المتابعة... (يُحفظ في السجل التاريخي دون حذف الملاحظات السابقة)"></textarea>
+          </div>
+
+          <div class="coord-form-group" style="margin-bottom:0.75rem;">
+            <label class="coord-form-label" for="coord-followup-files-input">إرفاق ملفات مع التحديث (اختياري — صور / PDF / فيديو)</label>
+            <input type="file" id="coord-followup-files-input" class="coord-form-input" multiple accept=".jpg,.jpeg,.png,.webp,.pdf,.mp4,.mov,.webm" style="padding:0.45rem;">
+          </div>
+
+          <div style="display:flex; justify-content:flex-end;">
+            <button type="button" class="coord-btn coord-btn-gold" id="coord-followup-submit-btn">💾 حفظ نسبة الإنجاز والمتابعة</button>
+          </div>
+        </div>
+
+        <!-- 8. Completion Evidence Section -->
+        <div class="coord-evidence-box">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+            <h4 style="margin:0; font-size:0.95rem; font-weight:900; color:#065F46;">✅ إثبات إنجاز المهمة (${evidence.length})</h4>
+            <span style="font-size:0.76rem; color:#047857; font-weight:700;">راجع الصور أو التقارير أو الفيديو قبل اعتماد 100%</span>
+          </div>
+          <div class="coord-upload-drop">
+            <input type="file" id="coord-evidence-files-input" multiple accept=".jpg,.jpeg,.png,.webp,.pdf,.mp4,.mov,.webm" style="flex:1; min-width:180px;">
+            <button type="button" class="coord-btn coord-btn-success" id="coord-evidence-upload-btn" style="padding:0.45rem 0.9rem; font-size:0.8rem;">⬆️ رفع إثبات الإنجاز</button>
+          </div>
+          ${evidence.length === 0
+            ? '<div style="text-align:center; padding:0.85rem; color:#64748B; font-size:0.82rem; font-weight:700;">لم يتم رفع إثبات إنجاز بعد.</div>'
+            : `<div class="coord-att-grid">${evidence.map(a => this.renderAttachmentTile(a)).join('')}</div>`}
+        </div>
+
+        <!-- 7. General Task Attachments -->
+        <div class="coord-detail-section" style="margin-bottom:0;">
+          <h4 style="margin:0 0 8px;">📎 مرفقات المهمة (${attachments.length})</h4>
+          <div class="coord-upload-drop">
+            <input type="file" id="coord-att-files-input" multiple accept=".jpg,.jpeg,.png,.webp,.pdf,.mp4,.mov,.webm" style="flex:1; min-width:180px;">
+            <button type="button" class="coord-btn coord-btn-primary" id="coord-att-upload-btn" style="padding:0.45rem 0.9rem; font-size:0.8rem;">⬆️ رفع مرفقات</button>
+          </div>
+          <div style="font-size:0.72rem; color:#64748B; margin-bottom:8px;">الصيغ المدعومة: صور (JPG, PNG, WEBP حتى 15MB) · PDF (حتى 25MB) · فيديو (MP4, MOV, WEBM حتى 100MB).</div>
+          ${attachments.length === 0
+            ? '<div style="text-align:center; padding:0.85rem; color:#64748B; font-size:0.82rem; font-weight:700;">لا توجد مرفقات لهذه المهمة حالياً.</div>'
+            : `<div class="coord-att-grid">${attachments.map(a => this.renderAttachmentTile(a)).join('')}</div>`}
+        </div>
+
+        <!-- Permanent Chronological Follow-Up History -->
+        <div class="coord-detail-section" style="margin-bottom:0; background:#FFFFFF;">
+          <h4 style="margin:0 0 0.75rem;">📜 سجل المتابعة والتقدم التاريخي (${followUps.length})</h4>
           <div class="coord-timeline">
             ${followUps.length === 0
               ? '<div style="text-align:center; padding:1rem; color:#64748B;">لا توجد تحديثات متابعة بعد.</div>'
               : followUps.map(fu => {
                   const nMeta = this.getHubStatusMeta(fu.newStatus);
-                  const transition = fu.previousStatus && fu.previousStatus !== fu.newStatus
-                    ? `${this.esc(fu.previousStatusLabel || fu.previousStatus)} ← ${nMeta.label}`
-                    : nMeta.label;
+                  const pctTransition = fu.previousProgressPercent != null && fu.previousProgressPercent !== fu.progressPercent
+                    ? `${fu.previousProgressPercent}% ← ${fu.progressPercent}%`
+                    : `${fu.progressPercent}%`;
+                  const fuAtts = fu.attachments || [];
                   return `
                     <div class="coord-timeline-item st-${this.esc(fu.newStatus)}">
                       <div class="coord-timeline-head">
-                        <span class="coord-status-badge st-${this.esc(fu.newStatus)}">${nMeta.icon} ${transition}</span>
+                        <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+                          <span class="coord-status-badge st-${this.esc(fu.newStatus)}">${nMeta.icon} ${nMeta.label}</span>
+                          <span class="coord-mini-pill neutral" style="font-family:monospace;">📈 ${pctTransition}</span>
+                        </div>
                         <span style="font-size:0.75rem; color:#64748B; font-weight:700;">${this.formatDate(fu.createdAt)}</span>
                       </div>
                       ${fu.note ? `<div class="coord-timeline-note">${this.esc(fu.note)}</div>` : ''}
+                      ${fuAtts.length > 0 ? `<div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:6px;">${fuAtts.map(fa => `<button type="button" class="coord-rel-link" onclick="CoordinationApp.previewTaskAttachment(${fa.taskId}, ${fa.id}, '${this.esc(fa.fileCategory)}', '${this.esc(fa.originalFileName)}', '${this.esc(fa.viewUrl)}', '${this.esc(fa.downloadUrl)}')">📎 ${this.esc(fa.originalFileName)}</button>`).join('')}</div>` : ''}
                       <div class="coord-timeline-author">بواسطة: ${this.esc(fu.updatedByName || 'المنسق')}</div>
                     </div>
                   `;
@@ -1210,13 +1458,73 @@ class CoordinationApp {
       </div>
     `;
 
-    body.querySelectorAll('#coord-followup-status-selector .coord-status-option').forEach(btn => {
-      btn.addEventListener('click', () => {
-        this.followUpSelectedStatus = btn.dataset.status || t.status;
-        body.querySelectorAll('#coord-followup-status-selector .coord-status-option').forEach(b => {
-          b.classList.toggle('selected', b.dataset.status === this.followUpSelectedStatus);
-        });
+    // Wire progress slider live preview
+    const range = document.getElementById('coord-progress-range');
+    const applyLiveSlider = (val) => {
+      const v = Math.max(0, Math.min(100, Number(val || 0)));
+      this.followUpProgressPercent = v;
+      if (range) range.value = String(v);
+      const tInfo = this.getProgressTone(v);
+      const pctBadge = document.getElementById('coord-slider-pct-badge');
+      if (pctBadge) { pctBadge.textContent = `${v}%`; pctBadge.className = `coord-slider-pct-badge ${tInfo.cls}`; }
+      const liveBar = document.getElementById('coord-slider-live-bar');
+      if (liveBar) { liveBar.style.width = `${v}%`; liveBar.className = `coord-card-progress-fill ${tInfo.cls}`; }
+      const stKey = v <= 0 ? 'SUSPENDED' : (v >= 100 ? 'COMPLETED' : 'PROCESSING');
+      const sMeta = this.getHubStatusMeta(stKey);
+      const autoSt = document.getElementById('coord-slider-auto-status');
+      if (autoSt) { autoSt.className = `coord-status-badge st-${stKey}`; autoSt.textContent = `${sMeta.icon} ${sMeta.label}`; }
+      body.querySelectorAll('.coord-preset-btn').forEach(b => b.classList.toggle('active', Number(b.dataset.preset) === v));
+    };
+
+    range?.addEventListener('input', (e) => applyLiveSlider(e.target.value));
+    body.querySelectorAll('.coord-preset-btn').forEach(b => {
+      b.addEventListener('click', () => applyLiveSlider(b.dataset.preset));
+    });
+
+    // Save deadline
+    document.getElementById('coord-detail-save-deadline-btn')?.addEventListener('click', async () => {
+      const dl = document.getElementById('coord-detail-deadline-date')?.value;
+      if (!dl) { this.toast('تاريخ الموعد النهائي مطلوب.', 'error'); return; }
+      const res = await ChatApi.updateCoordinatorTaskDeadline(t.id, {
+        startDate: document.getElementById('coord-detail-start-date')?.value || null,
+        deadlineDate: dl,
+        deadlineTime: document.getElementById('coord-detail-deadline-time')?.value || null
       });
+      if (res?.success && res.data) {
+        this.toast(res.message || 'تم تحديث الموعد النهائي.', 'success');
+        this.renderHubTaskDetail(res.data);
+        await this.refreshCurrentView();
+      } else {
+        this.toast(res?.message || 'تعذر تحديث الموعد النهائي.', 'error');
+      }
+    });
+
+    // Upload Task Attachments
+    document.getElementById('coord-att-upload-btn')?.addEventListener('click', async () => {
+      const input = document.getElementById('coord-att-files-input');
+      if (!input?.files?.length) { this.toast('يرجى اختيار ملف واحد على الأقل.', 'error'); return; }
+      const res = await ChatApi.uploadCoordinatorTaskAttachments(t.id, input.files, 'TASK_ATTACHMENT');
+      if (res?.success && res.data) {
+        this.toast(res.message || 'تم رفع المرفقات.', 'success');
+        this.renderHubTaskDetail(res.data);
+        await this.refreshCurrentView();
+      } else {
+        this.toast(res?.message || 'تعذر رفع المرفقات.', 'error');
+      }
+    });
+
+    // Upload Completion Evidence
+    document.getElementById('coord-evidence-upload-btn')?.addEventListener('click', async () => {
+      const input = document.getElementById('coord-evidence-files-input');
+      if (!input?.files?.length) { this.toast('يرجى اختيار ملف إثبات واحد على الأقل.', 'error'); return; }
+      const res = await ChatApi.uploadCoordinatorTaskAttachments(t.id, input.files, 'COMPLETION_EVIDENCE');
+      if (res?.success && res.data) {
+        this.toast(res.message || 'تم رفع إثبات الإنجاز.', 'success');
+        this.renderHubTaskDetail(res.data);
+        await this.refreshCurrentView();
+      } else {
+        this.toast(res?.message || 'تعذر رفع إثبات الإنجاز.', 'error');
+      }
     });
 
     document.getElementById('coord-followup-submit-btn')?.addEventListener('click', () => this.submitHubFollowUp(t.id));
@@ -1225,27 +1533,74 @@ class CoordinationApp {
   static async submitHubFollowUp(taskId) {
     const btn = document.getElementById('coord-followup-submit-btn');
     const noteEl = document.getElementById('coord-followup-note-input');
+    const filesEl = document.getElementById('coord-followup-files-input');
     const note = noteEl ? noteEl.value.trim() : '';
+    const pct = Math.max(0, Math.min(100, Number(this.followUpProgressPercent || 0)));
 
     if (btn) { btn.disabled = true; btn.textContent = '⏳ جاري الحفظ...'; }
 
     try {
       const res = await ChatApi.addCoordinatorTaskFollowUp(taskId, {
-        status: this.followUpSelectedStatus,
+        progressPercent: pct,
         note: note || null
       });
       if (res && res.success && res.data) {
+        let finalData = res.data;
+        if (filesEl?.files?.length > 0 && finalData.followUps?.length > 0) {
+          const newestFuId = finalData.followUps[0].id;
+          const upRes = await ChatApi.uploadCoordinatorTaskAttachments(taskId, filesEl.files, pct >= 100 ? 'COMPLETION_EVIDENCE' : 'TASK_ATTACHMENT', newestFuId);
+          if (upRes?.success && upRes.data) finalData = upRes.data;
+          else this.toast(upRes?.message || 'تم حفظ التحديث لكن تعذر رفع بعض المرفقات.', 'error');
+        }
         this.toast(res.message || 'تم حفظ تحديث المتابعة بنجاح.', 'success');
-        this.renderHubTaskDetail(res.data);
+        this.renderHubTaskDetail(finalData);
         await this.refreshCurrentView();
       } else {
         this.toast(res?.message || 'تعذر حفظ التحديث.', 'error');
-        if (btn) { btn.disabled = false; btn.textContent = '💾 حفظ التحديث في السجل'; }
+        if (btn) { btn.disabled = false; btn.textContent = '💾 حفظ نسبة الإنجاز والمتابعة'; }
       }
     } catch (err) {
       this.toast(err.message || 'خطأ في الاتصال بالخادم.', 'error');
-      if (btn) { btn.disabled = false; btn.textContent = '💾 حفظ التحديث في السجل'; }
+      if (btn) { btn.disabled = false; btn.textContent = '💾 حفظ نسبة الإنجاز والمتابعة'; }
     }
+  }
+
+  static async previewTaskAttachment(taskId, attId, fileCategory, fileName, viewUrl, downloadUrl) {
+    this.supActivePreviewAtt = { downloadUrl, fileName };
+    this.setText('coord-sup-preview-title', `${fileCategory === 'VIDEO' ? '🎬' : '👁️'} ${fileName}`);
+    const body = document.getElementById('coord-sup-preview-body');
+    if (body) body.innerHTML = '<div style="color:#CBD5E1; font-weight:700;">جاري تحميل الملف...</div>';
+    this.openModal('coord-sup-preview-modal');
+
+    if (fileCategory === 'VIDEO') {
+      const token = localStorage.getItem('facestone_chat_jwt') || localStorage.getItem('facestone_token') || sessionStorage.getItem('facestone_chat_jwt') || sessionStorage.getItem('facestone_token') || '';
+      const streamUrl = token ? `${viewUrl}?access_token=${encodeURIComponent(token)}` : viewUrl;
+      body.innerHTML = `<video controls playsinline style="max-width:100%; max-height:70vh; border-radius:8px; background:#000;" src="${streamUrl}">متصفحك لا يدعم تشغيل الفيديو.</video>`;
+      return;
+    }
+
+    try {
+      const resp = await fetch(viewUrl, { headers: this.getAuthHeaders(), credentials: 'include' });
+      if (!resp.ok) {
+        if (body) body.innerHTML = '<div style="color:#FCA5A5; font-weight:700;">تعذر معاينة الملف. يمكنك تحميل الملف الأصلي.</div>';
+        return;
+      }
+      const blob = await resp.blob();
+      if (this.supActivePreviewBlobUrl) URL.revokeObjectURL(this.supActivePreviewBlobUrl);
+      const url = URL.createObjectURL(blob);
+      this.supActivePreviewBlobUrl = url;
+      if (fileCategory === 'PDF' || (blob.type || '').includes('pdf')) {
+        body.innerHTML = `<iframe src="${url}" style="width:100%; height:70vh; border:none; border-radius:8px; background:#FFFFFF;"></iframe>`;
+      } else {
+        body.innerHTML = `<img src="${url}" alt="${this.esc(fileName)}" style="max-width:100%; max-height:70vh; border-radius:8px; object-fit:contain;">`;
+      }
+    } catch {
+      if (body) body.innerHTML = '<div style="color:#FCA5A5; font-weight:700;">خطأ أثناء تحميل المرفق.</div>';
+    }
+  }
+
+  static async downloadTaskAttachment(downloadUrl, fileName) {
+    await this.downloadSupervisionAttachment({ downloadUrl, fileName });
   }
 
   static async refreshCurrentView() {
@@ -1355,9 +1710,9 @@ class CoordinationApp {
         return;
       }
       listEl.innerHTML = notifs.map(n => `
-        <div style="background:${n.isRead ? '#F8FAFC' : '#F0F9FF'}; border:1px solid ${n.isRead ? '#E2E8F0' : '#BAE6FD'}; border-radius:10px; padding:10px 12px; cursor:pointer;" onclick="CoordinationApp.onNotificationClick(${n.taskId || 0}, ${n.id})">
+        <div style="background:${n.isRead ? '#F8FAFC' : (n.notificationType === 'DEADLINE_EXPIRED' ? '#FEF2F2' : n.notificationType === 'DEADLINE_APPROACHING' ? '#FFF7ED' : '#F0F9FF')}; border:1px solid ${n.isRead ? '#E2E8F0' : (n.notificationType === 'DEADLINE_EXPIRED' ? '#FCA5A5' : n.notificationType === 'DEADLINE_APPROACHING' ? '#FDBA74' : '#BAE6FD')}; border-radius:10px; padding:10px 12px; cursor:pointer;" onclick="CoordinationApp.onNotificationClick(${n.taskId || 0}, ${n.id}, ${n.coordinatorTaskId || 0})">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-            <span style="font-weight:800; font-size:0.86rem; color:#0369A1;">${this.esc(n.title)}</span>
+            <span style="font-weight:800; font-size:0.86rem; color:${n.notificationType === 'DEADLINE_EXPIRED' ? '#B91C1C' : n.notificationType === 'DEADLINE_APPROACHING' ? '#C2410C' : '#0369A1'};">${this.esc(n.title)}</span>
             <span style="font-size:0.72rem; color:#64748B;">${this.formatDate(n.createdAt)}</span>
           </div>
           <div style="font-size:0.82rem; color:#1E293B; margin-top:3px;">${this.esc(n.messagePreview)}</div>
@@ -1374,11 +1729,12 @@ class CoordinationApp {
     await this.openNotificationsModal();
   }
 
-  static async onNotificationClick(taskId, notifId) {
+  static async onNotificationClick(taskId, notifId, coordinatorTaskId = 0) {
     await ChatApi.markCoordinationNotificationsRead(notifId);
     this.closeModal('coord-modal-notifications');
     this.loadHubSummary();
-    if (taskId > 0) this.openTaskDetails(taskId);
+    if (coordinatorTaskId > 0) this.openHubTaskDetail(coordinatorTaskId);
+    else if (taskId > 0) this.openTaskDetails(taskId);
   }
 
   /* ------------------------------------------------------------------------

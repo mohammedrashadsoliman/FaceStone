@@ -103,6 +103,7 @@ public class FaceStoneDbContext : DbContext
     public DbSet<CoordinatorTaskFolder> CoordinatorTaskFolders => Set<CoordinatorTaskFolder>();
     public DbSet<CoordinatorTask> CoordinatorTasks => Set<CoordinatorTask>();
     public DbSet<CoordinatorTaskFollowUp> CoordinatorTaskFollowUps => Set<CoordinatorTaskFollowUp>();
+    public DbSet<CoordinatorTaskAttachment> CoordinatorTaskAttachments => Set<CoordinatorTaskAttachment>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -2950,10 +2951,12 @@ public class FaceStoneDbContext : DbContext
             entity.ToTable("CoordinationNotifications");
             entity.HasKey(e => e.Id);
             entity.HasIndex(e => new { e.RecipientUserId, e.IsRead });
+            entity.HasIndex(e => e.CoordinatorTaskId);
             entity.HasIndex(e => e.CreatedAt);
 
             entity.Property(e => e.SenderName).HasMaxLength(150);
             entity.Property(e => e.SenderDepartment).HasMaxLength(100);
+            entity.Property(e => e.NotificationType).HasMaxLength(50);
             entity.Property(e => e.Title).HasMaxLength(200).IsRequired();
             entity.Property(e => e.MessagePreview).HasMaxLength(500).IsRequired();
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("GETUTCDATE()");
@@ -3020,6 +3023,7 @@ public class FaceStoneDbContext : DbContext
             entity.HasIndex(e => new { e.Category, e.EntityId });
             entity.HasIndex(e => e.FolderId);
             entity.HasIndex(e => e.Status);
+            entity.HasIndex(e => e.DeadlineAt);
             entity.HasIndex(e => e.CreatedAt);
 
             entity.Property(e => e.TaskNumber).HasMaxLength(50).IsRequired();
@@ -3028,6 +3032,8 @@ public class FaceStoneDbContext : DbContext
             entity.Property(e => e.Description).IsUnicode(true);
             entity.Property(e => e.Notes).IsUnicode(true);
             entity.Property(e => e.Status).HasMaxLength(30).IsRequired().HasDefaultValue("SUSPENDED");
+            entity.Property(e => e.ProgressPercent).HasDefaultValue(0);
+            entity.Property(e => e.DeadlineTime).HasMaxLength(10);
             entity.Property(e => e.CreatedByName).HasMaxLength(150).IsUnicode(true);
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("GETUTCDATE()");
             entity.Property(e => e.UpdatedAt).HasDefaultValueSql("GETUTCDATE()");
@@ -3046,6 +3052,11 @@ public class FaceStoneDbContext : DbContext
                   .WithOne(fu => fu.Task)
                   .HasForeignKey(fu => fu.TaskId)
                   .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasMany(e => e.Attachments)
+                  .WithOne(a => a.Task)
+                  .HasForeignKey(a => a.TaskId)
+                  .OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<CoordinatorTaskFollowUp>(entity =>
@@ -3057,9 +3068,34 @@ public class FaceStoneDbContext : DbContext
             entity.Property(e => e.UpdateType).HasMaxLength(30).IsRequired().HasDefaultValue("FOLLOW_UP_NOTE");
             entity.Property(e => e.PreviousStatus).HasMaxLength(30);
             entity.Property(e => e.NewStatus).HasMaxLength(30).IsRequired();
+            entity.Property(e => e.ProgressPercent).HasDefaultValue(0);
             entity.Property(e => e.Note).IsUnicode(true);
             entity.Property(e => e.UpdatedByName).HasMaxLength(150).IsUnicode(true);
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("GETUTCDATE()");
+        });
+
+        modelBuilder.Entity<CoordinatorTaskAttachment>(entity =>
+        {
+            entity.ToTable("CoordinatorTaskAttachments");
+            entity.HasKey(e => e.Id);
+            entity.HasIndex(e => new { e.TaskId, e.AttachmentKind });
+            entity.HasIndex(e => e.FollowUpId);
+
+            entity.Property(e => e.AttachmentKind).HasMaxLength(30).IsRequired().HasDefaultValue("TASK_ATTACHMENT");
+            entity.Property(e => e.OriginalFileName).HasMaxLength(260).IsRequired().IsUnicode(true);
+            entity.Property(e => e.StoredFileName).HasMaxLength(260).IsRequired();
+            entity.Property(e => e.RelativePath).HasMaxLength(500).IsRequired();
+            entity.Property(e => e.ContentType).HasMaxLength(150).IsRequired();
+            entity.Property(e => e.FileCategory).HasMaxLength(20).IsRequired();
+            entity.Property(e => e.FileExtension).HasMaxLength(20).IsRequired();
+            entity.Property(e => e.UploadedByName).HasMaxLength(150).IsUnicode(true);
+            entity.Property(e => e.UploadedByRole).HasMaxLength(50);
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("GETUTCDATE()");
+
+            entity.HasOne(e => e.FollowUp)
+                  .WithMany(fu => fu.Attachments)
+                  .HasForeignKey(e => e.FollowUpId)
+                  .OnDelete(DeleteBehavior.NoAction);
         });
 
         modelBuilder.Entity<WarehouseEquipment>(entity =>

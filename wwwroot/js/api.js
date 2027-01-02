@@ -2733,6 +2733,7 @@ class ChatApi {
     const qs = new URLSearchParams();
     if (params.status && params.status !== 'ALL') qs.append('status', params.status);
     if (params.search) qs.append('search', params.search);
+    if (params.sort) qs.append('sort', params.sort);
     const suffix = qs.toString() ? `?${qs.toString()}` : '';
     return await this.request(`/api/coordination/hub/entities/${encodeURIComponent(id)}${suffix}`, { method: 'GET' });
   }
@@ -2761,8 +2762,32 @@ class ChatApi {
     if (params.separateOnly) qs.append('separateOnly', 'true');
     if (params.status && params.status !== 'ALL') qs.append('status', params.status);
     if (params.search) qs.append('search', params.search);
+    if (params.sort) qs.append('sort', params.sort);
     const suffix = qs.toString() ? `?${qs.toString()}` : '';
     return await this.request(`/api/coordination/hub/tasks${suffix}`, { method: 'GET' });
+  }
+
+  static async updateCoordinatorTaskDeadline(taskId, payload) {
+    return await this.request(`/api/coordination/hub/tasks/${encodeURIComponent(taskId)}/deadline`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+  }
+
+  static async uploadCoordinatorTaskAttachments(taskId, files, attachmentKind = 'TASK_ATTACHMENT', followUpId = null) {
+    const fd = new FormData();
+    for (const f of files) fd.append('files', f);
+    fd.append('attachmentKind', attachmentKind);
+    if (followUpId) fd.append('followUpId', String(followUpId));
+    return await this.request(`/api/coordination/hub/tasks/${encodeURIComponent(taskId)}/attachments`, {
+      method: 'POST',
+      body: fd
+    });
+  }
+
+  static async getMyAssignedCoordinatorTasks() {
+    return await this.request('/api/coordination/hub/my-tasks', { method: 'GET' });
   }
 
   static async getCoordinatorHubTaskById(id) {
@@ -2789,6 +2814,7 @@ class ChatApi {
     const qs = new URLSearchParams();
     if (params.status && params.status !== 'ALL') qs.append('status', params.status);
     if (params.search) qs.append('search', params.search);
+    if (params.sort) qs.append('sort', params.sort);
     const suffix = qs.toString() ? `?${qs.toString()}` : '';
     return await this.request(`/api/coordination/hub/ceo/overview${suffix}`, { method: 'GET' });
   }
@@ -2797,6 +2823,7 @@ class ChatApi {
     const qs = new URLSearchParams();
     if (params.status && params.status !== 'ALL') qs.append('status', params.status);
     if (params.search) qs.append('search', params.search);
+    if (params.sort) qs.append('sort', params.sort);
     const suffix = qs.toString() ? `?${qs.toString()}` : '';
     return await this.request(`/api/coordination/hub/ceo/folders/${encodeURIComponent(folderId)}${suffix}`, { method: 'GET' });
   }

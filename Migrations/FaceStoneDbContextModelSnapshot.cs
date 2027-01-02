@@ -520,6 +520,9 @@ namespace FaceStone.Web.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<int?>("CoordinatorTaskId")
+                        .HasColumnType("int");
+
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2")
@@ -532,6 +535,10 @@ namespace FaceStone.Web.Migrations
                         .IsRequired()
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("NotificationType")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
 
                     b.Property<Guid>("RecipientUserId")
                         .HasColumnType("uniqueidentifier");
@@ -556,6 +563,8 @@ namespace FaceStone.Web.Migrations
                         .HasColumnType("nvarchar(200)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CoordinatorTaskId");
 
                     b.HasIndex("CreatedAt");
 
@@ -803,6 +812,9 @@ namespace FaceStone.Web.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<DateTime?>("ApproachingNotifiedAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("Category")
                         .IsRequired()
                         .HasMaxLength(30)
@@ -824,6 +836,16 @@ namespace FaceStone.Web.Migrations
                     b.Property<Guid?>("CreatedByUserId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<DateTime?>("DeadlineAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("DeadlineDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeadlineTime")
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
                     b.Property<string>("Description")
                         .IsUnicode(true)
                         .HasColumnType("nvarchar(max)");
@@ -831,12 +853,26 @@ namespace FaceStone.Web.Migrations
                     b.Property<int?>("EntityId")
                         .HasColumnType("int");
 
+                    b.Property<DateTime?>("ExpiredNotifiedAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<int?>("FolderId")
                         .HasColumnType("int");
+
+                    b.Property<DateTime?>("LastOverdueNotifyDate")
+                        .HasColumnType("datetime2");
 
                     b.Property<string>("Notes")
                         .IsUnicode(true)
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("ProgressPercent")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
+
+                    b.Property<DateTime?>("StartDate")
+                        .HasColumnType("datetime2");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -865,6 +901,8 @@ namespace FaceStone.Web.Migrations
 
                     b.HasIndex("CreatedAt");
 
+                    b.HasIndex("DeadlineAt");
+
                     b.HasIndex("EntityId");
 
                     b.HasIndex("FolderId");
@@ -877,6 +915,87 @@ namespace FaceStone.Web.Migrations
                     b.HasIndex("Category", "EntityId");
 
                     b.ToTable("CoordinatorTasks", (string)null);
+                });
+
+            modelBuilder.Entity("FaceStone.Web.Models.CoordinatorTaskAttachment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AttachmentKind")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasDefaultValue("TASK_ATTACHMENT");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("GETUTCDATE()");
+
+                    b.Property<string>("FileCategory")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("FileExtension")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<long>("FileSizeBytes")
+                        .HasColumnType("bigint");
+
+                    b.Property<int?>("FollowUpId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("OriginalFileName")
+                        .IsRequired()
+                        .HasMaxLength(260)
+                        .IsUnicode(true)
+                        .HasColumnType("nvarchar(260)");
+
+                    b.Property<string>("RelativePath")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("StoredFileName")
+                        .IsRequired()
+                        .HasMaxLength(260)
+                        .HasColumnType("nvarchar(260)");
+
+                    b.Property<int>("TaskId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UploadedByName")
+                        .HasMaxLength(150)
+                        .IsUnicode(true)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("UploadedByRole")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<Guid?>("UploadedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FollowUpId");
+
+                    b.HasIndex("TaskId", "AttachmentKind");
+
+                    b.ToTable("CoordinatorTaskAttachments", (string)null);
                 });
 
             modelBuilder.Entity("FaceStone.Web.Models.CoordinatorTaskFolder", b =>
@@ -965,9 +1084,17 @@ namespace FaceStone.Web.Migrations
                         .IsUnicode(true)
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<int?>("PreviousProgressPercent")
+                        .HasColumnType("int");
+
                     b.Property<string>("PreviousStatus")
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
+
+                    b.Property<int>("ProgressPercent")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
 
                     b.Property<int>("TaskId")
                         .HasColumnType("int");
@@ -7229,6 +7356,24 @@ namespace FaceStone.Web.Migrations
                     b.Navigation("Folder");
                 });
 
+            modelBuilder.Entity("FaceStone.Web.Models.CoordinatorTaskAttachment", b =>
+                {
+                    b.HasOne("FaceStone.Web.Models.CoordinatorTaskFollowUp", "FollowUp")
+                        .WithMany("Attachments")
+                        .HasForeignKey("FollowUpId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("FaceStone.Web.Models.CoordinatorTask", "Task")
+                        .WithMany("Attachments")
+                        .HasForeignKey("TaskId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("FollowUp");
+
+                    b.Navigation("Task");
+                });
+
             modelBuilder.Entity("FaceStone.Web.Models.CoordinatorTaskFollowUp", b =>
                 {
                     b.HasOne("FaceStone.Web.Models.CoordinatorTask", "Task")
@@ -8326,12 +8471,19 @@ namespace FaceStone.Web.Migrations
 
             modelBuilder.Entity("FaceStone.Web.Models.CoordinatorTask", b =>
                 {
+                    b.Navigation("Attachments");
+
                     b.Navigation("FollowUps");
                 });
 
             modelBuilder.Entity("FaceStone.Web.Models.CoordinatorTaskFolder", b =>
                 {
                     b.Navigation("Tasks");
+                });
+
+            modelBuilder.Entity("FaceStone.Web.Models.CoordinatorTaskFollowUp", b =>
+                {
+                    b.Navigation("Attachments");
                 });
 
             modelBuilder.Entity("FaceStone.Web.Models.CustodyAccount", b =>

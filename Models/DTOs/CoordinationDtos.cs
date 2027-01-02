@@ -77,6 +77,8 @@ public class CoordinationNotificationDto
     public string? SenderName { get; set; }
     public string? SenderDepartment { get; set; }
     public int? TaskId { get; set; }
+    public int? CoordinatorTaskId { get; set; }
+    public string? NotificationType { get; set; }
     public string Title { get; set; } = string.Empty;
     public string MessagePreview { get; set; } = string.Empty;
     public bool IsRead { get; set; }

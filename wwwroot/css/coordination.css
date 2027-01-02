@@ -1649,3 +1649,317 @@ body.coord-modal-open {
     grid-template-columns: 1fr;
   }
 }
+
+/* ==========================================================================
+   Task Progress Slider, Deadline Monitoring, Alerts & Attachments
+   ========================================================================== */
+.coord-alert-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 1rem 0 0;
+}
+
+.coord-alert-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0.55rem 1rem;
+  border-radius: 11px;
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 800;
+  cursor: pointer;
+  border: 1.5px solid transparent;
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.coord-alert-chip:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 14px rgba(15, 23, 42, 0.12);
+}
+
+.coord-alert-chip.expired {
+  background: #FEF2F2;
+  color: #B91C1C;
+  border-color: #FCA5A5;
+}
+
+.coord-alert-chip.approaching {
+  background: #FFF7ED;
+  color: #C2410C;
+  border-color: #FDBA74;
+}
+
+/* Enhanced Task Card States */
+.coord-task-card.is-expired {
+  border-color: #FCA5A5 !important;
+  border-inline-start-color: #DC2626 !important;
+  background: linear-gradient(180deg, #FEF2F2 0%, #FFFFFF 45%) !important;
+}
+
+.coord-task-card.is-approaching {
+  border-color: #FDBA74 !important;
+  border-inline-start-color: #EA580C !important;
+  background: linear-gradient(180deg, #FFF7ED 0%, #FFFFFF 45%) !important;
+}
+
+.coord-task-card.st-SUSPENDED:not(.is-expired):not(.is-approaching) {
+  border-inline-start-color: #64748B;
+}
+
+.coord-task-card.st-PROCESSING:not(.is-expired):not(.is-approaching) {
+  border-inline-start-color: #0284C7;
+}
+
+.coord-task-card.st-COMPLETED {
+  border-inline-start-color: #059669;
+}
+
+.coord-status-badge.st-SUSPENDED {
+  background: #F1F5F9;
+  color: #334155;
+  border: 1px solid #CBD5E1;
+}
+
+.coord-deadline-banner {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.coord-deadline-banner.expired {
+  background: #FEE2E2;
+  color: #B91C1C;
+  border: 1px solid #FCA5A5;
+}
+
+.coord-deadline-banner.approaching {
+  background: #FFEDD5;
+  color: #C2410C;
+  border: 1px solid #FDBA74;
+}
+
+.coord-deadline-banner.on-track {
+  background: #F0F9FF;
+  color: #0369A1;
+  border: 1px solid #BAE6FD;
+}
+
+.coord-deadline-banner.done-ok {
+  background: #ECFDF5;
+  color: #047857;
+  border: 1px solid #A7F3D0;
+}
+
+.coord-deadline-banner.done-late {
+  background: #FFFBEB;
+  color: #B45309;
+  border: 1px solid #FCD34D;
+}
+
+/* Progress Bar on Task Cards & Modal */
+.coord-card-progress-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.coord-card-progress-track {
+  flex: 1;
+  height: 10px;
+  border-radius: 9999px;
+  background: #E2E8F0;
+  overflow: hidden;
+}
+
+.coord-card-progress-fill {
+  height: 100%;
+  border-radius: 9999px;
+  transition: width 0.25s ease, background 0.25s ease;
+}
+
+.coord-card-progress-fill.pct-0 { background: #94A3B8; }
+.coord-card-progress-fill.pct-mid { background: linear-gradient(90deg, #0284C7 0%, #38BDF8 100%); }
+.coord-card-progress-fill.pct-100 { background: linear-gradient(90deg, #059669 0%, #10B981 100%); }
+
+.coord-card-progress-label {
+  font-size: 0.82rem;
+  font-weight: 900;
+  min-width: 40px;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Interactive Progress Slider inside Task Details */
+.coord-slider-box {
+  background: #FFFFFF;
+  border: 1.5px solid #CBD5E1;
+  border-radius: 12px;
+  padding: 1rem;
+}
+
+.coord-slider-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 0.7rem;
+}
+
+.coord-slider-pct-badge {
+  font-size: 1.45rem;
+  font-weight: 900;
+  padding: 3px 14px;
+  border-radius: 10px;
+  font-variant-numeric: tabular-nums;
+  border: 1.5px solid transparent;
+}
+
+.coord-slider-pct-badge.pct-0 { background: #F1F5F9; color: #334155; border-color: #CBD5E1; }
+.coord-slider-pct-badge.pct-mid { background: #F0F9FF; color: #0369A1; border-color: #BAE6FD; }
+.coord-slider-pct-badge.pct-100 { background: #ECFDF5; color: #047857; border-color: #A7F3D0; }
+
+.coord-progress-range {
+  width: 100%;
+  height: 10px;
+  border-radius: 9999px;
+  accent-color: #0284C7;
+  cursor: pointer;
+  margin: 0.4rem 0;
+}
+
+.coord-progress-presets {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+  margin-top: 0.55rem;
+}
+
+.coord-preset-btn {
+  padding: 6px 4px;
+  border-radius: 8px;
+  border: 1.5px solid #CBD5E1;
+  background: #F8FAFC;
+  color: #334155;
+  font-family: inherit;
+  font-size: 0.76rem;
+  font-weight: 800;
+  cursor: pointer;
+  text-align: center;
+  transition: all 0.15s ease;
+}
+
+.coord-preset-btn:hover {
+  border-color: #0284C7;
+  background: #F0F9FF;
+}
+
+.coord-preset-btn.active {
+  background: #0B1B3A;
+  color: #FEF08A;
+  border-color: #D4A100;
+}
+
+.coord-preset-btn.active.p100 {
+  background: #059669;
+  color: #FFFFFF;
+  border-color: #047857;
+}
+
+/* Filter Pill Deadline Variants */
+.coord-filter-pill.active.st-approaching {
+  background: #EA580C;
+  color: #FFFFFF;
+  border-color: #EA580C;
+}
+
+.coord-filter-pill.active.st-expired {
+  background: #DC2626;
+  color: #FFFFFF;
+  border-color: #DC2626;
+}
+
+.coord-sort-select {
+  border: 1.5px solid #CBD5E1;
+  border-radius: 10px;
+  padding: 0.52rem 0.78rem;
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 800;
+  background: #FFFFFF;
+  color: #111827;
+  cursor: pointer;
+}
+
+/* Attachments & Completion Evidence Grid */
+.coord-evidence-box {
+  background: linear-gradient(135deg, #ECFDF5 0%, #FFFFFF 100%);
+  border: 1.5px solid #A7F3D0;
+  border-radius: 12px;
+  padding: 1rem;
+}
+
+.coord-upload-drop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 0.75rem 0.9rem;
+  border: 1.5px dashed #94A3B8;
+  border-radius: 10px;
+  background: #F8FAFC;
+  margin-bottom: 0.75rem;
+}
+
+.coord-att-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 0.7rem;
+}
+
+.coord-att-tile {
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 11px;
+  padding: 0.7rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.coord-att-thumb {
+  width: 100%;
+  height: 115px;
+  border-radius: 8px;
+  background: #0F172A;
+  color: #F8FAFC;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2rem;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.coord-att-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+@media (max-width: 640px) {
+  .coord-progress-presets {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .coord-att-grid {
+    grid-template-columns: 1fr;
+  }
+}
