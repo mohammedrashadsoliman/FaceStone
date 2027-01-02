@@ -2717,6 +2717,125 @@ class ChatApi {
   }
 
   /* ------------------------------------------------------------------------
+     Centralized Coordinator Hub Endpoints (/api/coordination/hub)
+     ------------------------------------------------------------------------ */
+  static async getCoordinatorHubSummary() {
+    return await this.request('/api/coordination/hub/summary', { method: 'GET' });
+  }
+
+  static async getCoordinatorEntities(category, search = '') {
+    const qs = new URLSearchParams({ category });
+    if (search) qs.append('search', search);
+    return await this.request(`/api/coordination/hub/entities?${qs.toString()}`, { method: 'GET' });
+  }
+
+  static async getCoordinatorEntityById(id, params = {}) {
+    const qs = new URLSearchParams();
+    if (params.status && params.status !== 'ALL') qs.append('status', params.status);
+    if (params.search) qs.append('search', params.search);
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    return await this.request(`/api/coordination/hub/entities/${encodeURIComponent(id)}${suffix}`, { method: 'GET' });
+  }
+
+  static async createCoordinatorEntity(payload) {
+    return await this.request('/api/coordination/hub/entities', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+  }
+
+  static async updateCoordinatorEntity(id, payload) {
+    return await this.request(`/api/coordination/hub/entities/${encodeURIComponent(id)}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+  }
+
+  static async getCoordinatorHubTasks(params = {}) {
+    const qs = new URLSearchParams();
+    if (params.category && params.category !== 'ALL') qs.append('category', params.category);
+    if (params.entityId) qs.append('entityId', params.entityId);
+    if (params.folderId) qs.append('folderId', params.folderId);
+    if (params.separateOnly) qs.append('separateOnly', 'true');
+    if (params.status && params.status !== 'ALL') qs.append('status', params.status);
+    if (params.search) qs.append('search', params.search);
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    return await this.request(`/api/coordination/hub/tasks${suffix}`, { method: 'GET' });
+  }
+
+  static async getCoordinatorHubTaskById(id) {
+    return await this.request(`/api/coordination/hub/tasks/${encodeURIComponent(id)}`, { method: 'GET' });
+  }
+
+  static async createCoordinatorHubTask(payload) {
+    return await this.request('/api/coordination/hub/tasks', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+  }
+
+  static async addCoordinatorTaskFollowUp(taskId, payload) {
+    return await this.request(`/api/coordination/hub/tasks/${encodeURIComponent(taskId)}/follow-ups`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+  }
+
+  static async getCoordinatorCeoOverview(params = {}) {
+    const qs = new URLSearchParams();
+    if (params.status && params.status !== 'ALL') qs.append('status', params.status);
+    if (params.search) qs.append('search', params.search);
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    return await this.request(`/api/coordination/hub/ceo/overview${suffix}`, { method: 'GET' });
+  }
+
+  static async getCoordinatorCeoFolder(folderId, params = {}) {
+    const qs = new URLSearchParams();
+    if (params.status && params.status !== 'ALL') qs.append('status', params.status);
+    if (params.search) qs.append('search', params.search);
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    return await this.request(`/api/coordination/hub/ceo/folders/${encodeURIComponent(folderId)}${suffix}`, { method: 'GET' });
+  }
+
+  static async createCoordinatorCeoFolder(payload) {
+    return await this.request('/api/coordination/hub/ceo/folders', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+  }
+
+  static async updateCoordinatorCeoFolder(folderId, payload) {
+    return await this.request(`/api/coordination/hub/ceo/folders/${encodeURIComponent(folderId)}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+  }
+
+  /* ------------------------------------------------------------------------
+     Coordinator Supervision (الرقابة) — Strictly Read-Only Transaction History
+     ------------------------------------------------------------------------ */
+  static async getCoordinatorSupervisionTransactions(filters = {}) {
+    const params = new URLSearchParams();
+    Object.entries(filters || {}).forEach(([k, v]) => {
+      if (v !== null && v !== undefined && String(v).trim() !== '' && v !== 'ALL') {
+        params.append(k, String(v).trim());
+      }
+    });
+    const qs = params.toString() ? `?${params.toString()}` : '';
+    return await this.request(`/api/coordination/hub/supervision/transactions${qs}`, { method: 'GET' });
+  }
+
+  static async getCoordinatorSupervisionTransactionDetail(key) {
+    return await this.request(`/api/coordination/hub/supervision/transactions/${encodeURIComponent(key)}`, { method: 'GET' });
+  }
+
+  /* ------------------------------------------------------------------------
      Management Cash Custody (العهدة - Rana Exclusive) (/api/management/custody)
      ------------------------------------------------------------------------ */
   static async verifyCustodyAccess() {

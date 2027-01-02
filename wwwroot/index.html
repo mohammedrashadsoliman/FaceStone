@@ -43,6 +43,8 @@
   <link rel="stylesheet" href="/css/qoc.css?v=20261231_qocscroll_v2">
   <!-- Production Department Stylesheet (Orders, In-Process QC, Output & Traceability) -->
   <link rel="stylesheet" href="/css/production.css?v=20261025_v1">
+  <!-- Centralized Coordinator Hub Stylesheet -->
+  <link rel="stylesheet" href="/css/coordination.css?v=20270102_coordsup_v1">
   <!-- Unified FaceStone Industrial Enterprise Theme (Loaded LAST) -->
   <link rel="stylesheet" href="/css/facestone-theme.css?v=20261228_v3">
   <!-- Seasonal Christmas Festive Layer -->
@@ -7599,8 +7601,6 @@
 
       <!-- Modal 3: Explicit Confirmation Dialog for Edit / Delete -->
       <div class="custody-modal-backdrop" id="custody-modal-confirm" role="dialog" aria-modal="true" style="z-index:12050;">
-        <div class="custody-modal-dialog" style="max-width:430px;">
-          <div class="custody-modal-header">
             <h4 class="custody-modal-title" id="custody-confirm-title">تأكيد الإجراء</h4>
             <button type="button" class="custody-btn custody-btn-outline custody-btn-sm" id="custody-confirm-close">✕</button>
           </div>
@@ -11189,25 +11189,33 @@
   </div>
 
   <!-- ========================================================================
-       Coordination Department Page (إدارة التنسيق والمتابعة) - Arabic RTL
+       Coordination Department Hub (إدارة التنسيق والمتابعة) - Arabic RTL
+       5 Main Sections: Company | Factory | Suppliers | CEO | Clients
        ======================================================================== -->
-  <div class="finance-mgmt-root" id="coordination-page-root" dir="rtl" style="display: none;">
+  <div class="coord-hub-root" id="coordination-page-root" dir="rtl" style="display: none;">
     <!-- Top Header -->
     <header class="finance-mgmt-header">
       <div class="finance-mgmt-brand">
         <img src="/images/facestone-logo-transparent.png" alt="FaceStone Logo" class="dept-brand-logo-img">
         <div>
           <span class="finance-hub-title">FaceStone</span>
-          <span class="finance-hub-subtitle">إدارة التنسيق والمتابعة — استقبال ومتابعة وحل مهام واستفسارات الموظفين</span>
+          <span class="finance-hub-subtitle">قسم التنسيق والمتابعة — منظومة إدارة المهام المركزية</span>
         </div>
       </div>
 
       <div class="finance-mgmt-actions">
+        <!-- Legacy Chat Tasks Archive Button (Preserves existing TSK-* tasks & history) -->
+        <button type="button" class="coord-header-btn" id="coord-btn-legacy-tasks" title="سجل مهام المحادثات السابقة">
+          <span>💬</span>
+          <span>مهام المحادثات</span>
+          <span class="coord-legacy-badge" id="coord-legacy-count-badge" style="display: none;">0</span>
+        </button>
+
         <!-- Notifications Bell -->
-        <button type="button" class="finance-btn-nav" id="coord-btn-notifications" title="مركز الإشعارات والتنبيهات" style="position: relative; background: #FFFFFF; border: 1px solid #CBD5E1; color: #0284C7; padding: 8px 14px; border-radius: 8px; font-weight: 700; display: flex; align-items: center; gap: 6px; cursor: pointer;">
+        <button type="button" class="coord-header-btn" id="coord-btn-notifications" title="مركز الإشعارات والتنبيهات">
           <span>🔔</span>
           <span>الإشعارات</span>
-          <span id="coord-notif-badge" style="display: none; background: #EF4444; color: #FFFFFF; font-size: 0.72rem; font-weight: 900; border-radius: 9999px; padding: 2px 6px; min-width: 18px; text-align: center;">0</span>
+          <span class="coord-notif-badge" id="coord-notif-badge">0</span>
         </button>
 
         <div class="finance-hub-user-pill">
@@ -11218,195 +11226,790 @@
           </div>
         </div>
 
-        <button type="button" class="finance-btn-nav finance-btn-nav-primary" id="coordination-back-to-departments-btn" title="العودة إلى شاشة اختيار الأقسام">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+        <button type="button" class="coord-header-btn primary" id="coordination-back-to-departments-btn" title="العودة إلى شاشة اختيار الأقسام">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
           <span>العودة إلى الأقسام</span>
         </button>
       </div>
     </header>
 
     <!-- Main Container -->
-    <main class="finance-mgmt-container">
-      <!-- Title Card -->
-      <div class="finance-mgmt-title-card" style="margin-bottom: 1.25rem; display: flex; flex-direction: column; gap: 1rem;">
-        <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; border-bottom: 1px solid #E2E8F0; padding-bottom: 0.75rem;">
-          <div class="finance-mgmt-title-content">
-            <h1 style="font-size: 1.45rem; font-weight: 800; color: #0F172A; margin: 0;">Coordination Department — إدارة التنسيق ومتابعة المهام</h1>
-            <p style="margin: 4px 0 0; color: #64748B; font-size: 0.875rem;">متابعة ومعالجة كافة المهام والطلبات المرفوعة تلقائياً من محادثات موظفي جميع الأقسام</p>
-          </div>
-          <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-            <button type="button" id="coord-btn-refresh" class="finance-btn-nav" style="background: #0284C7; color: #FFFFFF; border: none; padding: 8px 16px; border-radius: 8px; font-weight: 800; display: flex; align-items: center; gap: 6px; cursor: pointer;">
+    <main class="coord-hub-container">
+
+      <!-- ================================================================
+           VIEW 0: MAIN COORDINATOR DASHBOARD — 2 MAIN CARDS
+           (Task Management – إدارة المهام | Supervision – الرقابة)
+           ================================================================ -->
+      <section id="coord-view-main-hub">
+        <div class="coord-hero-card">
+          <div class="coord-hero-top" style="margin-bottom: 0;">
+            <div>
+              <h1 class="coord-hero-title">
+                <span>🧭</span>
+                <span>قسم التنسيق والمتابعة</span>
+              </h1>
+              <p class="coord-hero-subtitle">اختر القسم المطلوب: إدارة المهام المشتركة ومتابعتها أو الرقابة المباشرة على جميع عمليات النظام بصلاحية عرض فقط</p>
+            </div>
+            <button type="button" class="coord-btn coord-btn-gold" id="coord-btn-refresh-main">
               <span>🔄</span>
-              <span>تحديث البيانات</span>
+              <span>تحديث المؤشرات</span>
             </button>
           </div>
         </div>
 
-        <!-- 4 Metric Cards -->
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem;">
-          <!-- Card 1: Total Tasks -->
-          <div style="background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 12px; padding: 1.25rem; box-shadow: 0 1px 3px rgba(0,0,0,0.05); display: flex; align-items: center; justify-content: space-between;">
+        <div class="coord-root-grid" id="coord-root-cards-grid">
+          <!-- Card 1: Task Management -->
+          <button type="button" class="coord-root-card" id="coord-card-task-management" onclick="CoordinationApp.openTaskManagementHub()">
             <div>
-              <div style="font-size: 0.82rem; font-weight: 700; color: #64748B; margin-bottom: 4px;">إجمالي المهام</div>
-              <div id="coord-stat-total" style="font-size: 1.8rem; font-weight: 900; color: #0F172A;">0</div>
+              <div class="coord-root-card-top">
+                <div class="coord-root-icon">
+                  <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                </div>
+                <span class="coord-root-badge">5 أقسام رئيسية</span>
+              </div>
+              <h2 class="coord-root-title">إدارة المهام</h2>
+              <span class="coord-root-sub">Task Management</span>
+              <p class="coord-root-desc">إدارة ومتابعة المهام المشتركة عبر الشركة، المصنع، الموردين، المدير التنفيذي (محمد علي ضحا)، والعملاء مع ملفات المهام وسجل المتابعة الزمني الكامل.</p>
+              <div class="coord-root-metrics">
+                <span class="coord-mini-pill neutral">إجمالي المهام: <b id="coord-main-task-total">0</b></span>
+                <span class="coord-mini-pill suspended">⏸️ <b id="coord-main-task-suspended">0</b> معلقة</span>
+                <span class="coord-mini-pill processing">⚙️ <b id="coord-main-task-processing">0</b> جاري التنفيذ</span>
+                <span class="coord-mini-pill completed">✅ <b id="coord-main-task-completed">0</b> مكتملة</span>
+              </div>
             </div>
-            <div style="background: #F1F5F9; color: #475569; width: 48px; height: 48px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.4rem;">
-              📋
+            <div class="coord-root-foot">
+              <span>فتح نظام إدارة المهام</span>
+              <span>←</span>
             </div>
-          </div>
+          </button>
 
-          <!-- Card 2: Pending Tasks -->
-          <div style="background: #FFFFFF; border: 1px solid #FDE68A; border-radius: 12px; padding: 1.25rem; box-shadow: 0 1px 3px rgba(0,0,0,0.05); display: flex; align-items: center; justify-content: space-between;">
+          <!-- Card 2: Supervision (Read-Only Live Transaction History) -->
+          <button type="button" class="coord-root-card card-supervision" id="coord-card-supervision" onclick="CoordinationApp.openSupervisionView()">
             <div>
-              <div style="font-size: 0.82rem; font-weight: 700; color: #D97706; margin-bottom: 4px;">قيد الانتظار (Pending)</div>
-              <div id="coord-stat-pending" style="font-size: 1.8rem; font-weight: 900; color: #D97706;">0</div>
+              <div class="coord-root-card-top">
+                <div class="coord-root-icon">
+                  <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                </div>
+                <span class="coord-root-badge readonly">🔒 عرض فقط · مباشر</span>
+              </div>
+              <h2 class="coord-root-title">الرقابة</h2>
+              <span class="coord-root-sub">Supervision</span>
+              <p class="coord-root-desc">متابعة لحظية وشاملة لجميع عمليات النظام في كافة الأقسام (ضبط الجودة، المعمل، المستودعات، الإنتاج، النقل وغيرها) مع معاينة المرفقات بصلاحية قراءة فقط.</p>
+              <div class="coord-root-metrics">
+                <span class="coord-mini-pill neutral">إجمالي العمليات: <b id="coord-main-sup-total">—</b></span>
+                <span class="coord-mini-pill processing">📎 <b id="coord-main-sup-att">—</b> بمرفقات</span>
+                <span class="coord-mini-pill completed">🔄 تحديث مباشر</span>
+              </div>
             </div>
-            <div style="background: #FEF3C7; color: #D97706; width: 48px; height: 48px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.4rem;">
-              ⏳
+            <div class="coord-root-foot">
+              <span>فتح سجل الرقابة المباشر</span>
+              <span>←</span>
             </div>
-          </div>
-
-          <!-- Card 3: In Progress Tasks -->
-          <div style="background: #FFFFFF; border: 1px solid #BAE6FD; border-radius: 12px; padding: 1.25rem; box-shadow: 0 1px 3px rgba(0,0,0,0.05); display: flex; align-items: center; justify-content: space-between;">
-            <div>
-              <div style="font-size: 0.82rem; font-weight: 700; color: #0284C7; margin-bottom: 4px;">جاري العمل (In Progress)</div>
-              <div id="coord-stat-inprogress" style="font-size: 1.8rem; font-weight: 900; color: #0284C7;">0</div>
-            </div>
-            <div style="background: #E0F2FE; color: #0284C7; width: 48px; height: 48px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.4rem;">
-              ⚙️
-            </div>
-          </div>
-
-          <!-- Card 4: Completed Tasks -->
-          <div style="background: #FFFFFF; border: 1px solid #A7F3D0; border-radius: 12px; padding: 1.25rem; box-shadow: 0 1px 3px rgba(0,0,0,0.05); display: flex; align-items: center; justify-content: space-between;">
-            <div>
-              <div style="font-size: 0.82rem; font-weight: 700; color: #059669; margin-bottom: 4px;">تم الانتهاء (Completed)</div>
-              <div id="coord-stat-completed" style="font-size: 1.8rem; font-weight: 900; color: #059669;">0</div>
-            </div>
-            <div style="background: #D1FAE5; color: #059669; width: 48px; height: 48px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.4rem;">
-              ✅
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Filters & Search Toolbar -->
-      <div style="background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 12px; padding: 1rem 1.25rem; margin-bottom: 1.25rem; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;">
-        <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center; flex: 1;">
-          <!-- Search -->
-          <div style="min-width: 240px; flex: 1;">
-            <input type="text" id="coord-filter-search" class="fs-input" placeholder="🔍 بحث برقم المهمة أو اسم الموظف أو محتوى الرسالة..." style="width: 100%; border: 1px solid #CBD5E1; border-radius: 8px; padding: 0.65rem 0.85rem; font-size: 0.88rem;">
-          </div>
-
-          <!-- Status Filter -->
-          <div style="min-width: 150px;">
-            <select id="coord-filter-status" class="fs-input" style="width: 100%; border: 1px solid #CBD5E1; border-radius: 8px; padding: 0.65rem 0.85rem; font-size: 0.88rem; font-weight: 700;">
-              <option value="ALL">جميع الحالات</option>
-              <option value="PENDING">⏳ قيد الانتظار</option>
-              <option value="IN_PROGRESS">⚙️ جاري العمل</option>
-              <option value="COMPLETED">✅ تم الانتهاء</option>
-            </select>
-          </div>
-
-          <!-- Department Filter -->
-          <div style="min-width: 150px;">
-            <select id="coord-filter-department" class="fs-input" style="width: 100%; border: 1px solid #CBD5E1; border-radius: 8px; padding: 0.65rem 0.85rem; font-size: 0.88rem; font-weight: 700;">
-              <option value="ALL">جميع الأقسام</option>
-              <option value="الإنتاج">قسم الإنتاج</option>
-              <option value="المعمل">قسم المعمل</option>
-              <option value="المستودعات">قسم المستودعات</option>
-              <option value="النقل">قسم النقل</option>
-              <option value="المالية">قسم المالية</option>
-              <option value="الحضور">قسم الحضور</option>
-            </select>
-          </div>
-
-          <!-- Date Range -->
-          <div style="display: flex; align-items: center; gap: 6px;">
-            <span style="font-size: 0.8rem; color: #64748B; font-weight: 700;">من:</span>
-            <input type="date" id="coord-filter-from" class="fs-input" style="border: 1px solid #CBD5E1; border-radius: 8px; padding: 0.55rem 0.75rem; font-size: 0.82rem;">
-            <span style="font-size: 0.8rem; color: #64748B; font-weight: 700;">إلى:</span>
-            <input type="date" id="coord-filter-to" class="fs-input" style="border: 1px solid #CBD5E1; border-radius: 8px; padding: 0.55rem 0.75rem; font-size: 0.82rem;">
-          </div>
-        </div>
-
-        <div>
-          <button type="button" id="coord-btn-reset" style="background: #F1F5F9; color: #475569; border: 1px solid #CBD5E1; border-radius: 8px; padding: 0.65rem 1rem; font-weight: 700; cursor: pointer; font-size: 0.85rem;">
-            إعادة تعيين
           </button>
         </div>
-      </div>
+      </section>
 
-      <!-- Task Management Table Card -->
-      <div style="background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 12px; padding: 1.25rem; box-shadow: 0 1px 3px rgba(0,0,0,0.05); margin-bottom: 2rem;">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; border-bottom: 1px solid #F1F5F9; padding-bottom: 0.75rem;">
-          <h3 style="margin: 0; font-size: 1.1rem; font-weight: 800; color: #0F172A;">📊 جدول إدارة ومتابعة المهام</h3>
+      <!-- ================================================================
+           VIEW 1: TASK MANAGEMENT HUB — EXACTLY 5 MAIN CARDS
+           ================================================================ -->
+      <section id="coord-view-hub" style="display: none;">
+        <div class="coord-subnav">
+          <div class="coord-breadcrumb">
+            <button type="button" class="coord-breadcrumb-link" onclick="CoordinationApp.navigateToMainHub()">لوحة التنسيق</button>
+            <span class="coord-breadcrumb-sep">←</span>
+            <span class="coord-breadcrumb-current">إدارة المهام</span>
+          </div>
+          <button type="button" class="coord-btn coord-btn-outline" onclick="CoordinationApp.navigateToMainHub()">→ العودة للوحة التنسيق</button>
         </div>
 
-        <div style="overflow-x: auto;">
-          <table style="width: 100%; border-collapse: collapse; text-align: right; font-size: 0.88rem;">
-            <thead>
-              <tr style="background: #F8FAFC; border-bottom: 2px solid #E2E8F0; color: #475569; font-weight: 800;">
-                <th style="padding: 0.85rem 0.75rem;">رقم المهمة</th>
-                <th style="padding: 0.85rem 0.75rem;">الموظف مقدم الطلب</th>
-                <th style="padding: 0.85rem 0.75rem;">القسم</th>
-                <th style="padding: 0.85rem 0.75rem;">تاريخ ووقت التقديم</th>
-                <th style="padding: 0.85rem 0.75rem;">ملخص المهمة / الرسالة</th>
-                <th style="padding: 0.85rem 0.75rem;">الحالة الحالية</th>
-                <th style="padding: 0.85rem 0.75rem; text-align: left;">الإجراءات</th>
-              </tr>
-            </thead>
-            <tbody id="coord-tasks-table-body">
-              <tr>
-                <td colspan="7" style="text-align: center; padding: 2.5rem; color: #64748B;">جاري تحميل المهام...</td>
-              </tr>
-            </tbody>
-          </table>
+        <div class="coord-hero-card">
+          <div class="coord-hero-top">
+            <div>
+              <h1 class="coord-hero-title">
+                <span>🗂️</span>
+                <span>إدارة المهام</span>
+              </h1>
+              <p class="coord-hero-subtitle">متابعة وتنظيم جميع المهام المشتركة مع الشركة والمصنع والموردين والإدارة العليا والعملاء مع سجل متابعة زمني كامل</p>
+            </div>
+            <button type="button" class="coord-btn coord-btn-gold" id="coord-btn-refresh-hub">
+              <span>🔄</span>
+              <span>تحديث البيانات</span>
+            </button>
+          </div>
+
+          <div class="coord-kpi-grid">
+            <div class="coord-kpi-tile">
+              <div>
+                <div class="coord-kpi-label">إجمالي المهام</div>
+                <div class="coord-kpi-val" id="coord-hub-stat-total">0</div>
+              </div>
+              <div class="coord-kpi-icon">📋</div>
+            </div>
+            <div class="coord-kpi-tile">
+              <div>
+                <div class="coord-kpi-label">معلقة</div>
+                <div class="coord-kpi-val" id="coord-hub-stat-suspended" style="color: #FDE68A;">0</div>
+              </div>
+              <div class="coord-kpi-icon">⏸️</div>
+            </div>
+            <div class="coord-kpi-tile">
+              <div>
+                <div class="coord-kpi-label">جاري التنفيذ</div>
+                <div class="coord-kpi-val" id="coord-hub-stat-processing" style="color: #7DD3FC;">0</div>
+              </div>
+              <div class="coord-kpi-icon">⚙️</div>
+            </div>
+            <div class="coord-kpi-tile">
+              <div>
+                <div class="coord-kpi-label">مكتملة</div>
+                <div class="coord-kpi-val" id="coord-hub-stat-completed" style="color: #6EE7B7;">0</div>
+              </div>
+              <div class="coord-kpi-icon">✅</div>
+            </div>
+          </div>
         </div>
 
-        <!-- Pagination Container -->
-        <div id="coord-pagination-container" style="margin-top: 1rem; border-top: 1px solid #F1F5F9; padding-top: 0.5rem;"></div>
-      </div>
+        <!-- EXACTLY 5 Main Cards rendered dynamically by coordination.js -->
+        <div class="coord-main-grid" id="coord-main-cards-grid">
+          <div style="grid-column: 1 / -1; text-align: center; padding: 2.5rem; color: #64748B;">جاري تحميل أقسام التنسيق...</div>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           VIEW 6: SUPERVISION (الرقابة) — LIVE READ-ONLY GLOBAL TRANSACTIONS
+           ================================================================ -->
+      <section id="coord-view-supervision" style="display: none;">
+        <div class="coord-subnav">
+          <div class="coord-breadcrumb">
+            <button type="button" class="coord-breadcrumb-link" onclick="CoordinationApp.navigateToMainHub()">لوحة التنسيق</button>
+            <span class="coord-breadcrumb-sep">←</span>
+            <span class="coord-breadcrumb-current">الرقابة — سجل جميع العمليات</span>
+          </div>
+          <button type="button" class="coord-btn coord-btn-outline" onclick="CoordinationApp.navigateToMainHub()">→ العودة للوحة التنسيق</button>
+        </div>
+
+        <div class="coord-hero-card">
+          <div class="coord-hero-top">
+            <div>
+              <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                <h1 class="coord-hero-title">
+                  <span>👁️</span>
+                  <span>الرقابة — سجل جميع العمليات</span>
+                </h1>
+                <span class="coord-live-pill" id="coord-sup-live-pill">
+                  <span class="coord-live-dot"></span>
+                  <span>تحديث مباشر</span>
+                </span>
+              </div>
+              <p class="coord-hero-subtitle">متابعة لحظية لكافة العمليات عبر جميع أقسام FaceStone مع إمكانية البحث والتصفية ومعاينة المرفقات — صلاحية عرض فقط</p>
+            </div>
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+              <span id="coord-sup-last-sync" style="font-size: 0.78rem; color: #CBD5E1; font-weight: 700;">—</span>
+              <button type="button" class="coord-btn coord-btn-gold" id="coord-sup-btn-refresh">
+                <span>🔄</span>
+                <span>تحديث</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="coord-kpi-grid">
+            <div class="coord-kpi-tile">
+              <div>
+                <div class="coord-kpi-label">إجمالي العمليات</div>
+                <div class="coord-kpi-val" id="coord-sup-kpi-overall">0</div>
+              </div>
+              <div class="coord-kpi-icon">🗂️</div>
+            </div>
+            <div class="coord-kpi-tile">
+              <div>
+                <div class="coord-kpi-label">النتائج المطابقة</div>
+                <div class="coord-kpi-val" id="coord-sup-kpi-filtered" style="color: #7DD3FC;">0</div>
+              </div>
+              <div class="coord-kpi-icon">🔍</div>
+            </div>
+            <div class="coord-kpi-tile">
+              <div>
+                <div class="coord-kpi-label">عمليات بمرفقات</div>
+                <div class="coord-kpi-val" id="coord-sup-kpi-with-att" style="color: #6EE7B7;">0</div>
+              </div>
+              <div class="coord-kpi-icon">📎</div>
+            </div>
+            <div class="coord-kpi-tile">
+              <div>
+                <div class="coord-kpi-label">بدون مرفقات</div>
+                <div class="coord-kpi-val" id="coord-sup-kpi-without-att" style="color: #FDE68A;">0</div>
+              </div>
+              <div class="coord-kpi-icon">📄</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="coord-sup-readonly-banner">
+          <span>🔒 وضع الرقابة: صلاحية عرض ومتابعة فقط — لا يُسمح بالتعديل أو الحذف أو تغيير حالات العمليات.</span>
+          <span style="font-size: 0.78rem; opacity: 0.88;">اضغط على أي عملية لعرض التفاصيل الكاملة والمرفقات</span>
+        </div>
+
+        <div class="coord-surface-card">
+          <div class="coord-sup-filters-grid">
+            <div class="coord-sup-filter-item" style="grid-column: span 2;">
+              <label for="coord-sup-search">بحث شامل</label>
+              <input type="text" id="coord-sup-search" placeholder="معرف العملية، المرجع، الشحنة، الدفعة، الموظف، المادة...">
+            </div>
+            <div class="coord-sup-filter-item">
+              <label for="coord-sup-dept">القسم</label>
+              <select id="coord-sup-dept"><option value="ALL">كل الأقسام</option></select>
+            </div>
+            <div class="coord-sup-filter-item">
+              <label for="coord-sup-type">نوع العملية</label>
+              <select id="coord-sup-type"><option value="ALL">كل الأنواع</option></select>
+            </div>
+            <div class="coord-sup-filter-item">
+              <label for="coord-sup-status">الحالة</label>
+              <select id="coord-sup-status"><option value="ALL">كل الحالات</option></select>
+            </div>
+            <div class="coord-sup-filter-item">
+              <label for="coord-sup-employee">الموظف</label>
+              <select id="coord-sup-employee"><option value="ALL">كل الموظفين</option></select>
+            </div>
+            <div class="coord-sup-filter-item">
+              <label for="coord-sup-has-att">المرفقات</label>
+              <select id="coord-sup-has-att">
+                <option value="ALL">الكل</option>
+                <option value="YES">بها مرفقات</option>
+                <option value="NO">بدون مرفقات</option>
+              </select>
+            </div>
+            <div class="coord-sup-filter-item">
+              <label for="coord-sup-ref">الرقم المرجعي</label>
+              <input type="text" id="coord-sup-ref" placeholder="QOC-0001 / LAB-...">
+            </div>
+            <div class="coord-sup-filter-item">
+              <label for="coord-sup-shipment">رقم الشحنة</label>
+              <input type="text" id="coord-sup-shipment" placeholder="S-01 / SHP-...">
+            </div>
+            <div class="coord-sup-filter-item">
+              <label for="coord-sup-batch">رقم الدفعة</label>
+              <input type="text" id="coord-sup-batch" placeholder="رقم الدفعة...">
+            </div>
+            <div class="coord-sup-filter-item">
+              <label for="coord-sup-material">المادة / المنتج</label>
+              <input type="text" id="coord-sup-material" placeholder="اسم المادة أو المنتج...">
+            </div>
+            <div class="coord-sup-filter-item">
+              <label for="coord-sup-date-from">من تاريخ</label>
+              <input type="date" id="coord-sup-date-from">
+            </div>
+            <div class="coord-sup-filter-item">
+              <label for="coord-sup-date-to">إلى تاريخ</label>
+              <input type="date" id="coord-sup-date-to">
+            </div>
+            <div class="coord-sup-filter-item">
+              <label for="coord-sup-sort">الترتيب (الصفحة الحالية)</label>
+              <select id="coord-sup-sort">
+                <option value="newest">الأحدث أولاً</option>
+                <option value="oldest">الأقدم أولاً</option>
+                <option value="dept">حسب القسم</option>
+                <option value="status">حسب الحالة</option>
+                <option value="qty_desc">الكمية (الأعلى)</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 0.9rem;">
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+              <button type="button" class="coord-btn coord-btn-primary" id="coord-sup-btn-apply">🔍 تطبيق البحث</button>
+              <button type="button" class="coord-btn coord-btn-outline" id="coord-sup-btn-clear">مسح الفلاتر</button>
+            </div>
+            <div style="display: flex; align-items: center; gap: 8px; font-size: 0.82rem; font-weight: 700; color: #475569;">
+              <span>عرض بالصفحة:</span>
+              <select id="coord-sup-page-size" style="border: 1.5px solid #CBD5E1; border-radius: 8px; padding: 4px 8px; font-family: inherit; font-weight: 800;">
+                <option value="15">15</option>
+                <option value="25" selected>25</option>
+                <option value="50">50</option>
+                <option value="100">100</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="coord-sup-table-wrap">
+            <table class="coord-sup-table">
+              <thead>
+                <tr>
+                  <th>معرف العملية</th>
+                  <th>نوع العملية</th>
+                  <th>القسم</th>
+                  <th>الموظف</th>
+                  <th>الرقم المرجعي</th>
+                  <th>رقم الشحنة</th>
+                  <th>رقم الدفعة</th>
+                  <th>المادة / المنتج</th>
+                  <th>الكمية</th>
+                  <th>الحالة</th>
+                  <th>التاريخ والوقت</th>
+                  <th>المرفقات</th>
+                </tr>
+              </thead>
+              <tbody id="coord-sup-tbody">
+                <tr><td colspan="12" style="text-align: center; padding: 2.5rem; color: #64748B;">جاري تحميل العمليات...</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="coord-sup-pagination">
+            <span id="coord-sup-page-info">صفحة 1 من 1</span>
+            <div style="display: flex; gap: 8px;">
+              <button type="button" class="coord-btn coord-btn-outline" id="coord-sup-btn-prev" style="padding: 0.45rem 0.95rem;">السابق</button>
+              <button type="button" class="coord-btn coord-btn-outline" id="coord-sup-btn-next" style="padding: 0.45rem 0.95rem;">التالي</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           VIEW 2: CATEGORY CARDS (Company | Factory | Suppliers | Clients)
+           ================================================================ -->
+      <section id="coord-view-entities" style="display: none;">
+        <div class="coord-subnav">
+          <div class="coord-breadcrumb" id="coord-entities-breadcrumb"></div>
+          <button type="button" class="coord-btn coord-btn-outline" id="coord-entities-back-btn">→ العودة للوحة التنسيق</button>
+        </div>
+
+        <div class="coord-surface-card">
+          <div class="coord-section-header">
+            <div>
+              <h2 class="coord-section-title" id="coord-entities-title">—</h2>
+              <p class="coord-section-desc" id="coord-entities-desc">—</p>
+            </div>
+            <button type="button" class="coord-btn coord-btn-gold" id="coord-entities-add-btn" style="display: none;">+ إضافة</button>
+          </div>
+
+          <div class="coord-info-banner" id="coord-suppliers-db-banner" style="display: none;">
+            <span>🔗</span>
+            <span>يتم جلب هؤلاء الموردين مباشرة من سجلات قاعدة البيانات الأساسية لنظام FaceStone دون إنشاء أي نسخ مكررة.</span>
+          </div>
+
+          <div class="coord-toolbar">
+            <input type="text" class="coord-search-input" id="coord-entities-search" placeholder="🔍 بحث بالاسم أو الكود أو المسمى...">
+          </div>
+
+          <div id="coord-entities-grid" class="coord-entities-grid"></div>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           VIEW 3: ENTITY TASK PAGE (Employee / Supplier / Client)
+           ================================================================ -->
+      <section id="coord-view-entity-tasks" style="display: none;">
+        <div class="coord-subnav">
+          <div class="coord-breadcrumb" id="coord-entity-tasks-breadcrumb"></div>
+          <button type="button" class="coord-btn coord-btn-outline" id="coord-entity-tasks-back-btn">→ العودة للقائمة</button>
+        </div>
+
+        <div class="coord-surface-card">
+          <div class="coord-section-header">
+            <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+              <div class="coord-entity-avatar" id="coord-entity-detail-avatar">—</div>
+              <div>
+                <h2 class="coord-section-title" id="coord-entity-detail-name">—</h2>
+                <p class="coord-section-desc" id="coord-entity-detail-meta">—</p>
+              </div>
+            </div>
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+              <button type="button" class="coord-btn coord-btn-outline" id="coord-entity-edit-btn" style="display: none;">✏️ تعديل البيانات</button>
+              <button type="button" class="coord-btn coord-btn-gold" id="coord-entity-add-task-btn">+ إضافة مهمة جديدة</button>
+            </div>
+          </div>
+
+          <div class="coord-kpi-grid" id="coord-entity-kpi-grid"></div>
+        </div>
+
+        <div class="coord-surface-card">
+          <div class="coord-toolbar">
+            <div class="coord-filter-pills" id="coord-entity-status-filters">
+              <button type="button" class="coord-filter-pill active" data-status="ALL">الكل</button>
+              <button type="button" class="coord-filter-pill st-suspended" data-status="SUSPENDED">⏸️ معلقة</button>
+              <button type="button" class="coord-filter-pill st-processing" data-status="PROCESSING">⚙️ جاري التنفيذ</button>
+              <button type="button" class="coord-filter-pill st-completed" data-status="COMPLETED">✅ مكتملة</button>
+            </div>
+            <input type="text" class="coord-search-input" id="coord-entity-tasks-search" placeholder="🔍 بحث في مهام السجل...">
+          </div>
+
+          <div id="coord-entity-tasks-list" class="coord-tasks-list"></div>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           VIEW 4: CEO SECTION (محمد علي ضحا) — Folders + Separate Tasks
+           ================================================================ -->
+      <section id="coord-view-ceo" style="display: none;">
+        <div class="coord-subnav">
+          <div class="coord-breadcrumb">
+            <button type="button" class="coord-breadcrumb-link" onclick="CoordinationApp.navigateToMainHub()">لوحة التنسيق</button>
+            <span class="coord-breadcrumb-sep">←</span>
+            <button type="button" class="coord-breadcrumb-link" onclick="CoordinationApp.openTaskManagementHub()">إدارة المهام</button>
+            <span class="coord-breadcrumb-sep">←</span>
+            <span class="coord-breadcrumb-current">محمد علي ضحا (CEO)</span>
+          </div>
+          <button type="button" class="coord-btn coord-btn-outline" onclick="CoordinationApp.openTaskManagementHub()">→ العودة لإدارة المهام</button>
+        </div>
+
+        <div class="coord-hero-card">
+          <div class="coord-hero-top">
+            <div>
+              <h2 class="coord-hero-title">
+                <span>👔</span>
+                <span>محمد علي ضحا — الإدارة العليا (CEO)</span>
+              </h2>
+              <p class="coord-hero-subtitle">إدارة ملفات المهام المجمعة مع حساب نسب الإنجاز، والمهام المنفصلة والمتابعة الزمنية الكاملة</p>
+            </div>
+            <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+              <button type="button" class="coord-btn coord-btn-gold" id="coord-ceo-btn-new-folder">+ إنشاء ملف مهام</button>
+              <button type="button" class="coord-btn coord-btn-outline" id="coord-ceo-btn-new-task" style="background: #FFFFFF;">+ إنشاء مهمة منفصلة</button>
+            </div>
+          </div>
+
+          <div class="coord-kpi-grid" id="coord-ceo-kpi-grid"></div>
+        </div>
+
+        <!-- CEO Task Folders -->
+        <div class="coord-surface-card">
+          <div class="coord-section-header">
+            <div>
+              <h3 class="coord-section-title">📁 ملفات المهام</h3>
+              <p class="coord-section-desc">مجلدات تضم مجموعة من المهام المرتبطة مع متابعة مستقلة لكل مهمة وحساب نسبة الإنجاز الإجمالية</p>
+            </div>
+          </div>
+          <div id="coord-ceo-folders-grid" class="coord-folders-grid"></div>
+        </div>
+
+        <!-- CEO Separate Tasks -->
+        <div class="coord-surface-card">
+          <div class="coord-section-header">
+            <div>
+              <h3 class="coord-section-title">📌 المهام المنفصلة</h3>
+              <p class="coord-section-desc">مهام مستقلة خاصة بالمدير التنفيذي غير تابعة لأي ملف مهام</p>
+            </div>
+          </div>
+
+          <div class="coord-toolbar">
+            <div class="coord-filter-pills" id="coord-ceo-status-filters">
+              <button type="button" class="coord-filter-pill active" data-status="ALL">الكل</button>
+              <button type="button" class="coord-filter-pill st-suspended" data-status="SUSPENDED">⏸️ معلقة</button>
+              <button type="button" class="coord-filter-pill st-processing" data-status="PROCESSING">⚙️ جاري التنفيذ</button>
+              <button type="button" class="coord-filter-pill st-completed" data-status="COMPLETED">✅ مكتملة</button>
+            </div>
+            <input type="text" class="coord-search-input" id="coord-ceo-tasks-search" placeholder="🔍 بحث في المهام المنفصلة...">
+          </div>
+
+          <div id="coord-ceo-separate-tasks-list" class="coord-tasks-list"></div>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           VIEW 5: CEO FOLDER DETAILS PAGE
+           ================================================================ -->
+      <section id="coord-view-folder" style="display: none;">
+        <div class="coord-subnav">
+          <div class="coord-breadcrumb" id="coord-folder-breadcrumb"></div>
+          <button type="button" class="coord-btn coord-btn-outline" onclick="CoordinationApp.openCeoView()">→ العودة لصفحة المدير التنفيذي</button>
+        </div>
+
+        <div class="coord-surface-card">
+          <div class="coord-section-header">
+            <div>
+              <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <span class="coord-task-num" id="coord-folder-detail-num">CF-0000</span>
+                <h2 class="coord-section-title" id="coord-folder-detail-name">—</h2>
+              </div>
+              <p class="coord-section-desc" id="coord-folder-detail-desc">—</p>
+              <div id="coord-folder-detail-notes" style="margin-top: 6px; font-size: 0.82rem; color: #475569;"></div>
+            </div>
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+              <button type="button" class="coord-btn coord-btn-outline" id="coord-folder-edit-btn">✏️ تعديل الملف</button>
+              <button type="button" class="coord-btn coord-btn-gold" id="coord-folder-add-task-btn">+ إضافة مهمة جديدة</button>
+            </div>
+          </div>
+
+          <div class="coord-kpi-grid" id="coord-folder-kpi-grid" style="margin-bottom: 1rem;"></div>
+
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <span style="font-size: 0.82rem; font-weight: 800; color: #334155; white-space: nowrap;">نسبة الإنجاز:</span>
+            <div class="coord-progress-track" style="flex: 1; height: 12px;">
+              <div class="coord-progress-fill" id="coord-folder-progress-bar" style="width: 0%;"></div>
+            </div>
+            <span id="coord-folder-progress-pct" style="font-size: 0.92rem; font-weight: 900; color: #059669; min-width: 44px; text-align: left;">0%</span>
+          </div>
+        </div>
+
+        <div class="coord-surface-card">
+          <div class="coord-toolbar">
+            <div class="coord-filter-pills" id="coord-folder-status-filters">
+              <button type="button" class="coord-filter-pill active" data-status="ALL">الكل</button>
+              <button type="button" class="coord-filter-pill st-suspended" data-status="SUSPENDED">⏸️ معلقة</button>
+              <button type="button" class="coord-filter-pill st-processing" data-status="PROCESSING">⚙️ جاري التنفيذ</button>
+              <button type="button" class="coord-filter-pill st-completed" data-status="COMPLETED">✅ مكتملة</button>
+            </div>
+            <input type="text" class="coord-search-input" id="coord-folder-tasks-search" placeholder="🔍 بحث داخل مهام الملف...">
+          </div>
+
+          <div id="coord-folder-tasks-list" class="coord-tasks-list"></div>
+        </div>
+      </section>
     </main>
 
-    <!-- Task Details Modal -->
-    <div id="coord-modal-task-details" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65); backdrop-filter: blur(4px); z-index: 99999; align-items: center; justify-content: center; padding: 1rem;">
-      <div style="background: #FFFFFF; border-radius: 14px; max-width: 850px; width: 100%; max-height: 90vh; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);">
-        <div style="display: flex; justify-content: space-between; align-items: center; padding: 1rem 1.5rem; border-bottom: 1px solid #E2E8F0; background: #F8FAFC;">
-          <h3 style="margin: 0; font-size: 1.15rem; font-weight: 800; color: #0284C7; display: flex; align-items: center; gap: 8px;">
-            <span>📋</span>
-            <span>تفاصيل ومعالجة المهمة</span>
-          </h3>
-          <button type="button" onclick="CoordinationApp.closeTaskDetailsModal()" style="background: none; border: none; font-size: 1.5rem; color: #64748B; cursor: pointer;">✕</button>
+    <!-- ================================================================
+         MODAL 1: ADD / EDIT EMPLOYEE OR CLIENT
+         ================================================================ -->
+    <div class="coord-modal-backdrop" id="coord-modal-entity">
+      <div class="coord-modal-card">
+        <div class="coord-modal-head">
+          <h3 id="coord-modal-entity-title">+ إضافة موظف</h3>
+          <button type="button" class="coord-modal-close" onclick="CoordinationApp.closeModal('coord-modal-entity')">✕</button>
         </div>
-        <div id="coord-modal-task-content" style="padding: 1.5rem; overflow-y: auto; flex: 1;"></div>
-        <div style="padding: 1rem 1.5rem; border-top: 1px solid #E2E8F0; display: flex; justify-content: flex-end; background: #F8FAFC;">
-          <button type="button" onclick="CoordinationApp.closeTaskDetailsModal()" style="background: #E2E8F0; color: #334155; border: none; padding: 0.6rem 1.5rem; border-radius: 8px; font-weight: 800; cursor: pointer;">إغلاق</button>
+        <form id="coord-form-entity" style="display: flex; flex-direction: column; flex: 1; min-height: 0;">
+          <div class="coord-modal-body">
+            <div class="coord-form-row">
+              <div class="coord-form-group">
+                <label class="coord-form-label" for="coord-ent-name-ar">الاسم بالعربية *</label>
+                <input type="text" id="coord-ent-name-ar" class="coord-form-input" required placeholder="مثال: أحمد علي">
+              </div>
+              <div class="coord-form-group">
+                <label class="coord-form-label" for="coord-ent-name-en">الاسم بالإنجليزية (اختياري)</label>
+                <input type="text" id="coord-ent-name-en" class="coord-form-input" placeholder="Example: Ahmed Ali" dir="ltr">
+              </div>
+            </div>
+            <div class="coord-form-row">
+              <div class="coord-form-group">
+                <label class="coord-form-label" for="coord-ent-role">المسمى / الصفة (اختياري)</label>
+                <input type="text" id="coord-ent-role" class="coord-form-input" placeholder="مثال: مسؤول مبيعات">
+              </div>
+              <div class="coord-form-group">
+                <label class="coord-form-label" for="coord-ent-phone">رقم الهاتف (اختياري)</label>
+                <input type="text" id="coord-ent-phone" class="coord-form-input" placeholder="01xxxxxxxxx" dir="ltr">
+              </div>
+            </div>
+            <div class="coord-form-group">
+              <label class="coord-form-label" for="coord-ent-email">البريد الإلكتروني (اختياري)</label>
+              <input type="email" id="coord-ent-email" class="coord-form-input" placeholder="name@example.com" dir="ltr">
+            </div>
+            <div class="coord-form-group">
+              <label class="coord-form-label" for="coord-ent-notes">ملاحظات (اختياري)</label>
+              <textarea id="coord-ent-notes" class="coord-form-textarea" rows="3" placeholder="أي تفاصيل إضافية..."></textarea>
+            </div>
+          </div>
+          <div class="coord-modal-foot">
+            <button type="button" class="coord-btn coord-btn-outline" onclick="CoordinationApp.closeModal('coord-modal-entity')">إلغاء</button>
+            <button type="submit" class="coord-btn coord-btn-gold" id="coord-ent-submit-btn">حفظ البيانات</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- ================================================================
+         MODAL 2: CREATE / EDIT CEO TASK FOLDER
+         ================================================================ -->
+    <div class="coord-modal-backdrop" id="coord-modal-folder">
+      <div class="coord-modal-card">
+        <div class="coord-modal-head">
+          <h3 id="coord-modal-folder-title">+ إنشاء ملف مهام</h3>
+          <button type="button" class="coord-modal-close" onclick="CoordinationApp.closeModal('coord-modal-folder')">✕</button>
+        </div>
+        <form id="coord-form-folder" style="display: flex; flex-direction: column; flex: 1; min-height: 0;">
+          <div class="coord-modal-body">
+            <div class="coord-form-group">
+              <label class="coord-form-label" for="coord-fld-name">اسم ملف المهام *</label>
+              <input type="text" id="coord-fld-name" class="coord-form-input" required placeholder="مثال: متابعة توسعات المصنع">
+            </div>
+            <div class="coord-form-group">
+              <label class="coord-form-label" for="coord-fld-desc">وصف الملف</label>
+              <textarea id="coord-fld-desc" class="coord-form-textarea" rows="3" placeholder="وصف مختصر لأهداف ملف المهام..."></textarea>
+            </div>
+            <div class="coord-form-group">
+              <label class="coord-form-label" for="coord-fld-notes">ملاحظات</label>
+              <textarea id="coord-fld-notes" class="coord-form-textarea" rows="2" placeholder="أي ملاحظات أو توجيهات..."></textarea>
+            </div>
+            <div style="font-size: 0.8rem; color: #64748B;">* يتم تسجيل تاريخ الإنشاء تلقائياً عند الحفظ.</div>
+          </div>
+          <div class="coord-modal-foot">
+            <button type="button" class="coord-btn coord-btn-outline" onclick="CoordinationApp.closeModal('coord-modal-folder')">إلغاء</button>
+            <button type="submit" class="coord-btn coord-btn-gold" id="coord-fld-submit-btn">حفظ الملف</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- ================================================================
+         MODAL 3: CREATE NEW TASK
+         ================================================================ -->
+    <div class="coord-modal-backdrop" id="coord-modal-create-task">
+      <div class="coord-modal-card">
+        <div class="coord-modal-head">
+          <h3 id="coord-modal-create-task-title">+ إضافة مهمة جديدة</h3>
+          <button type="button" class="coord-modal-close" onclick="CoordinationApp.closeModal('coord-modal-create-task')">✕</button>
+        </div>
+        <form id="coord-form-create-task" style="display: flex; flex-direction: column; flex: 1; min-height: 0;">
+          <div class="coord-modal-body">
+            <div class="coord-info-banner" id="coord-create-task-context" style="margin-bottom: 1rem;">—</div>
+
+            <div class="coord-form-group">
+              <label class="coord-form-label" for="coord-task-title">عنوان المهمة *</label>
+              <input type="text" id="coord-task-title" class="coord-form-input" required placeholder="أدخل عنواناً واضحاً للمهمة">
+            </div>
+
+            <div class="coord-form-group">
+              <label class="coord-form-label" for="coord-task-desc">وصف المهمة</label>
+              <textarea id="coord-task-desc" class="coord-form-textarea" rows="3" placeholder="تفاصيل المهمة والمطلوب تنفيذها..."></textarea>
+            </div>
+
+            <div class="coord-form-group">
+              <label class="coord-form-label">الحالة الابتدائية</label>
+              <div class="coord-status-selector" id="coord-create-status-selector">
+                <button type="button" class="coord-status-option selected st-SUSPENDED" data-status="SUSPENDED">⏸️ معلقة</button>
+                <button type="button" class="coord-status-option st-PROCESSING" data-status="PROCESSING">⚙️ جاري التنفيذ</button>
+                <button type="button" class="coord-status-option st-COMPLETED" data-status="COMPLETED">✅ مكتملة</button>
+              </div>
+            </div>
+
+            <div class="coord-form-group">
+              <label class="coord-form-label" for="coord-task-notes">ملاحظات ابتدائية</label>
+              <textarea id="coord-task-notes" class="coord-form-textarea" rows="2" placeholder="أي ملاحظات أو تعليمات إضافية..."></textarea>
+            </div>
+
+            <div style="font-size: 0.8rem; color: #64748B;">* يتم تسجيل تاريخ الإنشاء وبيانات المنشئ تلقائياً في سجل المتابعة.</div>
+          </div>
+          <div class="coord-modal-foot">
+            <button type="button" class="coord-btn coord-btn-outline" onclick="CoordinationApp.closeModal('coord-modal-create-task')">إلغاء</button>
+            <button type="submit" class="coord-btn coord-btn-gold" id="coord-create-task-submit-btn">حفظ المهمة</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- ================================================================
+         MODAL 4: HUB TASK DETAILS & CHRONOLOGICAL FOLLOW-UP HISTORY
+         ================================================================ -->
+    <div class="coord-modal-backdrop" id="coord-modal-hub-task">
+      <div class="coord-modal-card wide">
+        <div class="coord-modal-head">
+          <h3 id="coord-modal-hub-task-title">تفاصيل ومتابعة المهمة</h3>
+          <button type="button" class="coord-modal-close" onclick="CoordinationApp.closeModal('coord-modal-hub-task')">✕</button>
+        </div>
+        <div class="coord-modal-body" id="coord-modal-hub-task-body"></div>
+        <div class="coord-modal-foot">
+          <button type="button" class="coord-btn coord-btn-outline" onclick="CoordinationApp.closeModal('coord-modal-hub-task')">إغلاق</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================================================================
+         MODAL 5: LEGACY CHAT TASKS ARCHIVE (Preserves TSK-* records)
+         ================================================================ -->
+    <div class="coord-modal-backdrop" id="coord-modal-legacy-tasks">
+      <div class="coord-modal-card wide">
+        <div class="coord-modal-head">
+          <h3>💬 سجل مهام المحادثات السابقة</h3>
+          <button type="button" class="coord-modal-close" onclick="CoordinationApp.closeModal('coord-modal-legacy-tasks')">✕</button>
+        </div>
+        <div class="coord-modal-body">
+          <div class="coord-info-banner">
+            <span>ℹ️</span>
+            <span>هذا السجل يحتفظ بكافة المهام التاريخية الواردة من محادثات الموظفين دون أي حذف أو تغيير.</span>
+          </div>
+          <div style="overflow-x: auto;">
+            <table style="width: 100%; border-collapse: collapse; text-align: right; font-size: 0.85rem;">
+              <thead>
+                <tr style="background: #F8FAFC; border-bottom: 2px solid #E2E8F0; color: #475569;">
+                  <th style="padding: 10px 8px;">رقم المهمة</th>
+                  <th style="padding: 10px 8px;">الموظف</th>
+                  <th style="padding: 10px 8px;">القسم</th>
+                  <th style="padding: 10px 8px;">التاريخ</th>
+                  <th style="padding: 10px 8px;">ملخص المهمة</th>
+                  <th style="padding: 10px 8px;">الحالة</th>
+                  <th style="padding: 10px 8px;">إجراء</th>
+                </tr>
+              </thead>
+              <tbody id="coord-legacy-tasks-body"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="coord-modal-foot">
+          <button type="button" class="coord-btn coord-btn-outline" onclick="CoordinationApp.closeModal('coord-modal-legacy-tasks')">إغلاق</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Legacy Task Details Modal (for viewing/processing TSK-* records) -->
+    <div class="coord-modal-backdrop" id="coord-modal-task-details" style="z-index: 100030;">
+      <div class="coord-modal-card wide">
+        <div class="coord-modal-head">
+          <h3>📋 تفاصيل ومعالجة مهمة المحادثة</h3>
+          <button type="button" class="coord-modal-close" onclick="CoordinationApp.closeTaskDetailsModal()">✕</button>
+        </div>
+        <div class="coord-modal-body" id="coord-modal-task-content"></div>
+        <div class="coord-modal-foot">
+          <button type="button" class="coord-btn coord-btn-outline" onclick="CoordinationApp.closeTaskDetailsModal()">إغلاق</button>
         </div>
       </div>
     </div>
 
     <!-- Notifications Modal -->
-    <div id="coord-modal-notifications" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65); backdrop-filter: blur(4px); z-index: 99999; align-items: center; justify-content: center; padding: 1rem;">
-      <div style="background: #FFFFFF; border-radius: 14px; max-width: 550px; width: 100%; max-height: 85vh; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);">
-        <div style="display: flex; justify-content: space-between; align-items: center; padding: 1rem 1.25rem; border-bottom: 1px solid #E2E8F0; background: #F8FAFC;">
-          <h3 style="margin: 0; font-size: 1.1rem; font-weight: 800; color: #0F172A; display: flex; align-items: center; gap: 6px;">
-            <span>🔔</span>
-            <span>مركز إشعارات التنسيق والمتابعة</span>
-          </h3>
-          <button type="button" onclick="document.getElementById('coord-modal-notifications').style.display='none'" style="background: none; border: none; font-size: 1.4rem; color: #64748B; cursor: pointer;">✕</button>
+    <div class="coord-modal-backdrop" id="coord-modal-notifications">
+      <div class="coord-modal-card" style="max-width: 560px;">
+        <div class="coord-modal-head">
+          <h3>🔔 مركز إشعارات التنسيق والمتابعة</h3>
+          <button type="button" class="coord-modal-close" onclick="CoordinationApp.closeModal('coord-modal-notifications')">✕</button>
         </div>
-        <div style="padding: 0.75rem 1.25rem; display: flex; justify-content: flex-end; border-bottom: 1px solid #F1F5F9;">
-          <button type="button" onclick="CoordinationApp.markAllNotificationsRead()" style="background: none; border: none; color: #0284C7; font-size: 0.82rem; font-weight: 700; cursor: pointer;">
+        <div style="padding: 0.65rem 1.15rem; display: flex; justify-content: flex-end; border-bottom: 1px solid #F1F5F9; background: #FFFFFF;">
+          <button type="button" onclick="CoordinationApp.markAllNotificationsRead()" style="background: none; border: none; color: #0369A1; font-size: 0.82rem; font-weight: 800; cursor: pointer;">
             ✓ تحديد الكل كمقروء
           </button>
         </div>
-        <div id="coord-notifs-list" style="padding: 1rem 1.25rem; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 8px;"></div>
-        <div style="padding: 0.75rem 1.25rem; border-top: 1px solid #E2E8F0; display: flex; justify-content: flex-end; background: #F8FAFC;">
-          <button type="button" onclick="document.getElementById('coord-modal-notifications').style.display='none'" style="background: #E2E8F0; color: #334155; border: none; padding: 0.5rem 1.25rem; border-radius: 6px; font-weight: 700; cursor: pointer;">إغلاق</button>
+        <div class="coord-modal-body" id="coord-notifs-list" style="display: flex; flex-direction: column; gap: 8px;"></div>
+        <div class="coord-modal-foot">
+          <button type="button" class="coord-btn coord-btn-outline" onclick="CoordinationApp.closeModal('coord-modal-notifications')">إغلاق</button>
         </div>
       </div>
     </div>
+
+    <!-- Supervision Read-Only Transaction Details Drawer -->
+    <div class="coord-drawer-backdrop" id="coord-sup-drawer-backdrop">
+      <div class="coord-drawer-panel" role="dialog" aria-modal="true" aria-label="تفاصيل العملية">
+        <div class="coord-drawer-head">
+          <div style="min-width: 0;">
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px;">
+              <span id="coord-sup-drawer-id" style="font-family: monospace; font-size: 0.85rem; font-weight: 900; background: rgba(255,255,255,0.16); padding: 2px 9px; border-radius: 6px;">—</span>
+              <span id="coord-sup-drawer-status" class="coord-tx-badge ok">—</span>
+              <span style="font-size: 0.72rem; font-weight: 800; background: rgba(16,185,129,0.22); border: 1px solid rgba(167,243,208,0.5); color: #D1FAE5; padding: 2px 8px; border-radius: 9999px;">🔒 عرض فقط</span>
+            </div>
+            <h3 id="coord-sup-drawer-title" style="margin: 0; font-size: 1.05rem; font-weight: 900;">تفاصيل العملية</h3>
+            <div id="coord-sup-drawer-subtitle" style="font-size: 0.78rem; color: #E0F2FE; margin-top: 3px;"></div>
+          </div>
+          <button type="button" class="coord-modal-close" id="coord-sup-drawer-close" aria-label="إغلاق">✕</button>
+        </div>
+        <div class="coord-drawer-body" id="coord-sup-drawer-body"></div>
+        <div class="coord-drawer-foot">
+          <span style="font-size: 0.78rem; font-weight: 700; color: #64748B;">صلاحية الرقابة: قراءة فقط دون تعديل أو حذف</span>
+          <button type="button" class="coord-btn coord-btn-outline" id="coord-sup-drawer-close-foot">إغلاق</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Supervision Attachment Preview Modal (PDF / Images) -->
+    <div class="coord-modal-backdrop" id="coord-sup-preview-modal" style="z-index: 100040;">
+      <div class="coord-modal-card wide" style="max-width: 960px;">
+        <div class="coord-modal-head">
+          <h3 id="coord-sup-preview-title">👁️ معاينة المرفق</h3>
+          <button type="button" class="coord-modal-close" id="coord-sup-preview-close">✕</button>
+        </div>
+        <div class="coord-modal-body" id="coord-sup-preview-body" style="display: flex; align-items: center; justify-content: center; min-height: 360px; background: #0F172A;"></div>
+        <div class="coord-modal-foot">
+          <button type="button" class="coord-btn coord-btn-gold" id="coord-sup-preview-download">⬇️ تحميل الملف الأصلي</button>
+          <button type="button" class="coord-btn coord-btn-outline" id="coord-sup-preview-close-foot">إغلاق</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="coord-toast-container" id="coord-toast-container"></div>
   </div>
 
   <!-- ========================================================================
@@ -12878,7 +13481,7 @@
 
   <!-- Real-Time Client Libraries & Application Modules -->
   <script src="/js/signalr.min.js?v=20260927_management"></script>
-  <script src="/js/api.js?v=20261231_itdel_v1"></script>
+  <script src="/js/api.js?v=20270102_coordsup_v1"></script>
   <script src="/js/map.js?v=20260927_management"></script>
   <script src="/js/realtime.js?v=20261227_qoc_v1"></script>
   <script src="/js/chat-state.js?v=20260927_management"></script>
@@ -12894,7 +13497,7 @@
   <script src="/js/finance.js?v=20261005_redesign"></script>
   <script src="/js/control-monitoring.js?v=20261007_v4"></script>
   <script src="/js/attendance.js?v=20261116_fix"></script>
-  <script src="/js/coordination.js?v=20261231_auditfix_v1"></script>
+  <script src="/js/coordination.js?v=20270102_coordsup_v1"></script>
   <script src="/js/it-admin.js?v=20261231_itdel_v2"></script>
   <script src="/js/mobile-app.js?v=20261217_pwa_v1"></script>
   <script src="/js/christmas-theme.js?v=20261229_xmas_v2"></script>

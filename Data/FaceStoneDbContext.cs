@@ -98,6 +98,12 @@ public class FaceStoneDbContext : DbContext
     public DbSet<CoordinationTaskHistory> CoordinationTaskHistories => Set<CoordinationTaskHistory>();
     public DbSet<CoordinationNotification> CoordinationNotifications => Set<CoordinationNotification>();
 
+    // Centralized Coordinator Hub Entities (Company, Factory, Suppliers, CEO, Clients)
+    public DbSet<CoordinatorEntity> CoordinatorEntities => Set<CoordinatorEntity>();
+    public DbSet<CoordinatorTaskFolder> CoordinatorTaskFolders => Set<CoordinatorTaskFolder>();
+    public DbSet<CoordinatorTask> CoordinatorTasks => Set<CoordinatorTask>();
+    public DbSet<CoordinatorTaskFollowUp> CoordinatorTaskFollowUps => Set<CoordinatorTaskFollowUp>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -2950,6 +2956,109 @@ public class FaceStoneDbContext : DbContext
             entity.Property(e => e.SenderDepartment).HasMaxLength(100);
             entity.Property(e => e.Title).HasMaxLength(200).IsRequired();
             entity.Property(e => e.MessagePreview).HasMaxLength(500).IsRequired();
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("GETUTCDATE()");
+        });
+
+        modelBuilder.Entity<CoordinatorEntity>(entity =>
+        {
+            entity.ToTable("CoordinatorEntities");
+            entity.HasKey(e => e.Id);
+            entity.HasIndex(e => new { e.Category, e.IsActive });
+            entity.HasIndex(e => new { e.Category, e.NameAr })
+                  .IsUnique()
+                  .HasFilter("[IsActive] = 1");
+            entity.HasIndex(e => e.QocSupplierId)
+                  .IsUnique()
+                  .HasFilter("[QocSupplierId] IS NOT NULL");
+
+            entity.Property(e => e.Category).HasMaxLength(30).IsRequired();
+            entity.Property(e => e.NameAr).HasMaxLength(200).IsRequired().IsUnicode(true);
+            entity.Property(e => e.NameEn).HasMaxLength(200);
+            entity.Property(e => e.TitleOrRole).HasMaxLength(150).IsUnicode(true);
+            entity.Property(e => e.Phone).HasMaxLength(50);
+            entity.Property(e => e.Email).HasMaxLength(150);
+            entity.Property(e => e.Notes).IsUnicode(true);
+            entity.Property(e => e.SupplierCode).HasMaxLength(50);
+            entity.Property(e => e.CreatedByName).HasMaxLength(150).IsUnicode(true);
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("GETUTCDATE()");
+            entity.Property(e => e.UpdatedAt).HasDefaultValueSql("GETUTCDATE()");
+
+            entity.HasOne(e => e.Supplier)
+                  .WithMany()
+                  .HasForeignKey(e => e.SupplierId)
+                  .OnDelete(DeleteBehavior.SetNull);
+
+            entity.HasOne(e => e.QocSupplier)
+                  .WithMany()
+                  .HasForeignKey(e => e.QocSupplierId)
+                  .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelBuilder.Entity<CoordinatorTaskFolder>(entity =>
+        {
+            entity.ToTable("CoordinatorTaskFolders");
+            entity.HasKey(e => e.Id);
+            entity.HasIndex(e => e.FolderNumber).IsUnique();
+            entity.HasIndex(e => e.Category);
+            entity.HasIndex(e => e.CreatedAt);
+
+            entity.Property(e => e.FolderNumber).HasMaxLength(50).IsRequired();
+            entity.Property(e => e.Category).HasMaxLength(30).IsRequired().HasDefaultValue("CEO");
+            entity.Property(e => e.Name).HasMaxLength(200).IsRequired().IsUnicode(true);
+            entity.Property(e => e.Description).IsUnicode(true);
+            entity.Property(e => e.Notes).IsUnicode(true);
+            entity.Property(e => e.CreatedByName).HasMaxLength(150).IsUnicode(true);
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("GETUTCDATE()");
+            entity.Property(e => e.UpdatedAt).HasDefaultValueSql("GETUTCDATE()");
+        });
+
+        modelBuilder.Entity<CoordinatorTask>(entity =>
+        {
+            entity.ToTable("CoordinatorTasks");
+            entity.HasKey(e => e.Id);
+            entity.HasIndex(e => e.TaskNumber).IsUnique();
+            entity.HasIndex(e => new { e.Category, e.EntityId });
+            entity.HasIndex(e => e.FolderId);
+            entity.HasIndex(e => e.Status);
+            entity.HasIndex(e => e.CreatedAt);
+
+            entity.Property(e => e.TaskNumber).HasMaxLength(50).IsRequired();
+            entity.Property(e => e.Category).HasMaxLength(30).IsRequired();
+            entity.Property(e => e.Title).HasMaxLength(250).IsRequired().IsUnicode(true);
+            entity.Property(e => e.Description).IsUnicode(true);
+            entity.Property(e => e.Notes).IsUnicode(true);
+            entity.Property(e => e.Status).HasMaxLength(30).IsRequired().HasDefaultValue("SUSPENDED");
+            entity.Property(e => e.CreatedByName).HasMaxLength(150).IsUnicode(true);
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("GETUTCDATE()");
+            entity.Property(e => e.UpdatedAt).HasDefaultValueSql("GETUTCDATE()");
+
+            entity.HasOne(e => e.Entity)
+                  .WithMany(en => en.Tasks)
+                  .HasForeignKey(e => e.EntityId)
+                  .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(e => e.Folder)
+                  .WithMany(f => f.Tasks)
+                  .HasForeignKey(e => e.FolderId)
+                  .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasMany(e => e.FollowUps)
+                  .WithOne(fu => fu.Task)
+                  .HasForeignKey(fu => fu.TaskId)
+                  .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<CoordinatorTaskFollowUp>(entity =>
+        {
+            entity.ToTable("CoordinatorTaskFollowUps");
+            entity.HasKey(e => e.Id);
+            entity.HasIndex(e => new { e.TaskId, e.CreatedAt });
+
+            entity.Property(e => e.UpdateType).HasMaxLength(30).IsRequired().HasDefaultValue("FOLLOW_UP_NOTE");
+            entity.Property(e => e.PreviousStatus).HasMaxLength(30);
+            entity.Property(e => e.NewStatus).HasMaxLength(30).IsRequired();
+            entity.Property(e => e.Note).IsUnicode(true);
+            entity.Property(e => e.UpdatedByName).HasMaxLength(150).IsUnicode(true);
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("GETUTCDATE()");
         });
 

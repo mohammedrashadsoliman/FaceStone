@@ -2623,6 +2623,10 @@ IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = '2026
             // Idempotently seed QOC Department master-data suppliers (S, A, M, AL)
             await SeedQocSuppliersAsync(db, logger, cts.Token);
 
+            // Idempotently seed Coordinator Hub employees (Company & Factory) and import the 4 real DB suppliers
+            // Note: Clients section intentionally stays empty; ZERO sample/test tasks or folders are seeded.
+            await SeedCoordinatorHubAsync(db, logger, cts.Token);
+
             // Initialize Production Sequences if needed
             var seqTypes = new[] { "ORDER", "BATCH", "OUTPUT", "REWORK", "DAILY_SUBMISSION" };
             foreach (var st in seqTypes)
@@ -6274,6 +6278,154 @@ COMMIT TRANSACTION;
         catch (Exception ex)
         {
             logger.LogWarning(ex, "[QOC] Supplier seeding notice (table may be awaiting migration).");
+        }
+    }
+
+    private static async Task SeedCoordinatorHubAsync(FaceStoneDbContext db, ILogger logger, CancellationToken ct)
+    {
+        try
+        {
+            var users = await db.Users.AsNoTracking()
+                .Select(u => new { u.Id, u.Username, u.FullName })
+                .ToListAsync(ct);
+
+            Guid? FindUserId(string username) =>
+                users.FirstOrDefault(u => string.Equals(u.Username, username, StringComparison.OrdinalIgnoreCase))?.Id;
+
+            var existingEntities = await db.CoordinatorEntities.ToListAsync(ct);
+            int added = 0;
+            int updated = 0;
+
+            void EnsureEmployee(string category, string nameAr, string nameEn, string roleLabel, string username, int sortOrder)
+            {
+                var linkedId = FindUserId(username);
+                var existing = existingEntities.FirstOrDefault(e =>
+                    e.Category == category &&
+                    e.IsActive &&
+                    (string.Equals(e.NameAr, nameAr, StringComparison.OrdinalIgnoreCase) ||
+                     (linkedId.HasValue && e.LinkedUserId == linkedId.Value)));
+
+                if (existing == null)
+                {
+                    var entity = new CoordinatorEntity
+                    {
+                        Category = category,
+                        NameAr = nameAr,
+                        NameEn = nameEn,
+                        TitleOrRole = roleLabel,
+                        LinkedUserId = linkedId,
+                        IsSystemSeeded = true,
+                        IsActive = true,
+                        SortOrder = sortOrder,
+                        CreatedByName = "System",
+                        CreatedAt = DateTime.UtcNow,
+                        UpdatedAt = DateTime.UtcNow
+                    };
+                    db.CoordinatorEntities.Add(entity);
+                    existingEntities.Add(entity);
+                    added++;
+                }
+                else if (linkedId.HasValue && existing.LinkedUserId == null)
+                {
+                    existing.LinkedUserId = linkedId;
+                    existing.UpdatedAt = DateTime.UtcNow;
+                    updated++;
+                }
+            }
+
+            // 1. Company employees (الشركة)
+            EnsureEmployee(CoordinatorHubCategories.Company, "محمد رشاد", "Mohammed Rashad", "موظف الشركة — تقنية المعلومات", "rashad", 1);
+            EnsureEmployee(CoordinatorHubCategories.Company, "هناء", "Hanaa", "موظفة الشركة — الإدارة", "hanaa.mgmt", 2);
+            EnsureEmployee(CoordinatorHubCategories.Company, "رنا", "Rana", "موظفة الشركة — الإدارة", "rana", 3);
+
+            // 2. Factory employees (المصنع)
+            EnsureEmployee(CoordinatorHubCategories.Factory, "أحمد فتحي", "Ahmed Fathy", "موظف المصنع — الإنتاج", "a.fathy", 1);
+            EnsureEmployee(CoordinatorHubCategories.Factory, "محمد عبد القادر", "Mohammed Abdel Kader", "موظف المصنع — المخازن", "m.abdelkader", 2);
+            EnsureEmployee(CoordinatorHubCategories.Factory, "آية", "Aya", "موظفة المصنع — المعمل", "aya.lab", 3);
+            EnsureEmployee(CoordinatorHubCategories.Factory, "محمد ناجح", "Mohammed Nagah", "موظف المصنع — النقل واللوجستيات", "m.nagah", 4);
+
+            // 3. Suppliers imported from real database records (no duplicates!)
+            // Requested order: علاء صديق (AL), محمود جمال (M), أحمد مصطفى (A), إسلام مكاوي (S)
+            var qocSuppliers = await db.QocSuppliers.AsNoTracking().ToListAsync(ct);
+            var masterSuppliers = await db.Suppliers.AsNoTracking()
+                .OrderBy(s => s.Id)
+                .ToListAsync(ct);
+
+            var orderedSpecs = new[]
+            {
+                (Code: "AL", FallbackName: "علاء صديق", MatchTokens: new[] { "علاء صديق", "علاء" }, Sort: 1),
+                (Code: "M",  FallbackName: "محمود جمال", MatchTokens: new[] { "محمود جمال" }, Sort: 2),
+                (Code: "A",  FallbackName: "أحمد مصطفى", MatchTokens: new[] { "أحمد مصطفى", "احمد مصطفى" }, Sort: 3),
+                (Code: "S",  FallbackName: "إسلام مكاوي", MatchTokens: new[] { "إسلام مكاوي", "اسلام مكاوي" }, Sort: 4)
+            };
+
+            foreach (var spec in orderedSpecs)
+            {
+                var qocSup = qocSuppliers.FirstOrDefault(q =>
+                    string.Equals(q.Code, spec.Code, StringComparison.OrdinalIgnoreCase));
+
+                if (qocSup == null) continue;
+
+                // Prefer QocSupplier.LinkedSupplierId if already linked, otherwise match primary non-test dbo.Suppliers row
+                var masterSup = (qocSup.LinkedSupplierId.HasValue
+                        ? masterSuppliers.FirstOrDefault(s => s.Id == qocSup.LinkedSupplierId.Value)
+                        : null)
+                    ?? masterSuppliers.FirstOrDefault(s =>
+                        s.IsActive &&
+                        !s.Name.Contains("TEST", StringComparison.OrdinalIgnoreCase) &&
+                        spec.MatchTokens.Any(tok => s.Name.Contains(tok, StringComparison.OrdinalIgnoreCase)));
+
+                var existing = existingEntities.FirstOrDefault(e =>
+                    e.Category == CoordinatorHubCategories.Suppliers &&
+                    (e.QocSupplierId == qocSup.Id ||
+                     string.Equals(e.NameAr, qocSup.NameAr, StringComparison.OrdinalIgnoreCase)));
+
+                if (existing == null)
+                {
+                    var entity = new CoordinatorEntity
+                    {
+                        Category = CoordinatorHubCategories.Suppliers,
+                        NameAr = qocSup.NameAr,
+                        NameEn = null,
+                        TitleOrRole = "مورد معتمد",
+                        Phone = masterSup?.PhoneNumber,
+                        Email = masterSup?.Email,
+                        Notes = masterSup?.Notes,
+                        QocSupplierId = qocSup.Id,
+                        SupplierId = masterSup?.Id,
+                        SupplierCode = qocSup.Code,
+                        IsSystemSeeded = true,
+                        IsActive = true,
+                        SortOrder = spec.Sort,
+                        CreatedByName = "System",
+                        CreatedAt = DateTime.UtcNow,
+                        UpdatedAt = DateTime.UtcNow
+                    };
+                    db.CoordinatorEntities.Add(entity);
+                    existingEntities.Add(entity);
+                    added++;
+                }
+                else
+                {
+                    bool changed = false;
+                    if (existing.QocSupplierId == null) { existing.QocSupplierId = qocSup.Id; changed = true; }
+                    if (existing.SupplierId == null && masterSup != null) { existing.SupplierId = masterSup.Id; changed = true; }
+                    if (string.IsNullOrWhiteSpace(existing.SupplierCode)) { existing.SupplierCode = qocSup.Code; changed = true; }
+                    if (string.IsNullOrWhiteSpace(existing.Phone) && !string.IsNullOrWhiteSpace(masterSup?.PhoneNumber)) { existing.Phone = masterSup.PhoneNumber; changed = true; }
+                    if (string.IsNullOrWhiteSpace(existing.Email) && !string.IsNullOrWhiteSpace(masterSup?.Email)) { existing.Email = masterSup.Email; changed = true; }
+                    if (changed) { existing.UpdatedAt = DateTime.UtcNow; updated++; }
+                }
+            }
+
+            if (added > 0 || updated > 0)
+            {
+                await db.SaveChangesAsync(ct);
+                logger.LogInformation("[CoordinatorHub] Seeded entities (added={Added}, updated={Updated}). Clients and tasks remain untouched/empty.", added, updated);
+            }
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "[CoordinatorHub] Entity seeding notice (tables may be awaiting migration).");
         }
     }
 }
